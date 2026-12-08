@@ -43,7 +43,12 @@ Window {
         border.width: 1
         border.color: engine.speedTier === "overdrive"
             ? "#F67400"
-            : Kirigami.Theme.separatorColor
+            : Qt.rgba(
+                Kirigami.Theme.textColor.r,
+                Kirigami.Theme.textColor.g,
+                Kirigami.Theme.textColor.b,
+                0.20
+            )
 
         // Smooth drag anywhere on the Wayland viewport without stealing keyboard focus
         DragHandler {
