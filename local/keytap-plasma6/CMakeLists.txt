@@ -88,6 +88,7 @@ target_link_libraries(keytap-ui PRIVATE
     LayerShellQt::Interface
 )
 install(TARGETS keytap-ui ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+install(PROGRAMS org.kde.keytap.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 
 configure_file(
     daemon/keytap-daemon.service.in
