@@ -4,6 +4,7 @@
 #include <QMap>
 #include <QObject>
 #include <QQmlEngine>
+#include <QSet>
 #include <QStringList>
 #include <QTimer>
 #include <QVariantList>
@@ -45,10 +46,27 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(int currentStreakDays READ currentStreakDays NOTIFY statsChanged)
   Q_PROPERTY(int dailyGoal READ dailyGoal WRITE setDailyGoal NOTIFY configChanged)
 
+  // Overlay & Desktop Ergonomics
   Q_PROPERTY(bool overlayVisible READ overlayVisible WRITE setOverlayVisible NOTIFY overlayChanged)
   Q_PROPERTY(int widgetMarginRight READ widgetMarginRight NOTIFY overlayChanged)
   Q_PROPERTY(int widgetMarginBottom READ widgetMarginBottom NOTIFY overlayChanged)
   Q_PROPERTY(int widgetScale READ widgetScale WRITE setWidgetScale NOTIFY overlayChanged)
+  Q_PROPERTY(bool widgetLocked READ widgetLocked WRITE setWidgetLocked NOTIFY overlayChanged)
+  Q_PROPERTY(double widgetOpacity READ widgetOpacity WRITE setWidgetOpacity NOTIFY overlayChanged)
+  Q_PROPERTY(bool hideCardBackground READ hideCardBackground WRITE setHideCardBackground NOTIFY overlayChanged)
+  Q_PROPERTY(bool autostartEnabled READ autostartEnabled WRITE setAutostartEnabled NOTIFY configChanged)
+  Q_PROPERTY(bool notificationsEnabled READ notificationsEnabled WRITE setNotificationsEnabled NOTIFY configChanged)
+
+  // Living reactions & celebrations
+  Q_PROPERTY(bool mascotHappy READ mascotHappy NOTIFY reactionChanged)
+  Q_PROPERTY(bool celebrating READ celebrating NOTIFY reactionChanged)
+  Q_PROPERTY(QString celebrationMessage READ celebrationMessage NOTIFY reactionChanged)
+
+  // Pomodoro Focus Timer
+  Q_PROPERTY(bool pomodoroRunning READ pomodoroRunning NOTIFY pomodoroChanged)
+  Q_PROPERTY(bool pomodoroOnBreak READ pomodoroOnBreak NOTIFY pomodoroChanged)
+  Q_PROPERTY(QString pomodoroTimeText READ pomodoroTimeText NOTIFY pomodoroChanged)
+  Q_PROPERTY(int pomodoroCompleted READ pomodoroCompleted NOTIFY pomodoroChanged)
 
   // Native customization state
   Q_PROPERTY(QString equippedCharacterId READ equippedCharacterId NOTIFY customizationChanged)
@@ -56,6 +74,7 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(QString equippedDesktopId READ equippedDesktopId NOTIFY customizationChanged)
   Q_PROPERTY(QString equippedMascotId READ equippedMascotId NOTIFY customizationChanged)
   Q_PROPERTY(QString equippedBackgroundId READ equippedBackgroundId NOTIFY customizationChanged)
+  Q_PROPERTY(QString windowWeather READ windowWeather WRITE setWindowWeather NOTIFY customizationChanged)
   Q_PROPERTY(QStringList equippedAccessories READ equippedAccessories NOTIFY customizationChanged)
   Q_PROPERTY(QString customColorHex READ customColorHex NOTIFY customizationChanged)
   Q_PROPERTY(bool showCoffeeSteam READ showCoffeeSteam WRITE setShowCoffeeSteam NOTIFY customizationChanged)
@@ -71,20 +90,23 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(QVariantList holidayAccessoriesModel READ holidayAccessoriesModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList holidayOutfitsModel READ holidayOutfitsModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList colorSwatchesModel READ colorSwatchesModel NOTIFY customizationChanged)
+  Q_PROPERTY(QVariantList achievementsModel READ achievementsModel NOTIFY statsChanged)
+  Q_PROPERTY(int unlockedAchievementsCount READ unlockedAchievementsCount NOTIFY statsChanged)
 
-  // Statistics period models (hourly, daily, weekly, monthly, yearly)
+  // Statistics period models + heatmap
   Q_PROPERTY(QVariantList hourlyStatsModel READ hourlyStatsModel NOTIFY statsChanged)
   Q_PROPERTY(QVariantList dailyStatsModel READ dailyStatsModel NOTIFY statsChanged)
   Q_PROPERTY(QVariantList weeklyStatsModel READ weeklyStatsModel NOTIFY statsChanged)
   Q_PROPERTY(QVariantList monthlyStatsModel READ monthlyStatsModel NOTIFY statsChanged)
   Q_PROPERTY(QVariantList yearlyStatsModel READ yearlyStatsModel NOTIFY statsChanged)
+  Q_PROPERTY(QVariantList heatmapModel READ heatmapModel NOTIFY statsChanged)
 
 public:
   enum class IdleStage {
     None = 0,
-    LookingAround = 1, // 2+ min idle (row 4)
-    Stretching = 2,    // 5+ min idle (row 5)
-    Snoozing = 3,      // 10+ min idle (row 6)
+    LookingAround = 1,
+    Stretching = 2,
+    Snoozing = 3,
   };
 
   static constexpr double kSteadyKpm = 10.0;
@@ -92,9 +114,11 @@ public:
   static constexpr double kOverdriveKpm = 280.0;
   static constexpr int kComboDecayMs = 2600;
   static constexpr int kDefaultDailyGoal = 5000;
-  static constexpr qint64 kLookAroundSecs = 120; // 2 minutes
-  static constexpr qint64 kStretchSecs = 300;    // 5 minutes
-  static constexpr qint64 kSnoozeSecs = 600;     // 10 minutes
+  static constexpr qint64 kLookAroundSecs = 120;
+  static constexpr qint64 kStretchSecs = 300;
+  static constexpr qint64 kSnoozeSecs = 600;
+  static constexpr int kPomodoroWorkSecs = 25 * 60;
+  static constexpr int kPomodoroBreakSecs = 5 * 60;
 
   explicit GamificationEngine(QObject* parent = nullptr);
   ~GamificationEngine() override;
@@ -134,12 +158,33 @@ public:
   int widgetMarginBottom() const noexcept { return m_marginBottom; }
   int widgetScale() const noexcept { return m_widgetScale; }
   void setWidgetScale(int scale);
+  bool widgetLocked() const noexcept { return m_widgetLocked; }
+  void setWidgetLocked(bool locked);
+  double widgetOpacity() const noexcept { return m_widgetOpacity; }
+  void setWidgetOpacity(double opacity);
+  bool hideCardBackground() const noexcept { return m_hideCardBackground; }
+  void setHideCardBackground(bool hide);
+  bool autostartEnabled() const;
+  void setAutostartEnabled(bool enabled);
+  bool notificationsEnabled() const noexcept { return m_notificationsEnabled; }
+  void setNotificationsEnabled(bool enabled);
+
+  bool mascotHappy() const noexcept { return m_mascotHappy; }
+  bool celebrating() const noexcept { return m_celebrating; }
+  QString celebrationMessage() const { return m_celebrationMessage; }
+
+  bool pomodoroRunning() const noexcept { return m_pomodoroRunning; }
+  bool pomodoroOnBreak() const noexcept { return m_pomodoroOnBreak; }
+  QString pomodoroTimeText() const;
+  int pomodoroCompleted() const noexcept { return m_pomodoroCompleted; }
 
   QString equippedCharacterId() const { return m_equippedCharacterId; }
   QString equippedOutfitId() const { return m_equippedOutfitId; }
   QString equippedDesktopId() const { return m_equippedDesktopId; }
   QString equippedMascotId() const { return m_equippedMascotId; }
   QString equippedBackgroundId() const { return m_equippedBackgroundId; }
+  QString windowWeather() const { return m_windowWeather; }
+  void setWindowWeather(const QString& weather);
   QStringList equippedAccessories() const { return m_equippedAccessories; }
   QString customColorHex() const { return m_customColorHex; }
   bool showCoffeeSteam() const noexcept { return m_showCoffeeSteam; }
@@ -157,16 +202,24 @@ public:
   QVariantList everydayAccessoriesModel() const;
   QVariantList holidayAccessoriesModel() const;
   QVariantList colorSwatchesModel() const;
+  QVariantList achievementsModel() const;
+  int unlockedAchievementsCount() const { return m_unlockedAchievements.size(); }
 
   QVariantList hourlyStatsModel() const;
   QVariantList dailyStatsModel() const;
   QVariantList weeklyStatsModel() const;
   QVariantList monthlyStatsModel() const;
   QVariantList yearlyStatsModel() const;
+  QVariantList heatmapModel() const;
 
   Q_INVOKABLE void setWidgetMargins(int rightPx, int bottomPx);
   Q_INVOKABLE void saveWidgetPosition();
   Q_INVOKABLE void requestShowCompanion() { Q_EMIT companionRequested(); }
+  Q_INVOKABLE void petMascot();
+  Q_INVOKABLE void togglePomodoro();
+  Q_INVOKABLE void resetPomodoro();
+  Q_INVOKABLE QString exportStatsCsv() const;
+  Q_INVOKABLE QString exportStatsJson() const;
 
   Q_INVOKABLE void selectCharacter(const QString& id);
   Q_INVOKABLE void selectOutfit(const QString& id);
@@ -187,6 +240,8 @@ Q_SIGNALS:
   void companionRequested();
   void customizationChanged();
   void spriteRevisionChanged();
+  void reactionChanged();
+  void pomodoroChanged();
 
 private:
   void loadFromKConfig();
@@ -196,6 +251,10 @@ private:
   void saveHistoryJson();
   void checkDailyRollover();
   void recordPeriodActivity(quint64 deltaKeys, quint64 deltaXp);
+  void evaluateAchievements();
+  void triggerCelebration(const QString& message, const QString& notifyBody = QString());
+  void sendDesktopNotification(const QString& summary, const QString& body);
+  void tickPomodoro();
   void bumpSpriteRevision();
   void updateInactivityState();
   int countUnlockedItems() const;
@@ -207,11 +266,17 @@ private:
   quint64 m_xp = 0;
   double m_peakKpm = 0.0;
   int m_bestCombo = 0;
+  int m_mascotPets = 0;
+  int m_pomodoroCompleted = 0;
   double m_rollingKpm = 0.0;
   int m_comboCount = 0;
   int m_currentStreakDays = 0;
   int m_dailyGoal = kDefaultDailyGoal;
+  bool m_goalCelebratedToday = false;
+  int m_lastLevel = 1;
   QDate m_lastActiveDate;
+  int m_lastRenderedHour = -1;
+  QSet<QString> m_unlockedAchievements;
 
   QMap<QString, PeriodBucket> m_hourlyHistory;
   QMap<QString, PeriodBucket> m_dailyHistory;
@@ -225,6 +290,21 @@ private:
   int m_marginRight = 28;
   int m_marginBottom = 56;
   int m_widgetScale = 1;
+  bool m_widgetLocked = false;
+  double m_widgetOpacity = 0.90;
+  bool m_hideCardBackground = false;
+  bool m_notificationsEnabled = true;
+
+  bool m_mascotHappy = false;
+  QTimer m_mascotReactionTimer;
+  bool m_celebrating = false;
+  QString m_celebrationMessage;
+  QTimer m_celebrationTimer;
+
+  bool m_pomodoroRunning = false;
+  bool m_pomodoroOnBreak = false;
+  int m_pomodoroRemainingSecs = kPomodoroWorkSecs;
+
   QTimer m_comboDecayTimer;
   QTimer m_inactivityTimer;
   QTimer m_wakeTransitionTimer;
@@ -237,7 +317,8 @@ private:
   QString m_equippedOutfitId = QStringLiteral("slate");
   QString m_equippedDesktopId = QStringLiteral("warm_oak");
   QString m_equippedMascotId = QStringLiteral("none");
-  QString m_equippedBackgroundId = QStringLiteral("none");
+  QString m_equippedBackgroundId = QStringLiteral("live_window");
+  QString m_windowWeather = QStringLiteral("auto");
   QStringList m_equippedAccessories = {
     QStringLiteral("coffee_mug"),
     QStringLiteral("succulent"),
