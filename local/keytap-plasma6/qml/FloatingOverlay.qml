@@ -91,7 +91,7 @@ Window {
                 AnimatedSprite {
                     id: workerSprite
                     anchors.fill: parent
-                    source: "qrc:/qt/qml/org/kde/keytap/assets/office_worker_sheet.png"
+                    source: "image://keytap/sheet?" + engine.spriteRevision
                     frameWidth: 64
                     frameHeight: 64
                     frameCount: 4

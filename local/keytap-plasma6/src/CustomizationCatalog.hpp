@@ -1,0 +1,207 @@
+#pragma once
+
+#include <QColor>
+#include <QDate>
+#include <QString>
+#include <vector>
+
+namespace keytap {
+
+struct OutfitPalette {
+  const char* shirt;
+  const char* shirtShadow;
+  const char* collar;
+  const char* hair;
+  const char* hairHighlight;
+  const char* skin;
+  const char* skinShadow;
+  const char* chair;
+};
+
+struct CharacterDef {
+  const char* id;
+  const char* name;
+  const char* description;
+  quint64 minTotalKeys;
+  const char* badgeColor;
+};
+
+struct OutfitDef {
+  const char* id;
+  const char* name;
+  const char* description;
+  quint64 minTotalKeys;
+  int holidayMonth; // 0 = non-holiday, 1..12 = auto-unlocked during month
+  const char* holidayLabel;
+  OutfitPalette palette;
+};
+
+struct DesktopDef {
+  const char* id;
+  const char* name;
+  const char* description;
+  quint64 minTotalKeys;
+  int holidayMonth;
+  const char* holidayLabel;
+  const char* topColor;
+  const char* lipColor;
+  const char* apronColor;
+  const char* legColor;
+  const char* accentColor;
+};
+
+struct AccessoryDef {
+  const char* id;
+  const char* name;
+  const char* description;
+  quint64 minTotalKeys;
+  int holidayMonth1;
+  int holidayMonth2;
+  const char* holidayLabel;
+  const char* previewColor;
+};
+
+struct ColorSwatchDef {
+  const char* id;
+  const char* name;
+  const char* hex; // empty = outfit default
+};
+
+inline bool isHolidayMonthActive(int m1, int m2 = 0) {
+  if (m1 <= 0 && m2 <= 0) {
+    return false;
+  }
+  const int cur = QDate::currentDate().month();
+  return cur == m1 || (m2 > 0 && cur == m2);
+}
+
+inline const std::vector<CharacterDef>& allCharacters() {
+  static const std::vector<CharacterDef> kList = {
+    {"office_worker", "Office Worker", "Classic minimalist typist at the desk.", 0, "#4A6278"},
+    {"headphone_dev", "Headphone Dev", "Studio over-ear headphones & focused visor.", 150, "#3DAEE9"},
+    {"desk_cat", "Desk Cat", "Pixel tabby cat tapping paws on the keys.", 400, "#E67E22"},
+    {"cozy_bot", "Cozy Bot", "Friendly CRT desktop robot with glowing eyes.", 900, "#1ABC9C"},
+    {"pixel_wizard", "Pixel Wizard", "Pointed hat & glowing rune keyboard sparks.", 1800, "#8E44AD"},
+  };
+  return kList;
+}
+
+inline const std::vector<OutfitDef>& allOutfits() {
+  static const std::vector<OutfitDef> kList = {
+    {
+      "slate", "Classic Slate Shirt", "Crisp minimalist button-down.", 0, 0, "",
+      {"#4A6278", "#344758", "#E2E8F0", "#252B33", "#3B4452", "#F0C8A8", "#D7A885", "#2C333D"}
+    },
+    {
+      "cardigan", "Cream Knit Cardigan", "Warm knitwear for morning focus.", 150, 0, "",
+      {"#D8CFC0", "#B5AA97", "#5B6C7D", "#4A372B", "#694F3E", "#EBC09D", "#CFA07C", "#3A342F"}
+    },
+    {
+      "hoodie", "Charcoal Studio Hoodie", "Low-key monochrome evening hoodie.", 500, 0, "",
+      {"#323842", "#20242B", "#64748B", "#1B2028", "#353F4E", "#F2CCA8", "#D9AE88", "#222730"}
+    },
+    {
+      "cozy_flannel", "Autumn Flannel", "Warm crimson-rust studio shirt.", 800, 0, "",
+      {"#A93226", "#78281F", "#F5CBA7", "#3E2723", "#5D4037", "#F0C8A8", "#D7A885", "#3B2F2F"}
+    },
+    {
+      "breeze", "Breeze Blue Blazer", "Signature KDE Breeze tailored jacket.", 1200, 0, "",
+      {"#2980B9", "#1D5E8A", "#F8FAFC", "#2B3038", "#47515E", "#ECC3A2", "#D2A481", "#28313B"}
+    },
+    {
+      "cyber_neon", "Cyber Neon Jacket", "Synthwave dark jacket with cyan trim.", 1600, 0, "",
+      {"#1E1B4B", "#110F2E", "#22D3EE", "#0F172A", "#6366F1", "#F0C8A8", "#D7A885", "#1E293B"}
+    },
+    {
+      "holiday_sweater", "Festive Holiday Sweater", "Cozy red & gold winter knit sweater.", 600, 12, "Christmas (Dec)",
+      {"#C0392B", "#922B21", "#F1C40F", "#2C221E", "#4A3B32", "#F0C8A8", "#D7A885", "#1E4D2B"}
+    },
+    {
+      "spooky_cloak", "Spooky Midnight Cloak", "Deep purple & pumpkin-trimmed cloak.", 600, 10, "Halloween (Oct)",
+      {"#4A235A", "#2E1437", "#F39C12", "#1C1C24", "#3E3E50", "#EAD7C3", "#CBB39B", "#261C2C"}
+    },
+  };
+  return kList;
+}
+
+inline const std::vector<DesktopDef>& allDesktops() {
+  static const std::vector<DesktopDef> kList = {
+    {"warm_oak", "Warm Oak", "Classic minimalist natural wood desk.", 0, 0, "", "#8C6D53", "#A68568", "#5C4534", "#3B4252", "#A68568"},
+    {"dark_walnut", "Dark Walnut", "Rich espresso hardwood studio desk.", 100, 0, "", "#4E3629", "#694A39", "#332219", "#1F242D", "#694A39"},
+    {"frosted_glass", "Frosted Glass", "Sleek translucent slate-blue glass top.", 350, 0, "", "#64748B", "#94A3B8", "#475569", "#CBD5E1", "#38BDF8"},
+    {"rgb_cyber", "RGB Cyber Desk", "Carbon black battlestation with neon trim.", 700, 0, "", "#1E293B", "#38BDF8", "#0F172A", "#111827", "#A855F7"},
+    {"sakura_wood", "Sakura Birch", "Soft blush-tinted birch wood desk.", 1100, 0, "", "#D4A5A5", "#F2C6C6", "#9E7676", "#6B5B5B", "#F472B6"},
+    {"winter_frost", "Winter Frost Desk", "Icy snow-dusted cedar desk.", 1500, 12, "Christmas (Dec)", "#93C5FD", "#EFF6FF", "#60A5FA", "#334155", "#E0F2FE"},
+  };
+  return kList;
+}
+
+inline const std::vector<AccessoryDef>& allAccessories() {
+  static const std::vector<AccessoryDef> kList = {
+    // Everyday props
+    {"coffee_mug", "Steaming Coffee Mug", "Warm ceramic mug with pixel steam.", 0, 0, 0, "", "#6F4E37"},
+    {"succulent", "Potted Succulent", "Compact terracotta desk plant.", 50, 0, 0, "", "#38A169"},
+    {"mech_keyboard", "Mechanical Keyboard", "Dark chassis board with Breeze ESC key.", 200, 0, 0, "", "#3DAEE9"},
+    {"headphones_stand", "Headphone Stand", "Minimalist desk stand with studio cans.", 300, 0, 0, "", "#64748B"},
+    {"desk_lamp", "Warm Architect Lamp", "Cantilevered lamp casting amber glow.", 450, 0, 0, "", "#FBBF24"},
+    {"rubber_duck", "Rubber Duck", "Classic yellow debugging companion.", 600, 0, 0, "", "#FACC15"},
+    {"pomodoro_clock", "Mini Desk Timer", "Compact focus timer on the right edge.", 800, 0, 0, "", "#DA4453"},
+    {"rgb_strip", "Under-Desk RGB Strip", "Animated ambient LED underglow.", 1000, 0, 0, "", "#A855F7"},
+    {"dual_monitor", "Vertical Monitor", "Secondary vertical display for logs.", 1500, 0, 0, "", "#0EA5E9"},
+
+    // Holiday hats & seasonal props
+    {"santa_set", "Santa Hat & Mini Tree", "Festive Santa hat + tiny lit pine tree.", 300, 12, 0, "Christmas (Dec)", "#DC2626"},
+    {"witch_set", "Witch Hat & Pumpkin", "Pointed witch hat + glowing jack-o'-lantern.", 300, 10, 0, "Halloween (Oct)", "#F97316"},
+    {"party_set", "Party Hat & Confetti", "Celebration cone hat + floating confetti.", 300, 1, 0, "New Year (Jan)", "#F59E0B"},
+    {"valentine_set", "Heart Mug & Rose", "Pink heart cup + desk rose vase.", 300, 2, 0, "Valentine's (Feb)", "#EC4899"},
+    {"summer_set", "Shades & Iced Drink", "Cool pixel sunglasses + iced citrus drink.", 300, 7, 8, "Summer (Jul-Aug)", "#06B6D4"},
+  };
+  return kList;
+}
+
+inline const std::vector<ColorSwatchDef>& allColorSwatches() {
+  static const std::vector<ColorSwatchDef> kList = {
+    {"default", "Outfit Default", ""},
+    {"breeze", "Breeze Blue", "#3DAEE9"},
+    {"emerald", "Emerald", "#27AE60"},
+    {"amber", "Amber", "#F67400"},
+    {"rose", "Rose", "#E84393"},
+    {"violet", "Violet", "#8E44AD"},
+    {"crimson", "Crimson", "#DA4453"},
+    {"teal", "Teal", "#1ABC9C"},
+    {"mint", "Mint", "#55EFC4"},
+    {"gold", "Gold", "#F1C40F"},
+    {"charcoal", "Charcoal", "#323842"},
+    {"cream", "Cream", "#D8CFC0"},
+  };
+  return kList;
+}
+
+inline const CharacterDef& findCharacter(const QString& id) {
+  for (const auto& c : allCharacters()) {
+    if (id == QLatin1String(c.id)) {
+      return c;
+    }
+  }
+  return allCharacters().front();
+}
+
+inline const OutfitDef& findOutfit(const QString& id) {
+  for (const auto& o : allOutfits()) {
+    if (id == QLatin1String(o.id)) {
+      return o;
+    }
+  }
+  return allOutfits().front();
+}
+
+inline const DesktopDef& findDesktop(const QString& id) {
+  for (const auto& d : allDesktops()) {
+    if (id == QLatin1String(d.id)) {
+      return d;
+    }
+  }
+  return allDesktops().front();
+}
+
+} // namespace keytap
