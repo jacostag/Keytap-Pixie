@@ -4,9 +4,12 @@
 #include <KLocalizedContext>
 #include <KLocalizedString>
 #include <KStatusNotifierItem>
+#include <QAction>
 #include <QApplication>
+#include <QMenu>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQuickWindow>
 
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
@@ -29,7 +32,21 @@ int main(int argc, char* argv[]) {
     qmlEngine.setInitialProperties({{QStringLiteral("engine"), QVariant::fromValue(&engine)}});
 
     qmlEngine.loadFromModule(QStringLiteral("org.kde.keytap"), QStringLiteral("MainCompanion"));
+    QQuickWindow* companionWindow = qmlEngine.rootObjects().isEmpty()
+        ? nullptr
+        : qobject_cast<QQuickWindow*>(qmlEngine.rootObjects().constFirst());
     qmlEngine.loadFromModule(QStringLiteral("org.kde.keytap"), QStringLiteral("FloatingOverlay"));
+
+    auto showCompanion = [companionWindow]() {
+        if (!companionWindow) {
+            return;
+        }
+        companionWindow->show();
+        companionWindow->raise();
+        companionWindow->requestActivate();
+    };
+
+    QObject::connect(&engine, &GamificationEngine::companionRequested, &app, showCompanion);
 
     // Plasma 6 System Tray toggle for showing/hiding the floating pixel-art worker
     auto* tray = new KStatusNotifierItem(&app);
@@ -37,6 +54,19 @@ int main(int argc, char* argv[]) {
     tray->setStatus(KStatusNotifierItem::Active);
     tray->setIconByName(QStringLiteral("input-keyboard"));
     tray->setTitle(QStringLiteral("Keytap"));
+
+    if (QMenu* menu = tray->contextMenu()) {
+        auto* openCompanionAction = new QAction(i18n("Open Companion / Settings"), menu);
+        QObject::connect(openCompanionAction, &QAction::triggered, &app, showCompanion);
+        menu->insertAction(menu->actions().isEmpty() ? nullptr : menu->actions().constFirst(), openCompanionAction);
+
+        auto* toggleWidgetAction = new QAction(i18n("Toggle Floating Widget"), menu);
+        QObject::connect(toggleWidgetAction, &QAction::triggered, &engine, [&engine]() {
+            engine.setOverlayVisible(!engine.overlayVisible());
+        });
+        menu->insertAction(menu->actions().size() > 1 ? menu->actions().at(1) : nullptr, toggleWidgetAction);
+    }
+
     QObject::connect(tray, &KStatusNotifierItem::activateRequested, &engine, [&engine]() {
         engine.setOverlayVisible(!engine.overlayVisible());
     });

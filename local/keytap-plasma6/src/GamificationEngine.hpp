@@ -62,6 +62,7 @@ public:
 
     Q_INVOKABLE void setWidgetMargins(int rightPx, int bottomPx);
     Q_INVOKABLE void saveWidgetPosition();
+    Q_INVOKABLE void requestShowCompanion() { Q_EMIT companionRequested(); }
 
 public Q_SLOTS:
     void onKeyPulseBatch(quint32 deltaCount, double rollingKpm);
@@ -71,6 +72,7 @@ Q_SIGNALS:
     void activityChanged();
     void configChanged();
     void overlayChanged();
+    void companionRequested();
 
 private:
     void loadFromKConfig();
