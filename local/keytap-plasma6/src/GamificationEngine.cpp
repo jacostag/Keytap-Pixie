@@ -3,6 +3,7 @@
 
 #include <KConfigGroup>
 #include <KSharedConfig>
+#include <QDateTime>
 #include <QVariantMap>
 #include <QtMath>
 
@@ -39,6 +40,8 @@ QString formatUnlockRequirement(quint64 minKeys, const char* holidayLabel) {
 GamificationEngine::GamificationEngine(QObject* parent) : QObject(parent) {
   loadFromKConfig();
   m_lastUnlockedCount = countUnlockedItems();
+  m_lastKeystrokeMs = QDateTime::currentMSecsSinceEpoch();
+
   m_comboDecayTimer.setSingleShot(true);
   m_comboDecayTimer.setInterval(kComboDecayMs);
   connect(&m_comboDecayTimer, &QTimer::timeout, this, [this]() {
@@ -47,12 +50,57 @@ GamificationEngine::GamificationEngine(QObject* parent) : QObject(parent) {
       Q_EMIT activityChanged();
     }
   });
+
+  m_inactivityTimer.setInterval(1000);
+  m_inactivityTimer.setTimerType(Qt::CoarseTimer);
+  connect(&m_inactivityTimer, &QTimer::timeout, this, &GamificationEngine::updateInactivityState);
+  m_inactivityTimer.start();
+
+  m_wakeTransitionTimer.setSingleShot(true);
+  connect(&m_wakeTransitionTimer, &QTimer::timeout, this, [this]() {
+    m_isWakingUp = false;
+    m_wakingFromStage = IdleStage::None;
+    Q_EMIT activityChanged();
+  });
+}
+
+void GamificationEngine::updateInactivityState() {
+  if (m_isWakingUp || m_rollingKpm >= kSteadyKpm) {
+    return;
+  }
+  const qint64 elapsedSecs = (QDateTime::currentMSecsSinceEpoch() - m_lastKeystrokeMs) / 1000;
+  IdleStage nextStage = IdleStage::None;
+  if (elapsedSecs >= kSnoozeSecs) {
+    nextStage = IdleStage::Snoozing;
+  } else if (elapsedSecs >= kStretchSecs) {
+    nextStage = IdleStage::Stretching;
+  } else if (elapsedSecs >= kLookAroundSecs) {
+    nextStage = IdleStage::LookingAround;
+  }
+
+  if (nextStage != m_idleStage) {
+    m_idleStage = nextStage;
+    Q_EMIT activityChanged();
+  }
 }
 
 void GamificationEngine::onKeyPulseBatch(quint32 deltaCount, double rollingKpm) {
   m_rollingKpm = rollingKpm;
 
   if (deltaCount > 0) {
+    m_lastKeystrokeMs = QDateTime::currentMSecsSinceEpoch();
+
+    // If waking from an inactivity state, play the tailored back-to-work transition
+    if (m_idleStage != IdleStage::None) {
+      m_wakingFromStage = m_idleStage;
+      m_idleStage = IdleStage::None;
+      m_isWakingUp = true;
+      const int wakeMs = (m_wakingFromStage == IdleStage::Snoozing)
+        ? 1200
+        : (m_wakingFromStage == IdleStage::Stretching ? 950 : 600);
+      m_wakeTransitionTimer.start(wakeMs);
+    }
+
     m_totalKeystrokes += deltaCount;
     m_todayKeystrokes += deltaCount;
     m_comboCount += static_cast<int>(deltaCount);
@@ -74,14 +122,26 @@ void GamificationEngine::onKeyPulseBatch(quint32 deltaCount, double rollingKpm) 
 }
 
 int GamificationEngine::speedTierRow() const noexcept {
+  if (m_isWakingUp) return 7;
   if (m_rollingKpm >= kOverdriveKpm) return 3;
   if (m_rollingKpm >= kFlowKpm) return 2;
   if (m_rollingKpm >= kSteadyKpm) return 1;
-  return 0;
+
+  switch (m_idleStage) {
+  case IdleStage::LookingAround: return 4;
+  case IdleStage::Stretching: return 5;
+  case IdleStage::Snoozing: return 6;
+  case IdleStage::None:
+  default: return 0;
+  }
 }
 
 QString GamificationEngine::speedTier() const {
   switch (speedTierRow()) {
+  case 7: return QStringLiteral("waking");
+  case 6: return QStringLiteral("snoozing");
+  case 5: return QStringLiteral("stretching");
+  case 4: return QStringLiteral("looking");
   case 3: return QStringLiteral("overdrive");
   case 2: return QStringLiteral("flow");
   case 1: return QStringLiteral("steady");
@@ -90,7 +150,19 @@ QString GamificationEngine::speedTier() const {
 }
 
 QString GamificationEngine::speedTierLabel() const {
+  if (m_isWakingUp) {
+    switch (m_wakingFromStage) {
+    case IdleStage::Snoozing: return QStringLiteral("Waking Up!");
+    case IdleStage::Stretching: return QStringLiteral("Sitting Down...");
+    case IdleStage::LookingAround: return QStringLiteral("Back to Work!");
+    case IdleStage::None:
+    default: return QStringLiteral("Back to Work!");
+    }
+  }
   switch (speedTierRow()) {
+  case 6: return QStringLiteral("Snoozing");
+  case 5: return QStringLiteral("Stretching");
+  case 4: return QStringLiteral("Looking Around");
   case 3: return QStringLiteral("Overdrive");
   case 2: return QStringLiteral("Flow");
   case 1: return QStringLiteral("Steady");
@@ -100,6 +172,10 @@ QString GamificationEngine::speedTierLabel() const {
 
 double GamificationEngine::animationFps() const noexcept {
   switch (speedTierRow()) {
+  case 7: return 6.0;
+  case 6: return 1.5;
+  case 5: return 2.5;
+  case 4: return 2.5;
   case 3: return 14.0;
   case 2: return 9.0;
   case 1: return 5.0;
@@ -145,6 +221,14 @@ void GamificationEngine::setOverlayVisible(bool visible) {
   Q_EMIT overlayChanged();
 }
 
+void GamificationEngine::setWidgetScale(int scale) {
+  const int clamped = (scale >= 2) ? 2 : 1;
+  if (m_widgetScale == clamped) return;
+  m_widgetScale = clamped;
+  saveWidgetPosition();
+  Q_EMIT overlayChanged();
+}
+
 void GamificationEngine::setWidgetMargins(int rightPx, int bottomPx) {
   m_marginRight = rightPx;
   m_marginBottom = bottomPx;
@@ -168,6 +252,12 @@ int GamificationEngine::countUnlockedItems() const {
   }
   for (const auto& d : keytap::allDesktops()) {
     if (isItemUnlocked(d.minTotalKeys, d.holidayMonth)) ++count;
+  }
+  for (const auto& m : keytap::allMascots()) {
+    if (isItemUnlocked(m.minTotalKeys)) ++count;
+  }
+  for (const auto& b : keytap::allBackgrounds()) {
+    if (isItemUnlocked(b.minTotalKeys)) ++count;
   }
   for (const auto& a : keytap::allAccessories()) {
     if (isItemUnlocked(a.minTotalKeys, a.holidayMonth1, a.holidayMonth2)) ++count;
@@ -230,6 +320,34 @@ void GamificationEngine::selectDesktop(const QString& id) {
       if (!isItemUnlocked(d.minTotalKeys, d.holidayMonth)) return;
       if (m_equippedDesktopId == id) return;
       m_equippedDesktopId = id;
+      persistCustomization();
+      Q_EMIT customizationChanged();
+      bumpSpriteRevision();
+      return;
+    }
+  }
+}
+
+void GamificationEngine::selectMascot(const QString& id) {
+  for (const auto& m : keytap::allMascots()) {
+    if (id == QLatin1String(m.id)) {
+      if (!isItemUnlocked(m.minTotalKeys)) return;
+      if (m_equippedMascotId == id) return;
+      m_equippedMascotId = id;
+      persistCustomization();
+      Q_EMIT customizationChanged();
+      bumpSpriteRevision();
+      return;
+    }
+  }
+}
+
+void GamificationEngine::selectBackground(const QString& id) {
+  for (const auto& b : keytap::allBackgrounds()) {
+    if (id == QLatin1String(b.id)) {
+      if (!isItemUnlocked(b.minTotalKeys)) return;
+      if (m_equippedBackgroundId == id) return;
+      m_equippedBackgroundId = id;
       persistCustomization();
       Q_EMIT customizationChanged();
       bumpSpriteRevision();
@@ -338,6 +456,41 @@ QVariantList GamificationEngine::desktopsModel() const {
   return list;
 }
 
+QVariantList GamificationEngine::mascotsModel() const {
+  QVariantList list;
+  for (const auto& m : keytap::allMascots()) {
+    const QString id = QString::fromLatin1(m.id);
+    QVariantMap item;
+    item.insert(QStringLiteral("id"), id);
+    item.insert(QStringLiteral("name"), QString::fromUtf8(m.name));
+    item.insert(QStringLiteral("description"), QString::fromUtf8(m.description));
+    item.insert(QStringLiteral("unlockLabel"), formatUnlockRequirement(m.minTotalKeys, ""));
+    item.insert(QStringLiteral("unlocked"), isItemUnlocked(m.minTotalKeys));
+    item.insert(QStringLiteral("equipped"), m_equippedMascotId == id);
+    item.insert(QStringLiteral("previewColor"), QString::fromLatin1(m.previewColor));
+    list.append(item);
+  }
+  return list;
+}
+
+QVariantList GamificationEngine::backgroundsModel() const {
+  QVariantList list;
+  for (const auto& b : keytap::allBackgrounds()) {
+    const QString id = QString::fromLatin1(b.id);
+    QVariantMap item;
+    item.insert(QStringLiteral("id"), id);
+    item.insert(QStringLiteral("name"), QString::fromUtf8(b.name));
+    item.insert(QStringLiteral("description"), QString::fromUtf8(b.description));
+    item.insert(QStringLiteral("unlockLabel"), formatUnlockRequirement(b.minTotalKeys, ""));
+    item.insert(QStringLiteral("unlocked"), isItemUnlocked(b.minTotalKeys));
+    item.insert(QStringLiteral("equipped"), m_equippedBackgroundId == id);
+    item.insert(QStringLiteral("previewColor"), QString::fromLatin1(b.previewColor));
+    item.insert(QStringLiteral("accentColor"), QString::fromLatin1(b.accentColor));
+    list.append(item);
+  }
+  return list;
+}
+
 QVariantList GamificationEngine::everydayAccessoriesModel() const {
   QVariantList list;
   for (const auto& a : keytap::allAccessories()) {
@@ -402,11 +555,14 @@ void GamificationEngine::loadFromKConfig() {
   m_overlayVisible = uiGroup.readEntry("Visible", true);
   m_marginRight = uiGroup.readEntry("MarginRight", 28);
   m_marginBottom = uiGroup.readEntry("MarginBottom", 56);
+  m_widgetScale = qBound(1, uiGroup.readEntry("WidgetScale", 1), 2);
 
   KConfigGroup customGroup = cfg->group(QStringLiteral("Customization"));
   m_equippedCharacterId = customGroup.readEntry("Character", QStringLiteral("office_worker"));
   m_equippedOutfitId = customGroup.readEntry("Outfit", QStringLiteral("slate"));
   m_equippedDesktopId = customGroup.readEntry("Desktop", QStringLiteral("warm_oak"));
+  m_equippedMascotId = customGroup.readEntry("Mascot", QStringLiteral("none"));
+  m_equippedBackgroundId = customGroup.readEntry("Background", QStringLiteral("none"));
   m_equippedAccessories = customGroup.readEntry(
     "Accessories",
     QStringList{QStringLiteral("coffee_mug"), QStringLiteral("succulent"), QStringLiteral("mech_keyboard")}
@@ -433,6 +589,7 @@ void GamificationEngine::saveWidgetPosition() {
   uiGroup.writeEntry("Visible", m_overlayVisible);
   uiGroup.writeEntry("MarginRight", m_marginRight);
   uiGroup.writeEntry("MarginBottom", m_marginBottom);
+  uiGroup.writeEntry("WidgetScale", m_widgetScale);
   cfg->sync();
 }
 
@@ -442,6 +599,8 @@ void GamificationEngine::persistCustomization() {
   customGroup.writeEntry("Character", m_equippedCharacterId);
   customGroup.writeEntry("Outfit", m_equippedOutfitId);
   customGroup.writeEntry("Desktop", m_equippedDesktopId);
+  customGroup.writeEntry("Mascot", m_equippedMascotId);
+  customGroup.writeEntry("Background", m_equippedBackgroundId);
   customGroup.writeEntry("Accessories", m_equippedAccessories);
   customGroup.writeEntry("CustomColorHex", m_customColorHex);
   customGroup.writeEntry("ShowCoffeeSteam", m_showCoffeeSteam);

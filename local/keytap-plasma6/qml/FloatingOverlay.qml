@@ -25,22 +25,24 @@ Window {
     flags: Qt.FramelessWindowHint
     color: "transparent"
 
+    readonly property int s: Math.max(1, engine.widgetScale)
+
     width: card.implicitWidth
     height: card.implicitHeight
     visible: engine.overlayVisible
 
     Rectangle {
         id: card
-        implicitWidth: 128
-        implicitHeight: contentCol.implicitHeight + 16
-        radius: 10
+        implicitWidth: 128 * overlayRoot.s
+        implicitHeight: contentCol.implicitHeight + 16 * overlayRoot.s
+        radius: 10 * overlayRoot.s
         color: Qt.rgba(
             Kirigami.Theme.backgroundColor.r,
             Kirigami.Theme.backgroundColor.g,
             Kirigami.Theme.backgroundColor.b,
             0.90
         )
-        border.width: 1
+        border.width: overlayRoot.s
         border.color: engine.speedTier === "overdrive"
             ? "#F67400"
             : Qt.rgba(
@@ -80,13 +82,13 @@ Window {
         ColumnLayout {
             id: contentCol
             anchors.centerIn: parent
-            spacing: 4
+            spacing: 4 * overlayRoot.s
 
-            // Crisp 32x32 pixel-art minimalist office worker with steaming coffee
+            // Crisp 32x32 pixel-art character with room background, desktop, mascot, and props
             Item {
                 Layout.alignment: Qt.AlignHCenter
-                width: 96
-                height: 96
+                width: 96 * overlayRoot.s
+                height: 96 * overlayRoot.s
 
                 AnimatedSprite {
                     id: workerSprite
@@ -95,7 +97,6 @@ Window {
                     frameWidth: 64
                     frameHeight: 64
                     frameCount: 4
-                    // Row index maps cleanly to speed tier (0=idle, 1=steady, 2=flow, 3=overdrive)
                     frameY: engine.speedTierRow * 64
                     frameRate: engine.animationFps
                     smooth: false
@@ -110,7 +111,7 @@ Window {
                 text: engine.todayKeystrokes.toLocaleString(Qt.locale(), 'f', 0)
                 color: Kirigami.Theme.textColor
                 font.family: "JetBrains Mono"
-                font.pixelSize: 13
+                font.pixelSize: 13 * overlayRoot.s
                 font.weight: Font.DemiBold
                 font.features: ({ "tnum": 1 })
             }
@@ -121,7 +122,7 @@ Window {
                     ? " · " + engine.comboMultiplier.toFixed(1) + "x"
                     : "")
                 color: Kirigami.Theme.disabledTextColor
-                font.pixelSize: 10
+                font.pixelSize: 10 * overlayRoot.s
             }
         }
     }

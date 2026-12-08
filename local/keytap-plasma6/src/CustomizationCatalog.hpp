@@ -61,6 +61,23 @@ struct AccessoryDef {
   const char* previewColor;
 };
 
+struct MascotDef {
+  const char* id;
+  const char* name;
+  const char* description;
+  quint64 minTotalKeys;
+  const char* previewColor;
+};
+
+struct BackgroundDef {
+  const char* id;
+  const char* name;
+  const char* description;
+  quint64 minTotalKeys;
+  const char* previewColor;
+  const char* accentColor;
+};
+
 struct ColorSwatchDef {
   const char* id;
   const char* name;
@@ -128,8 +145,12 @@ inline const std::vector<DesktopDef>& allDesktops() {
   static const std::vector<DesktopDef> kList = {
     {"warm_oak", "Warm Oak", "Classic minimalist natural wood desk.", 0, 0, "", "#8C6D53", "#A68568", "#5C4534", "#3B4252", "#A68568"},
     {"dark_walnut", "Dark Walnut", "Rich espresso hardwood studio desk.", 100, 0, "", "#4E3629", "#694A39", "#332219", "#1F242D", "#694A39"},
+    {"standing_steel", "Standing Steel", "Brushed aluminum standing workstation.", 250, 0, "", "#94A3B8", "#CBD5E1", "#64748B", "#334155", "#E2E8F0"},
     {"frosted_glass", "Frosted Glass", "Sleek translucent slate-blue glass top.", 350, 0, "", "#64748B", "#94A3B8", "#475569", "#CBD5E1", "#38BDF8"},
+    {"marble_white", "Carrara Marble", "Polished white marble top with gold legs.", 500, 0, "", "#E2E8F0", "#F8FAFC", "#CBD5E1", "#D4AF37", "#F1F5F9"},
+    {"bamboo_zen", "Bamboo Zen", "Light eco bamboo desk with calm grain.", 650, 0, "", "#C8A96A", "#DFC48C", "#9A7E48", "#4A5568", "#84CC16"},
     {"rgb_cyber", "RGB Cyber Desk", "Carbon black battlestation with neon trim.", 700, 0, "", "#1E293B", "#38BDF8", "#0F172A", "#111827", "#A855F7"},
+    {"retro_teak", "Vintage Teak", "Mid-century warm amber teak desk.", 950, 0, "", "#B45309", "#D97706", "#78350F", "#451A03", "#F59E0B"},
     {"sakura_wood", "Sakura Birch", "Soft blush-tinted birch wood desk.", 1100, 0, "", "#D4A5A5", "#F2C6C6", "#9E7676", "#6B5B5B", "#F472B6"},
     {"winter_frost", "Winter Frost Desk", "Icy snow-dusted cedar desk.", 1500, 12, "Christmas (Dec)", "#93C5FD", "#EFF6FF", "#60A5FA", "#334155", "#E0F2FE"},
   };
@@ -141,8 +162,12 @@ inline const std::vector<AccessoryDef>& allAccessories() {
     // Everyday props
     {"coffee_mug", "Steaming Coffee Mug", "Warm ceramic mug with pixel steam.", 0, 0, 0, "", "#6F4E37"},
     {"succulent", "Potted Succulent", "Compact terracotta desk plant.", 50, 0, 0, "", "#38A169"},
+    {"smartphone", "Desk Smartphone", "Angled phone stand with live notification glow.", 100, 0, 0, "", "#38BDF8"},
+    {"studio_mic", "Boom Studio Mic", "Articulated podcast mic with live red LED.", 150, 0, 0, "", "#EF4444"},
     {"mech_keyboard", "Mechanical Keyboard", "Dark chassis board with Breeze ESC key.", 200, 0, 0, "", "#3DAEE9"},
+    {"snack_bowl", "Desk Snack Bowl", "Tiny ceramic bowl of focus snacks.", 250, 0, 0, "", "#F59E0B"},
     {"headphones_stand", "Headphone Stand", "Minimalist desk stand with studio cans.", 300, 0, 0, "", "#64748B"},
+    {"desk_mat", "Stitched Desk Mat", "Wide dark felt pad under keyboard & mouse.", 350, 0, 0, "", "#1E293B"},
     {"desk_lamp", "Warm Architect Lamp", "Cantilevered lamp casting amber glow.", 450, 0, 0, "", "#FBBF24"},
     {"rubber_duck", "Rubber Duck", "Classic yellow debugging companion.", 600, 0, 0, "", "#FACC15"},
     {"pomodoro_clock", "Mini Desk Timer", "Compact focus timer on the right edge.", 800, 0, 0, "", "#DA4453"},
@@ -155,6 +180,30 @@ inline const std::vector<AccessoryDef>& allAccessories() {
     {"party_set", "Party Hat & Confetti", "Celebration cone hat + floating confetti.", 300, 1, 0, "New Year (Jan)", "#F59E0B"},
     {"valentine_set", "Heart Mug & Rose", "Pink heart cup + desk rose vase.", 300, 2, 0, "Valentine's (Feb)", "#EC4899"},
     {"summer_set", "Shades & Iced Drink", "Cool pixel sunglasses + iced citrus drink.", 300, 7, 8, "Summer (Jul-Aug)", "#06B6D4"},
+  };
+  return kList;
+}
+
+inline const std::vector<MascotDef>& allMascots() {
+  static const std::vector<MascotDef> kList = {
+    {"none", "No Floor Mascot", "Keep the floor space clear.", 0, "#64748B"},
+    {"floor_cat", "Floor Tuxedo Cat", "Curled-up cat flicking its tail under the desk.", 50, "#334155"},
+    {"corgi_pup", "Cozy Corgi Pup", "Happy pixel corgi wagging beside the chair.", 200, "#E67E22"},
+    {"mini_roomba", "Mini Roomba Bot", "Autonomous floor vacuum scooting back & forth.", 400, "#38BDF8"},
+    {"pixel_slime", "Bouncy Pixel Slime", "Translucent emerald slime hopping along the floor.", 700, "#22C55E"},
+    {"baby_dragon", "Tiny Pixel Dragon", "Sleepy violet hatchling puffing tiny sparks.", 1200, "#A855F7"},
+  };
+  return kList;
+}
+
+inline const std::vector<BackgroundDef>& allBackgrounds() {
+  static const std::vector<BackgroundDef> kList = {
+    {"none", "Minimal (Transparent)", "Clean transparent widget backdrop.", 0, "#334155", "#64748B"},
+    {"city_window", "Night City Window", "Starry moonlit window with distant skyline.", 100, "#0F172A", "#38BDF8"},
+    {"day_window", "Sunny Sky Window", "Bright blue sky with drifting pixel clouds.", 200, "#38BDF8", "#FDE047"},
+    {"bookshelf", "Cozy Bookshelf", "Warm wooden shelves filled with colorful books.", 350, "#78350F", "#F59E0B"},
+    {"string_lights", "Warm Fairy Lights", "Draped golden string lights glowing softly.", 500, "#1E293B", "#FBBF24"},
+    {"neon_studio", "Neon Accent Wall", "Acoustic studio panels with glowing LED strip.", 850, "#1E1B4B", "#EC4899"},
   };
   return kList;
 }
