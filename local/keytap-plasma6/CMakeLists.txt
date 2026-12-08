@@ -1,0 +1,101 @@
+cmake_minimum_required(VERSION 3.22)
+project(keytap VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+
+find_package(ECM 6.0.0 REQUIRED NO_MODULE)
+set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
+
+include(KDEInstallDirs)
+include(KDECMakeSettings)
+include(KDECompilerSettings NO_POLICY_SCOPE)
+include(FeatureSummary)
+
+find_package(Qt6 6.7 REQUIRED COMPONENTS
+    Core
+    Gui
+    Quick
+    QuickControls2
+    DBus
+)
+
+qt_policy(SET QTP0001 NEW)
+qt_policy(SET QTP0004 NEW)
+
+find_package(KF6 6.6 REQUIRED COMPONENTS
+    CoreAddons
+    I18n
+    Config
+    Kirigami
+    StatusNotifierItem
+)
+
+find_package(Plasma REQUIRED)
+find_package(LayerShellQt REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(LIBEVDEV REQUIRED IMPORTED_TARGET libevdev)
+
+# 1. Privacy-first background key pulse daemon (~4 MB RSS, zero keycode storage)
+add_executable(keytap-daemon
+    daemon/KeyCounterDaemon.hpp
+    daemon/KeyCounterDaemon.cpp
+)
+target_link_libraries(keytap-daemon PRIVATE
+    Qt6::Core
+    Qt6::DBus
+    PkgConfig::LIBEVDEV
+)
+install(TARGETS keytap-daemon ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+
+# 2. Unprivileged Qt6 + Kirigami UI & Wayland Floating Overlay
+add_executable(keytap-ui
+    src/main.cpp
+    src/GamificationEngine.hpp
+    src/GamificationEngine.cpp
+    src/DaemonClient.hpp
+    src/DaemonClient.cpp
+)
+
+qt_add_qml_module(keytap-ui
+    URI org.kde.keytap
+    VERSION 1.0
+    QML_FILES
+        qml/FloatingOverlay.qml
+        qml/MainCompanion.qml
+    RESOURCES
+        assets/office_worker_sheet.png
+)
+
+target_include_directories(keytap-ui PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+
+target_link_libraries(keytap-ui PRIVATE
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Quick
+    Qt6::QuickControls2
+    Qt6::DBus
+    KF6::CoreAddons
+    KF6::I18n
+    KF6::ConfigCore
+    KF6::Kirigami
+    KF6::StatusNotifierItem
+    LayerShellQt::Interface
+)
+install(TARGETS keytap-ui ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+
+configure_file(
+    daemon/keytap-daemon.service.in
+    ${CMAKE_CURRENT_BINARY_DIR}/keytap-daemon.service
+    @ONLY
+)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/keytap-daemon.service
+    DESTINATION ${KDE_INSTALL_SYSTEMDUSERUNITDIR}
+)
+
+# 3. Optional Plasma 6 Plasmoid Applet wrapper
+plasma_install_package(plasmoid org.kde.keytap.applet)
+feature_summary(WHAT ALL FATAL_ON_MISSING_REQUIRED_PACKAGES)
