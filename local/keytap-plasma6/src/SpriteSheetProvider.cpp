@@ -8,9 +8,10 @@
 
 namespace {
 
-constexpr int kGrid = 32;
-constexpr int kCellScale = 2; // 64x64 per cell
-constexpr int kRows = 8;      // 0:idle, 1:steady, 2:flow, 3:overdrive, 4:look, 5:stretch, 6:snooze, 7:wake
+constexpr int kGridW = 44;     // 12px side-room area + 32px desk scene
+constexpr int kGridH = 32;
+constexpr int kCellScale = 6;  // 264x192 per cell (exact 1:1 native pixels at 2x widget size)
+constexpr int kRows = 8;       // 0:idle, 1:steady, 2:flow, 3:overdrive, 4:look, 5:stretch, 6:snooze, 7:wake
 
 struct RenderConfig {
   QString characterId;
@@ -33,68 +34,90 @@ void px(QPainter& p, double x, double y, double w, double h, const QColor& color
   );
 }
 
-void drawBackground(QPainter& p, const QString& bgId, int f, int ox, int oy) {
+// Draws room backgrounds cleanly on the LEFT SIDE of the desk (x = 1..12)
+void drawSideBackground(QPainter& p, const QString& bgId, int f, int ox, int oy) {
   if (bgId == QLatin1String("none") || bgId.isEmpty()) {
     return;
   }
 
   if (bgId == QLatin1String("city_window")) {
-    px(p, 2, 2, 13, 12, QColor("#334155"), ox, oy); // frame
-    px(p, 3, 3, 11, 10, QColor("#0F172A"), ox, oy); // night sky
-    px(p, 11, 4, 2, 2, QColor("#FEF08A"), ox, oy);  // moon
-    px(p, 5, 5, 1, 1, (f % 2 == 0) ? QColor("#E2E8F0") : QColor("#94A3B8"), ox, oy);
-    px(p, 8, 4, 1, 1, (f % 2 == 1) ? QColor("#E2E8F0") : QColor("#64748B"), ox, oy);
-    // Skyline buildings
-    px(p, 3, 9, 3, 4, QColor("#1E293B"), ox, oy);
-    px(p, 7, 8, 3, 5, QColor("#1E293B"), ox, oy);
-    px(p, 11, 10, 3, 3, QColor("#1E293B"), ox, oy);
-    px(p, 4, 10, 1, 1, QColor("#FACC15"), ox, oy);
-    px(p, 8, 9, 1, 1, QColor("#38BDF8"), ox, oy);
-    px(p, 8, 11, 1, 1, QColor("#FACC15"), ox, oy);
-    // Window crossbars
-    px(p, 8, 3, 1, 10, QColor("#334155"), ox, oy);
-    px(p, 3, 8, 11, 1, QColor("#334155"), ox, oy);
+    px(p, 1, 4, 11, 16, QColor("#334155"), ox, oy); // outer frame
+    px(p, 2, 5, 9, 14, QColor("#0F172A"), ox, oy);  // night sky
+    px(p, 8, 6, 2, 2, QColor("#FEF08A"), ox, oy);   // moon
+    px(p, 4, 7, 1, 1, (f % 2 == 0) ? QColor("#E2E8F0") : QColor("#94A3B8"), ox, oy);
+    px(p, 6, 6, 1, 1, (f % 2 == 1) ? QColor("#E2E8F0") : QColor("#64748B"), ox, oy);
+    // City skyline
+    px(p, 2, 13, 3, 6, QColor("#1E293B"), ox, oy);
+    px(p, 5, 11, 3, 8, QColor("#1E293B"), ox, oy);
+    px(p, 8, 14, 3, 5, QColor("#1E293B"), ox, oy);
+    px(p, 3, 14, 1, 1, QColor("#FACC15"), ox, oy);
+    px(p, 6, 12, 1, 1, QColor("#38BDF8"), ox, oy);
+    px(p, 6, 15, 1, 1, QColor("#FACC15"), ox, oy);
+    px(p, 9, 16, 1, 1, QColor("#FACC15"), ox, oy);
+    // Crossbars & sill
+    px(p, 6, 5, 1, 14, QColor("#334155"), ox, oy);
+    px(p, 2, 11, 9, 1, QColor("#334155"), ox, oy);
+    px(p, 1, 20, 11, 1, QColor("#64748B"), ox, oy);
   } else if (bgId == QLatin1String("day_window")) {
-    px(p, 2, 2, 13, 12, QColor("#CBD5E1"), ox, oy);
-    px(p, 3, 3, 11, 10, QColor("#38BDF8"), ox, oy);
-    px(p, 11, 4, 2, 2, QColor("#FDE047"), ox, oy); // sun
-    // Drifting pixel cloud
-    const int cx = 4 + (f % 3);
-    px(p, cx, 6, 4, 2, QColor("#F8FAFC"), ox, oy);
-    px(p, cx + 1, 5, 2, 1, QColor("#F8FAFC"), ox, oy);
-    px(p, 8, 3, 1, 10, QColor("#E2E8F0"), ox, oy);
-    px(p, 3, 8, 11, 1, QColor("#E2E8F0"), ox, oy);
+    px(p, 1, 4, 11, 16, QColor("#CBD5E1"), ox, oy);
+    px(p, 2, 5, 9, 14, QColor("#38BDF8"), ox, oy);
+    px(p, 8, 6, 2, 2, QColor("#FDE047"), ox, oy); // sun
+    // Drifting clouds
+    const int cx = 2 + (f % 3);
+    px(p, cx, 8, 4, 2, QColor("#F8FAFC"), ox, oy);
+    px(p, cx + 1, 7, 2, 1, QColor("#F8FAFC"), ox, oy);
+    px(p, 2, 16, 9, 3, QColor("#86EFAC"), ox, oy); // distant hills
+    px(p, 6, 5, 1, 14, QColor("#E2E8F0"), ox, oy);
+    px(p, 2, 11, 9, 1, QColor("#E2E8F0"), ox, oy);
+    px(p, 1, 20, 11, 1, QColor("#94A3B8"), ox, oy);
   } else if (bgId == QLatin1String("bookshelf")) {
-    px(p, 1, 2, 12, 13, QColor("#5C4033"), ox, oy);
-    px(p, 2, 3, 10, 5, QColor("#3E2723"), ox, oy);
-    px(p, 2, 9, 10, 5, QColor("#3E2723"), ox, oy);
-    // Top row books
-    px(p, 2, 4, 2, 4, QColor("#EF4444"), ox, oy);
-    px(p, 4, 5, 1, 3, QColor("#3B82F6"), ox, oy);
-    px(p, 5, 4, 2, 4, QColor("#10B981"), ox, oy);
-    px(p, 8, 5, 2, 3, QColor("#F59E0B"), ox, oy);
-    px(p, 10, 4, 2, 4, QColor("#8B5CF6"), ox, oy);
-    // Bottom row books
-    px(p, 2, 10, 2, 4, QColor("#06B6D4"), ox, oy);
-    px(p, 4, 11, 2, 3, QColor("#EC4899"), ox, oy);
-    px(p, 7, 10, 2, 4, QColor("#EAB308"), ox, oy);
-    px(p, 9, 11, 2, 3, QColor("#6366F1"), ox, oy);
+    // Tall floor-to-top wooden bookcase standing beside the desk
+    px(p, 1, 4, 11, 26, QColor("#5C4033"), ox, oy);
+    px(p, 2, 5, 9, 6, QColor("#3E2723"), ox, oy);
+    px(p, 2, 12, 9, 6, QColor("#3E2723"), ox, oy);
+    px(p, 2, 19, 9, 6, QColor("#3E2723"), ox, oy);
+    px(p, 2, 26, 9, 3, QColor("#3E2723"), ox, oy);
+    // Shelf 1 books
+    px(p, 2, 6, 2, 5, QColor("#EF4444"), ox, oy);
+    px(p, 4, 7, 1, 4, QColor("#3B82F6"), ox, oy);
+    px(p, 5, 6, 2, 5, QColor("#10B981"), ox, oy);
+    px(p, 8, 7, 2, 4, QColor("#F59E0B"), ox, oy);
+    // Shelf 2 books
+    px(p, 2, 13, 2, 5, QColor("#06B6D4"), ox, oy);
+    px(p, 4, 14, 2, 4, QColor("#EC4899"), ox, oy);
+    px(p, 7, 13, 2, 5, QColor("#EAB308"), ox, oy);
+    px(p, 9, 14, 2, 4, QColor("#8B5CF6"), ox, oy);
+    // Shelf 3 books + mini globe
+    px(p, 2, 20, 2, 5, QColor("#6366F1"), ox, oy);
+    px(p, 4, 21, 2, 4, QColor("#14B8A6"), ox, oy);
+    px(p, 8, 22, 2, 2, QColor("#38BDF8"), ox, oy);
+    px(p, 8, 24, 2, 1, QColor("#94A3B8"), ox, oy);
   } else if (bgId == QLatin1String("string_lights")) {
-    px(p, 1, 2, 30, 1, QColor("#475569"), ox, oy);
-    for (int i = 0; i < 6; ++i) {
-      const int bx = 3 + i * 5;
-      const int by = (i % 2 == 0) ? 3 : 4;
-      const bool bright = ((i + f) % 2 == 0);
-      px(p, bx, by, 1, 1, bright ? QColor("#FDE047") : QColor("#F59E0B"), ox, oy);
-      px(p, bx - 1, by, 3, 1, bright ? QColor(253, 224, 71, 60) : QColor(245, 158, 11, 35), ox, oy);
+    // Vertical glowing fairy-light curtain & standing floor lamp on the left side
+    px(p, 2, 3, 9, 1, QColor("#475569"), ox, oy);
+    for (int col = 0; col < 3; ++col) {
+      const int sx = 3 + col * 3;
+      px(p, sx, 4, 1, 18, QColor(71, 85, 105, 120), ox, oy);
+      for (int row = 0; row < 4; ++row) {
+        const int sy = 6 + row * 4;
+        const bool bright = ((col + row + f) % 2 == 0);
+        px(p, sx, sy, 1, 1, bright ? QColor("#FDE047") : QColor("#F59E0B"), ox, oy);
+        px(p, sx - 1, sy, 3, 1, bright ? QColor(253, 224, 71, 75) : QColor(245, 158, 11, 35), ox, oy);
+      }
     }
   } else if (bgId == QLatin1String("neon_studio")) {
-    px(p, 2, 3, 28, 13, QColor(15, 23, 42, 140), ox, oy);
-    px(p, 4, 5, 6, 4, QColor("#1E293B"), ox, oy);
-    px(p, 22, 5, 6, 4, QColor("#1E293B"), ox, oy);
+    // Tall acoustic panel & neon light tower standing on the left side
+    px(p, 1, 4, 11, 25, QColor("#0F172A"), ox, oy);
+    px(p, 2, 6, 4, 5, QColor("#1E293B"), ox, oy);
+    px(p, 7, 6, 4, 5, QColor("#1E293B"), ox, oy);
+    px(p, 2, 13, 4, 5, QColor("#1E293B"), ox, oy);
+    px(p, 7, 13, 4, 5, QColor("#1E293B"), ox, oy);
+    px(p, 2, 20, 4, 5, QColor("#1E293B"), ox, oy);
+    px(p, 7, 20, 4, 5, QColor("#1E293B"), ox, oy);
     const QColor bar = (f % 2 == 0) ? QColor("#EC4899") : QColor("#38BDF8");
-    px(p, 3, 3, 26, 1, bar, ox, oy);
-    px(p, 3, 4, 26, 1, QColor(bar.red(), bar.green(), bar.blue(), 65), ox, oy);
+    px(p, 1, 4, 1, 25, bar, ox, oy);
+    px(p, 11, 4, 1, 25, bar, ox, oy);
+    px(p, 2, 4, 9, 1, bar, ox, oy);
   }
 }
 
@@ -104,21 +127,18 @@ void drawFloorMascot(QPainter& p, const QString& mascotId, int f, int ox, int oy
   }
 
   if (mascotId == QLatin1String("floor_cat")) {
-    // Tuxedo cat curled under left-center of desk
     px(p, 8, 26, 5, 3, QColor("#1E293B"), ox, oy);
-    px(p, 9, 27, 3, 2, QColor("#F8FAFC"), ox, oy); // white belly
-    px(p, 8, 25, 1, 1, QColor("#1E293B"), ox, oy); // ear
+    px(p, 9, 27, 3, 2, QColor("#F8FAFC"), ox, oy);
+    px(p, 8, 25, 1, 1, QColor("#1E293B"), ox, oy);
     px(p, 10, 25, 1, 1, QColor("#1E293B"), ox, oy);
-    px(p, 9, 26, 1, 1, QColor("#FACC15"), ox, oy); // eye
-    // Animated flicking tail
+    px(p, 9, 26, 1, 1, QColor("#FACC15"), ox, oy);
     px(p, 13, (f % 2 == 0) ? 27 : 26, 2, 1, QColor("#1E293B"), ox, oy);
   } else if (mascotId == QLatin1String("corgi_pup")) {
     px(p, 19, 26, 5, 3, QColor("#E67E22"), ox, oy);
-    px(p, 20, 27, 3, 2, QColor("#F8FAFC"), ox, oy); // fluffy chest
-    px(p, 19, 25, 1, 1, QColor("#BA5F13"), ox, oy); // ears
+    px(p, 20, 27, 3, 2, QColor("#F8FAFC"), ox, oy);
+    px(p, 19, 25, 1, 1, QColor("#BA5F13"), ox, oy);
     px(p, 21, 25, 1, 1, QColor("#BA5F13"), ox, oy);
-    px(p, 20, 26, 1, 1, QColor("#1E293B"), ox, oy); // eye
-    // Wagging stub tail
+    px(p, 20, 26, 1, 1, QColor("#1E293B"), ox, oy);
     px(p, 24, (f % 2 == 0) ? 26 : 27, 1, 1, QColor("#F8FAFC"), ox, oy);
   } else if (mascotId == QLatin1String("mini_roomba")) {
     static constexpr int kPosX[] = {9, 13, 17, 13};
@@ -134,22 +154,32 @@ void drawFloorMascot(QPainter& p, const QString& mascotId, int f, int ox, int oy
     px(p, 16, 27 + hopY, 1, 1, QColor("#0F172A"), ox, oy);
   } else if (mascotId == QLatin1String("baby_dragon")) {
     px(p, 9, 26, 5, 3, QColor("#7C3AED"), ox, oy);
-    px(p, 8, 25, 2, 2, QColor("#8B5CF6"), ox, oy); // head
-    px(p, 8, 25, 1, 1, QColor("#FACC15"), ox, oy); // eye
-    px(p, 11, (f % 2 == 0) ? 25 : 24, 2, 2, QColor("#A855F7"), ox, oy); // flapping wing
+    px(p, 8, 25, 2, 2, QColor("#8B5CF6"), ox, oy);
+    px(p, 8, 25, 1, 1, QColor("#FACC15"), ox, oy);
+    px(p, 11, (f % 2 == 0) ? 25 : 24, 2, 2, QColor("#A855F7"), ox, oy);
     if (f == 2) {
-      px(p, 6, 26, 2, 1, QColor("#F97316"), ox, oy); // tiny fire puff
+      px(p, 6, 26, 2, 1, QColor("#F97316"), ox, oy);
     }
   }
 }
 
-void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg, int ox, int oy) {
+void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg, int cellOx, int cellOy) {
   const auto& outfit = keytap::findOutfit(cfg.outfitId);
   const auto& desk = keytap::findDesktop(cfg.desktopId);
   const int f = ((frame % 4) + 4) % 4;
   const auto has = [&cfg](const char* id) {
     return cfg.accessories.contains(QString::fromLatin1(id));
   };
+
+  const bool hasSideBg = !cfg.backgroundId.isEmpty() && cfg.backgroundId != QLatin1String("none");
+  // Place desk at +12 when side background is active, or centered (+6) when transparent
+  const int ox = cellOx + (hasSideBg ? 12 : 6);
+  const int oy = cellOy;
+
+  // 0. Side Room Background (left of the desk, never behind the character/desk)
+  if (hasSideBg) {
+    drawSideBackground(p, cfg.backgroundId, f, cellOx, cellOy);
+  }
 
   QColor shirtColor(outfit.palette.shirt);
   QColor shirtShadow(outfit.palette.shirtShadow);
@@ -173,7 +203,6 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
   const bool isWaking = (rowIdx == 7);
   const bool isTyping = (rowIdx == 1 || rowIdx == 2 || rowIdx == 3);
 
-  // Posture vertical offset based on state
   int headBobY = 0;
   int lookShiftX = 0;
   if (isOverdrive) {
@@ -183,21 +212,15 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
   } else if (isLooking) {
     lookShiftX = (f == 1) ? -1 : ((f == 3) ? 1 : 0);
   } else if (isStretching) {
-    // Character stands up behind the desk and stretches!
     headBobY = (f == 1 || f == 2) ? -3 : -2;
   } else if (isSnoozing) {
-    // Head slumped down on the desk snoozing
     headBobY = (f % 2 == 0) ? 3 : 4;
   } else if (isWaking) {
-    // Quickly snapping back upright into seat
     headBobY = (f == 0) ? -2 : ((f == 1) ? -1 : 0);
   }
 
   const bool isSipping = isIdle && f == 2 && (has("coffee_mug") || has("valentine_set"));
   const bool isBlinking = (isIdle && f == 3) || isSnoozing;
-
-  // 0. Room Background (behind everything)
-  drawBackground(p, cfg.backgroundId, f, ox, oy);
 
   // 1. Back-left props: Warm Desk Lamp & Mini Christmas Tree
   if (has("desk_lamp")) {
@@ -369,7 +392,6 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
       px(p, 21, 15, 2 + (f % 3), 1, QColor("#94A3B8"), ox, oy);
     }
   } else {
-    // Dim screensaver dot while snoozing
     px(p, 21 + (f % 4), 12 + (f % 2), 1, 1, QColor("#475569"), ox, oy);
   }
 
@@ -412,7 +434,7 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, 6, 25, 20, 1, kStripColors[f].darker(140), ox, oy);
   }
 
-  // 7b. Floor Mascot (under desk)
+  // 7b. Floor Mascot
   drawFloorMascot(p, cfg.mascotId, f, ox, oy);
 
   // 8. Keyboard
@@ -426,20 +448,18 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, 14, 20 + kbShakeY, 6, 1, QColor("#475569"), ox, oy);
   }
 
-  // 9. Arms & Animated Hands / Paws (State-aware!)
+  // 9. Arms & Animated Hands / Paws
   const QColor handColor = (cfg.characterId == QLatin1String("desk_cat"))
     ? QColor("#FDEBD0")
     : (cfg.characterId == QLatin1String("cozy_bot") ? QColor("#CBD5E1") : skinColor);
 
   if (isStretching) {
-    // Both arms stretched high overhead!
     const int armY = (f == 1 || f == 2) ? 5 : 7;
     px(p, 9, armY + 3, 2, 5, shirtColor, ox, oy);
     px(p, 9, armY, 2, 3, handColor, ox, oy);
     px(p, 19, armY + 3, 2, 5, shirtColor, ox, oy);
     px(p, 19, armY, 2, 3, handColor, ox, oy);
   } else if (isSnoozing) {
-    // Arms folded flat on the desk as a pillow
     px(p, 12, 18, 6, 2, shirtColor, ox, oy);
     px(p, 14, 18, 2, 1, handColor, ox, oy);
   } else if (isSipping) {
@@ -479,7 +499,7 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     }
   }
 
-  // 11. Foreground Everyday Props (including Mic, Smartphone, Snack Bowl)
+  // 11. Foreground Everyday Props
   if (has("succulent")) {
     px(p, 3, 18, 3, 2, QColor("#C26D4A"), ox, oy);
     px(p, 3, 18, 3, 1, QColor("#D88563"), ox, oy);
@@ -495,7 +515,6 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
   }
 
   if (has("studio_mic")) {
-    // Boom arm from left edge + condenser mic capsule with red live LED
     px(p, 2, 19, 2, 1, QColor("#334155"), ox, oy);
     px(p, 2, 13, 1, 6, QColor("#475569"), ox, oy);
     px(p, 3, 12, 7, 1, QColor("#64748B"), ox, oy);
@@ -556,9 +575,8 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, 10 + (f % 2), 3 + ((f + 1) % 2), 1, 1, QColor("#38BDF8"), ox, oy);
   }
 
-  // 13. State-specific floating overlays (Snooze Zzz, Wake-up !, Flow/Overdrive sparks)
+  // 13. State Overlays (Snooze Zzz, Wake-up !, Flow/Overdrive sparks)
   if (isSnoozing) {
-    // Rising pixel Zzz
     const int zShift = f % 2;
     px(p, 17, 7 - zShift, 2, 1, QColor("#93C5FD"), ox, oy);
     px(p, 18, 8 - zShift, 1, 1, QColor("#93C5FD"), ox, oy);
@@ -566,11 +584,9 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, 20, 4 + zShift, 2, 1, QColor("#BFDBFE"), ox, oy);
     px(p, 20, 5 + zShift, 2, 1, QColor("#BFDBFE"), ox, oy);
   } else if (isWaking && f < 2) {
-    // Startled "!" wake-up indicator
     px(p, 19, 3, 1, 3, QColor("#FACC15"), ox, oy);
     px(p, 19, 7, 1, 1, QColor("#FACC15"), ox, oy);
   } else if (isLooking && f == 1) {
-    // Tiny curious "?" dot
     px(p, 9, 5, 1, 1, QColor("#94A3B8"), ox, oy);
     px(p, 9, 7, 1, 1, QColor("#94A3B8"), ox, oy);
   }
@@ -595,8 +611,8 @@ SpriteSheetProvider::SpriteSheetProvider(GamificationEngine* engine)
     m_engine(engine) {}
 
 QImage SpriteSheetProvider::requestImage(const QString& /*id*/, QSize* size, const QSize& /*requestedSize*/) {
-  constexpr int kSheetW = kGrid * 4 * kCellScale;       // 256
-  constexpr int kSheetH = kGrid * kRows * kCellScale;   // 512 (8 rows)
+  constexpr int kSheetW = kGridW * 4 * kCellScale;       // 1056 (4 cols * 264)
+  constexpr int kSheetH = kGridH * kRows * kCellScale;   // 1536 (8 rows * 192)
   QImage sheet(kSheetW, kSheetH, QImage::Format_ARGB32_Premultiplied);
   sheet.fill(Qt::transparent);
 
@@ -618,7 +634,7 @@ QImage SpriteSheetProvider::requestImage(const QString& /*id*/, QSize* size, con
 
   for (int row = 0; row < kRows; ++row) {
     for (int col = 0; col < 4; ++col) {
-      drawWorkerFrame(painter, row, col, cfg, col * kGrid, row * kGrid);
+      drawWorkerFrame(painter, row, col, cfg, col * kGridW, row * kGridH);
     }
   }
 
