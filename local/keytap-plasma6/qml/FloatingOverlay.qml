@@ -50,6 +50,11 @@ Window {
                 0.20
             )
 
+        // Double-click anywhere on the widget to open the Companion / Settings window
+        TapHandler {
+            onDoubleTapped: engine.requestShowCompanion()
+        }
+
         // Smooth drag anywhere on the Wayland viewport without stealing keyboard focus
         DragHandler {
             id: dragHandler
