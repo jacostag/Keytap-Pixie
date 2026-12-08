@@ -1,0 +1,433 @@
+#include "SpriteSheetProvider.hpp"
+#include "CustomizationCatalog.hpp"
+#include "GamificationEngine.hpp"
+
+#include <QPainter>
+#include <QSet>
+#include <QtMath>
+
+namespace {
+
+constexpr int kGrid = 32;
+constexpr int kCellScale = 2; // 64x64 per cell -> 256x256 sheet
+
+struct RenderConfig {
+  QString characterId;
+  QString outfitId;
+  QString desktopId;
+  QSet<QString> accessories;
+  QString customColorHex;
+  bool showCoffeeSteam = true;
+};
+
+void px(QPainter& p, double x, double y, double w, double h, const QColor& color, int ox, int oy) {
+  p.fillRect(
+    qRound((x + ox) * kCellScale),
+    qRound((y + oy) * kCellScale),
+    qRound(w * kCellScale),
+    qRound(h * kCellScale),
+    color
+  );
+}
+
+void drawWorkerFrame(QPainter& p, int tierIdx, int frame, const RenderConfig& cfg, int ox, int oy) {
+  const auto& outfit = keytap::findOutfit(cfg.outfitId);
+  const auto& desk = keytap::findDesktop(cfg.desktopId);
+  const int f = ((frame % 4) + 4) % 4;
+  const auto has = [&cfg](const char* id) {
+    return cfg.accessories.contains(QString::fromLatin1(id));
+  };
+
+  // Resolve outfit colors with optional custom swatch override
+  QColor shirtColor(outfit.palette.shirt);
+  QColor shirtShadow(outfit.palette.shirtShadow);
+  if (!cfg.customColorHex.isEmpty() && QColor::isValidColorName(cfg.customColorHex)) {
+    shirtColor = QColor(cfg.customColorHex);
+    shirtShadow = shirtColor.darker(135);
+  }
+  const QColor collarColor(outfit.palette.collar);
+  const QColor hairColor(outfit.palette.hair);
+  const QColor hairHighlight(outfit.palette.hairHighlight);
+  const QColor skinColor(outfit.palette.skin);
+  const QColor skinShadow(outfit.palette.skinShadow);
+  const QColor chairColor(outfit.palette.chair);
+
+  const bool isIdle = (tierIdx == 0);
+  const bool isFlow = (tierIdx == 2);
+  const bool isOverdrive = (tierIdx == 3);
+
+  const int headBobY = isOverdrive ? (f % 2 == 0 ? 0 : 1)
+    : (isFlow ? ((f == 1 || f == 3) ? 1 : 0) : 0);
+
+  const bool isSipping = isIdle && f == 2 && (has("coffee_mug") || has("valentine_set"));
+  const bool isBlinking = isIdle && f == 3;
+
+  // 1. Back-left props: Warm Desk Lamp & Mini Christmas Tree
+  if (has("desk_lamp")) {
+    px(p, 2, 18, 3, 2, QColor("#475569"), ox, oy);
+    px(p, 3, 10, 1, 8, QColor("#64748B"), ox, oy);
+    px(p, 3, 9, 4, 1, QColor("#64748B"), ox, oy);
+    px(p, 6, 9, 3, 2, QColor("#94A3B8"), ox, oy);
+    px(p, 6, 11, 3, 1, QColor("#FBBF24"), ox, oy);
+    px(p, 5, 12, 4, 1, QColor(251, 191, 36, 56), ox, oy);
+    px(p, 5, 13, 5, 2, QColor(251, 191, 36, 32), ox, oy);
+  }
+
+  if (has("santa_set")) {
+    // Tiny lit pine tree on far-left back of desk
+    px(p, 4, 18, 2, 2, QColor("#78350F"), ox, oy);
+    px(p, 2, 16, 6, 2, QColor("#15803D"), ox, oy);
+    px(p, 3, 14, 4, 2, QColor("#16A34A"), ox, oy);
+    px(p, 4, 12, 2, 2, QColor("#22C55E"), ox, oy);
+    px(p, 4, 11, 2, 1, QColor("#FACC15"), ox, oy); // star
+    px(p, (f % 2 == 0) ? 3 : 6, 16, 1, 1, QColor("#EF4444"), ox, oy);
+    px(p, (f % 2 == 0) ? 5 : 4, 14, 1, 1, QColor("#38BDF8"), ox, oy);
+  }
+
+  // 2. Chair backrest (adapted for bot dock / cat cushion)
+  if (cfg.characterId == QLatin1String("cozy_bot")) {
+    px(p, 11, 15, 8, 5, QColor("#334155"), ox, oy);
+    px(p, 12, 14, 6, 1, QColor("#38BDF8"), ox, oy);
+  } else {
+    px(p, 11, 13, 8, 7, chairColor, ox, oy);
+    px(p, 12, 12, 6, 1, chairColor, ox, oy);
+    px(p, 12, 13, 6, 1, QColor("#475569"), ox, oy);
+  }
+
+  // 3. Character Torso & Outfit
+  px(p, 11, 14 + headBobY, 8, 6, shirtColor, ox, oy);
+  px(p, 11, 14 + headBobY, 2, 6, shirtShadow, ox, oy);
+  px(p, 17, 15 + headBobY, 2, 5, shirtShadow, ox, oy);
+  px(p, 14, 14 + headBobY, 2, 2, collarColor, ox, oy);
+
+  // Special holiday outfit details
+  if (cfg.outfitId == QLatin1String("holiday_sweater")) {
+    px(p, 12, 16 + headBobY, 6, 1, QColor("#FACC15"), ox, oy);
+    px(p, 13, 17 + headBobY, 1, 1, QColor("#22C55E"), ox, oy);
+    px(p, 16, 17 + headBobY, 1, 1, QColor("#22C55E"), ox, oy);
+  } else if (cfg.outfitId == QLatin1String("spooky_cloak")) {
+    px(p, 10, 14 + headBobY, 1, 5, shirtShadow, ox, oy);
+    px(p, 19, 14 + headBobY, 1, 5, shirtShadow, ox, oy);
+    px(p, 14, 15 + headBobY, 2, 1, QColor("#F97316"), ox, oy); // clasp
+  }
+
+  // 4. Character Head (5 distinct archetypes)
+  if (cfg.characterId == QLatin1String("desk_cat")) {
+    const QColor fur("#E67E22");
+    const QColor furDark("#BA5F13");
+    const QColor muzzle("#FDEBD0");
+    // Ears
+    px(p, 11, 5 + headBobY, 2, 2, fur, ox, oy);
+    px(p, 17, 5 + headBobY, 2, 2, fur, ox, oy);
+    px(p, 12, 6 + headBobY, 1, 1, QColor("#F472B6"), ox, oy);
+    px(p, 17, 6 + headBobY, 1, 1, QColor("#F472B6"), ox, oy);
+    // Head & tabby stripes
+    px(p, 11, 7 + headBobY, 8, 6, fur, ox, oy);
+    px(p, 14, 7 + headBobY, 2, 1, furDark, ox, oy);
+    px(p, 13, 10 + headBobY, 4, 2, muzzle, ox, oy);
+    px(p, 15, 10 + headBobY, 1, 1, QColor("#F472B6"), ox, oy); // nose
+    // Eyes
+    if (!isBlinking) {
+      px(p, 13, 9 + headBobY, 1, 1, QColor("#1E293B"), ox, oy);
+      px(p, 17, 9 + headBobY, 1, 1, QColor("#1E293B"), ox, oy);
+    } else {
+      px(p, 13, 9 + headBobY, 1, 1, furDark, ox, oy);
+      px(p, 17, 9 + headBobY, 1, 1, furDark, ox, oy);
+    }
+  } else if (cfg.characterId == QLatin1String("cozy_bot")) {
+    // Antenna
+    px(p, 15, 3 + headBobY, 1, 3, QColor("#94A3B8"), ox, oy);
+    px(p, 15, 2 + headBobY, 1, 1, (f % 2 == 0) ? QColor("#38BDF8") : QColor("#F67400"), ox, oy);
+    // CRT Chassis
+    px(p, 11, 6 + headBobY, 8, 7, QColor("#94A3B8"), ox, oy);
+    px(p, 11, 6 + headBobY, 8, 1, QColor("#CBD5E1"), ox, oy);
+    px(p, 12, 7 + headBobY, 6, 5, QColor("#0F172A"), ox, oy);
+    // Glowing LED eyes
+    const QColor eyeCol = isOverdrive ? QColor("#F67400") : QColor("#22D3EE");
+    if (!isBlinking) {
+      px(p, 13, 9 + headBobY, 1, 2, eyeCol, ox, oy);
+      px(p, 16, 9 + headBobY, 1, 2, eyeCol, ox, oy);
+    } else {
+      px(p, 13, 10 + headBobY, 1, 1, eyeCol, ox, oy);
+      px(p, 16, 10 + headBobY, 1, 1, eyeCol, ox, oy);
+    }
+  } else {
+    // Humanoid head (office_worker, headphone_dev, pixel_wizard)
+    px(p, 14, 12 + headBobY, 2, 2, skinShadow, ox, oy);
+    px(p, 12, 6 + headBobY, 6, 6, skinColor, ox, oy);
+    px(p, 12, 11 + headBobY, 6, 1, skinShadow, ox, oy);
+    px(p, 11, 4 + headBobY, 7, 2, hairColor, ox, oy);
+    px(p, 11, 6 + headBobY, 2, 3, hairColor, ox, oy);
+    px(p, 12, 4 + headBobY, 4, 1, hairHighlight, ox, oy);
+
+    if (!isBlinking) {
+      px(p, 14, 8 + headBobY, 1, 1, QColor("#1E293B"), ox, oy);
+      px(p, 17, 8 + headBobY, 1, 1, QColor("#1E293B"), ox, oy);
+    } else {
+      px(p, 14, 9 + headBobY, 1, 1, QColor("#64748B"), ox, oy);
+      px(p, 17, 9 + headBobY, 1, 1, QColor("#64748B"), ox, oy);
+    }
+
+    if (isFlow || isOverdrive) {
+      px(p, 15, 8 + headBobY, 2, 1, QColor(61, 174, 233, 115), ox, oy);
+    }
+
+    if (cfg.characterId == QLatin1String("headphone_dev")) {
+      px(p, 11, 4 + headBobY, 7, 1, QColor("#3DAEE9"), ox, oy); // headband
+      px(p, 10, 7 + headBobY, 2, 3, QColor("#1E293B"), ox, oy); // left cup
+      px(p, 10, 8 + headBobY, 1, 1, QColor("#3DAEE9"), ox, oy); // cup LED
+    } else if (cfg.characterId == QLatin1String("pixel_wizard")) {
+      // Wizard beard + pointed hat
+      px(p, 13, 11 + headBobY, 4, 3, QColor("#E2E8F0"), ox, oy);
+      px(p, 10, 5 + headBobY, 10, 1, QColor("#6D28D9"), ox, oy);
+      px(p, 12, 3 + headBobY, 6, 2, QColor("#7C3AED"), ox, oy);
+      px(p, 13, 1 + headBobY, 4, 2, QColor("#8B5CF6"), ox, oy);
+      px(p, 12, 4 + headBobY, 6, 1, QColor("#FACC15"), ox, oy); // gold band
+    }
+  }
+
+  // 4b. Wearable Holiday Hats & Sunglasses
+  if (has("santa_set")) {
+    px(p, 11, 5 + headBobY, 8, 1, QColor("#F8FAFC"), ox, oy); // fur brim
+    px(p, 12, 3 + headBobY, 6, 2, QColor("#DC2626"), ox, oy);
+    px(p, 13, 2 + headBobY, 4, 1, QColor("#DC2626"), ox, oy);
+    px(p, 17, 2 + headBobY, 2, 2, QColor("#F8FAFC"), ox, oy); // pom-pom
+  }
+  if (has("witch_set")) {
+    px(p, 10, 5 + headBobY, 10, 1, QColor("#1E1B4B"), ox, oy);
+    px(p, 12, 4 + headBobY, 6, 1, QColor("#F97316"), ox, oy);
+    px(p, 13, 2 + headBobY, 4, 2, QColor("#312E81"), ox, oy);
+    px(p, 14, 1 + headBobY, 2, 1, QColor("#312E81"), ox, oy);
+  }
+  if (has("party_set")) {
+    px(p, 13, 4 + headBobY, 4, 1, QColor("#EC4899"), ox, oy);
+    px(p, 14, 2 + headBobY, 2, 2, QColor("#F59E0B"), ox, oy);
+    px(p, 14, 1 + headBobY, 2, 1, QColor("#38BDF8"), ox, oy);
+  }
+  if (has("summer_set")) {
+    px(p, 13, 8 + headBobY, 5, 1, QColor("#0F172A"), ox, oy);
+    px(p, 13, 8 + headBobY, 2, 1, QColor("#06B6D4"), ox, oy);
+    px(p, 16, 8 + headBobY, 2, 1, QColor("#06B6D4"), ox, oy);
+  }
+
+  // 5. Secondary Vertical Monitor
+  if (has("dual_monitor")) {
+    px(p, 26, 7, 4, 11, QColor("#1E293B"), ox, oy);
+    px(p, 27, 8, 2, 9, QColor("#0F172A"), ox, oy);
+    const int scrollOffset = isIdle ? 0 : (f % 3);
+    px(p, 27, 9 + scrollOffset, 2, 1, QColor("#3DAEE9"), ox, oy);
+    px(p, 27, 11 + (scrollOffset % 2), 1, 1, QColor("#27AE60"), ox, oy);
+    px(p, 27, 14, 2, 1, QColor("#64748B"), ox, oy);
+    px(p, 27, 18, 2, 2, QColor("#334155"), ox, oy);
+  }
+
+  // 6. Main Computer Monitor
+  px(p, 22, 17, 2, 3, QColor("#334155"), ox, oy);
+  px(p, 20, 19, 6, 1, QColor("#475569"), ox, oy);
+  px(p, 19, 9, 8, 8, QColor("#1E293B"), ox, oy);
+  px(p, 19, 9, 8, 1, QColor("#475569"), ox, oy);
+  const QColor screenBg = isOverdrive ? QColor("#14263C")
+    : (isFlow ? QColor("#122234") : QColor("#0F1B29"));
+  px(p, 20, 10, 6, 6, screenBg, ox, oy);
+  const QColor lineGlow = isOverdrive ? QColor("#F67400")
+    : (isFlow ? QColor("#3FB950") : QColor("#3DAEE9"));
+  px(p, 21, 11, 3 + (f % 2), 1, lineGlow, ox, oy);
+  px(p, 21, 13, 2 + ((f + 1) % 3), 1, QColor("#7DD3FC"), ox, oy);
+  if (!isIdle) {
+    px(p, 21, 15, 2 + (f % 3), 1, QColor("#94A3B8"), ox, oy);
+  }
+
+  // 7. Selected Desktop Surface & Legs
+  px(p, 2, 20, 28, 2, QColor(desk.topColor), ox, oy);
+  px(p, 2, 20, 28, 1, QColor(desk.lipColor), ox, oy);
+  px(p, 3, 22, 26, 2, QColor(desk.apronColor), ox, oy);
+  px(p, 4, 24, 2, 6, QColor(desk.legColor), ox, oy);
+  px(p, 26, 24, 2, 6, QColor(desk.legColor), ox, oy);
+  px(p, 3, 29, 26, 1, QColor(15, 23, 42, 90), ox, oy);
+
+  if (cfg.desktopId == QLatin1String("rgb_cyber")) {
+    static const QColor kRgbCycle[] = {
+      QColor("#38BDF8"), QColor("#A855F7"), QColor("#EC4899"), QColor("#22C55E")
+    };
+    px(p, 2, 21, 28, 1, kRgbCycle[f], ox, oy);
+  } else if (cfg.desktopId == QLatin1String("winter_frost")) {
+    px(p, 3, 20, 4, 1, QColor("#FFFFFF"), ox, oy);
+    px(p, 11, 20, 5, 1, QColor("#FFFFFF"), ox, oy);
+    px(p, 23, 20, 5, 1, QColor("#FFFFFF"), ox, oy);
+  } else if (cfg.desktopId == QLatin1String("sakura_wood")) {
+    px(p, 5, 20, 1, 1, QColor("#F472B6"), ox, oy);
+    px(p, 25, 20, 1, 1, QColor("#F472B6"), ox, oy);
+  }
+
+  if (has("rgb_strip")) {
+    static const QColor kStripColors[] = {
+      QColor(168, 85, 247, 180), QColor(56, 189, 248, 180),
+      QColor(236, 72, 153, 180), QColor(34, 197, 94, 180)
+    };
+    px(p, 6, 24, 20, 1, kStripColors[f], ox, oy);
+    px(p, 6, 25, 20, 1, kStripColors[f].darker(140), ox, oy);
+  }
+
+  // 8. Keyboard
+  const double kbShakeY = (isOverdrive && f % 2 == 1) ? -0.5 : 0.0;
+  if (has("mech_keyboard")) {
+    px(p, 14, 19 + kbShakeY, 7, 2, QColor("#1E293B"), ox, oy);
+    px(p, 14, 19 + kbShakeY, 1, 1, QColor("#3DAEE9"), ox, oy);
+    px(p, 16, 19 + kbShakeY, 4, 1, QColor("#CBD5E1"), ox, oy);
+  } else {
+    px(p, 14, 19 + kbShakeY, 6, 1, QColor("#CBD5E1"), ox, oy);
+    px(p, 14, 20 + kbShakeY, 6, 1, QColor("#475569"), ox, oy);
+  }
+
+  // 9. Arms & Animated Hands / Paws
+  const QColor handColor = (cfg.characterId == QLatin1String("desk_cat"))
+    ? QColor("#FDEBD0")
+    : (cfg.characterId == QLatin1String("cozy_bot") ? QColor("#CBD5E1") : skinColor);
+
+  if (isSipping) {
+    px(p, 9, 13, 3, 2, shirtColor, ox, oy);
+    px(p, 11, 11, 2, 2, handColor, ox, oy);
+    px(p, 16, 18, 2, 2, handColor, ox, oy);
+  } else {
+    const bool leftUp = isIdle ? false : (isOverdrive ? (f % 2 == 0) : (f == 0 || f == 2));
+    const bool rightUp = isIdle ? false : (isOverdrive ? (f % 2 == 1) : (f == 1 || f == 3));
+    px(p, 12, 17, 3, 2, shirtColor, ox, oy);
+    px(p, 14, leftUp ? 17 : 18, 2, 2, handColor, ox, oy);
+    px(p, 16, 17, 2, 2, shirtShadow, ox, oy);
+    px(p, 17, rightUp ? 17 : 18, 2, 2, handColor, ox, oy);
+  }
+
+  // 10. Coffee Mug / Valentine Heart Mug
+  if (has("coffee_mug") || has("valentine_set")) {
+    const int mugX = isSipping ? 10 : 7;
+    const int mugY = isSipping ? 11 : 17;
+    const QColor mugBody = has("valentine_set") ? QColor("#F472B6") : QColor("#F8FAFC");
+    const QColor mugShade = has("valentine_set") ? QColor("#DB2777") : QColor("#CBD5E1");
+    px(p, mugX, mugY, 3, 3, mugBody, ox, oy);
+    px(p, mugX + 2, mugY, 1, 3, mugShade, ox, oy);
+    px(p, mugX - 1, mugY + 1, 1, 1, mugShade, ox, oy);
+    px(p, mugX, mugY, 3, 1, QColor("#6F4E37"), ox, oy);
+
+    if (cfg.showCoffeeSteam) {
+      const QColor steamColor(226, 232, 240, 175);
+      const QColor steamLight(226, 232, 240, 90);
+      const int shiftX = (f % 2 == 0) ? 0 : 1;
+      px(p, mugX + shiftX, mugY - 2, 1, 1, steamColor, ox, oy);
+      px(p, mugX + 1 - shiftX, mugY - 3, 1, 1, steamColor, ox, oy);
+      px(p, mugX + shiftX, mugY - 4, 1, 1, steamLight, ox, oy);
+      if (isFlow || isOverdrive) {
+        px(p, mugX + 2 - shiftX, mugY - 5, 1, 1, steamLight, ox, oy);
+      }
+    }
+  }
+
+  // 11. Foreground Everyday Props
+  if (has("succulent")) {
+    px(p, 3, 18, 3, 2, QColor("#C26D4A"), ox, oy);
+    px(p, 3, 18, 3, 1, QColor("#D88563"), ox, oy);
+    px(p, 3, 16, 1, 2, QColor("#2F855A"), ox, oy);
+    px(p, 4, 15, 1, 3, QColor("#38A169"), ox, oy);
+    px(p, 5, 16, 1, 2, QColor("#276749"), ox, oy);
+  }
+
+  if (has("headphones_stand")) {
+    px(p, 6, 19, 3, 1, QColor("#475569"), ox, oy);
+    px(p, 7, 15, 1, 4, QColor("#64748B"), ox, oy);
+    px(p, 6, 15, 3, 1, QColor("#1E293B"), ox, oy);
+    px(p, 6, 16, 1, 2, QColor("#3DAEE9"), ox, oy);
+    px(p, 8, 16, 1, 2, QColor("#3DAEE9"), ox, oy);
+  }
+
+  if (has("rubber_duck")) {
+    px(p, 11, 18, 3, 2, QColor("#FACC15"), ox, oy);
+    px(p, 12, 17, 2, 1, QColor("#FDE047"), ox, oy);
+    px(p, 14, 18, 1, 1, QColor("#F97316"), ox, oy); // beak
+  }
+
+  if (has("pomodoro_clock")) {
+    px(p, 26, 18, 3, 2, QColor("#334155"), ox, oy);
+    px(p, 27, 18, 1, 1, isIdle ? QColor("#94A3B8") : QColor("#DA4453"), ox, oy);
+  }
+
+  // 12. Foreground Holiday Props
+  if (has("witch_set")) {
+    // Glowing Jack-o'-Lantern on right edge
+    px(p, 26, 17, 3, 3, QColor("#F97316"), ox, oy);
+    px(p, 27, 16, 1, 1, QColor("#15803D"), ox, oy);
+    px(p, 27, 18, 1, 1, (f % 2 == 0) ? QColor("#FDE047") : QColor("#FBBF24"), ox, oy);
+  }
+
+  if (has("valentine_set")) {
+    // Desk rose vase
+    px(p, 24, 18, 2, 2, QColor("#E2E8F0"), ox, oy);
+    px(p, 24, 16, 1, 2, QColor("#16A34A"), ox, oy);
+    px(p, 24, 15, 2, 1, QColor("#EC4899"), ox, oy);
+    if (f % 2 == 0) {
+      px(p, 10, 8, 1, 1, QColor("#EC4899"), ox, oy); // floating heart pixel
+    }
+  }
+
+  if (has("summer_set")) {
+    // Tall iced citrus drink on left
+    px(p, 9, 16, 2, 4, QColor("#38BDF8"), ox, oy);
+    px(p, 9, 17, 2, 2, QColor("#FACC15"), ox, oy);
+    px(p, 10, 14, 1, 2, QColor("#F472B6"), ox, oy); // straw
+  }
+
+  if (has("party_set")) {
+    // Animated confetti sparkles
+    px(p, 6 + (f % 3), 5 + (f % 2), 1, 1, QColor("#F59E0B"), ox, oy);
+    px(p, 23 - (f % 2), 4 + (f % 3), 1, 1, QColor("#EC4899"), ox, oy);
+    px(p, 10 + (f % 2), 3 + ((f + 1) % 2), 1, 1, QColor("#38BDF8"), ox, oy);
+  }
+
+  // 13. Flow / Overdrive & Wizard Sparks
+  if (isFlow && f % 2 == 0) {
+    px(p, 16, 15, 1, 1, QColor("#3DAEE9"), ox, oy);
+  }
+  if (isOverdrive) {
+    const QColor sparkColor = (f % 2 == 0) ? QColor("#F67400") : QColor("#3DAEE9");
+    px(p, 15 + (f % 3), 15 - (f % 2), 1, 1, sparkColor, ox, oy);
+    px(p, 18 - (f % 2), 14, 1, 1, QColor("#FBBF24"), ox, oy);
+  }
+  if (cfg.characterId == QLatin1String("pixel_wizard") && !isIdle) {
+    px(p, 15 + (f % 2), 16, 1, 1, QColor("#C084FC"), ox, oy);
+  }
+}
+
+} // namespace
+
+SpriteSheetProvider::SpriteSheetProvider(GamificationEngine* engine)
+  : QQuickImageProvider(QQuickImageProvider::Image),
+    m_engine(engine) {}
+
+QImage SpriteSheetProvider::requestImage(const QString& /*id*/, QSize* size, const QSize& /*requestedSize*/) {
+  constexpr int kSheetSize = kGrid * 4 * kCellScale; // 256x256
+  QImage sheet(kSheetSize, kSheetSize, QImage::Format_ARGB32_Premultiplied);
+  sheet.fill(Qt::transparent);
+
+  RenderConfig cfg;
+  if (m_engine) {
+    cfg.characterId = m_engine->equippedCharacterId();
+    cfg.outfitId = m_engine->equippedOutfitId();
+    cfg.desktopId = m_engine->equippedDesktopId();
+    const QStringList acc = m_engine->equippedAccessories();
+    cfg.accessories = QSet<QString>(acc.begin(), acc.end());
+    cfg.customColorHex = m_engine->customColorHex();
+    cfg.showCoffeeSteam = m_engine->showCoffeeSteam();
+  }
+
+  QPainter painter(&sheet);
+  painter.setRenderHint(QPainter::Antialiasing, false);
+
+  for (int row = 0; row < 4; ++row) {
+    for (int col = 0; col < 4; ++col) {
+      drawWorkerFrame(painter, row, col, cfg, col * kGrid, row * kGrid);
+    }
+  }
+
+  if (size) {
+    *size = sheet.size();
+  }
+  return sheet;
+}

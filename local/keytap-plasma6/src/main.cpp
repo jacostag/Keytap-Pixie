@@ -1,5 +1,6 @@
 #include "DaemonClient.hpp"
 #include "GamificationEngine.hpp"
+#include "SpriteSheetProvider.hpp"
 
 #include <KLocalizedContext>
 #include <KLocalizedString>
@@ -28,6 +29,7 @@ int main(int argc, char* argv[]) {
     );
 
     QQmlApplicationEngine qmlEngine;
+    qmlEngine.addImageProvider(QStringLiteral("keytap"), new SpriteSheetProvider(&engine));
     qmlEngine.rootContext()->setContextObject(new KLocalizedContext(&qmlEngine));
     qmlEngine.setInitialProperties({{QStringLiteral("engine"), QVariant::fromValue(&engine)}});
 

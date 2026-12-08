@@ -1,0 +1,567 @@
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import org.kde.keytap
+
+Kirigami.ApplicationWindow {
+  id: root
+  title: i18n("Keytap Companion")
+  width: 820
+  height: 660
+  visible: false
+
+  required property GamificationEngine engine
+
+  pageStack.initialPage: Kirigami.ScrollablePage {
+    title: i18n("Desk Companion")
+
+    actions: [
+      Kirigami.Action {
+        text: engine.overlayVisible ? i18n("Hide Widget") : i18n("Show Widget")
+        icon.name: engine.overlayVisible ? "view-hidden" : "view-visible"
+        onTriggered: engine.overlayVisible = !engine.overlayVisible
+      }
+    ]
+
+    ColumnLayout {
+      spacing: Kirigami.Units.largeSpacing
+
+      // Top Live Preview + Summary Metrics
+      RowLayout {
+        Layout.fillWidth: true
+        spacing: Kirigami.Units.largeSpacing
+
+        Rectangle {
+          Layout.preferredWidth: 120
+          Layout.preferredHeight: 120
+          radius: 12
+          color: Qt.rgba(
+            Kirigami.Theme.backgroundColor.r,
+            Kirigami.Theme.backgroundColor.g,
+            Kirigami.Theme.backgroundColor.b,
+            0.95
+          )
+          border.width: 1
+          border.color: Qt.rgba(
+            Kirigami.Theme.textColor.r,
+            Kirigami.Theme.textColor.g,
+            Kirigami.Theme.textColor.b,
+            0.20
+          )
+
+          AnimatedSprite {
+            anchors.centerIn: parent
+            width: 96
+            height: 96
+            source: "image://keytap/sheet?" + engine.spriteRevision
+            frameWidth: 64
+            frameHeight: 64
+            frameCount: 4
+            frameY: engine.speedTierRow * 64
+            frameRate: engine.animationFps
+            smooth: false
+            interpolate: false
+            running: root.visible
+          }
+        }
+
+        ColumnLayout {
+          Layout.fillWidth: true
+          spacing: Kirigami.Units.smallSpacing
+
+          GridLayout {
+            Layout.fillWidth: true
+            columns: 4
+            columnSpacing: Kirigami.Units.largeSpacing
+
+            ColumnLayout {
+              QQC2.Label { text: i18n("Today"); opacity: 0.65; font.pointSize: 9 }
+              QQC2.Label {
+                text: engine.todayKeystrokes.toLocaleString(Qt.locale(), 'f', 0)
+                font.family: "JetBrains Mono"
+                font.pointSize: 14
+                font.bold: true
+              }
+            }
+            ColumnLayout {
+              QQC2.Label { text: i18n("Total"); opacity: 0.65; font.pointSize: 9 }
+              QQC2.Label {
+                text: engine.totalKeystrokes.toLocaleString(Qt.locale(), 'f', 0)
+                font.family: "JetBrains Mono"
+                font.pointSize: 14
+                font.bold: true
+              }
+            }
+            ColumnLayout {
+              QQC2.Label { text: i18n("Rank"); opacity: 0.65; font.pointSize: 9 }
+              QQC2.Label {
+                text: "Lv." + engine.level + " " + engine.rankTitle
+                font.pointSize: 11
+                font.bold: true
+              }
+            }
+            ColumnLayout {
+              QQC2.Label { text: i18n("Cadence"); opacity: 0.65; font.pointSize: 9 }
+              QQC2.Label {
+                text: Math.round(engine.rollingKpm) + " KPM · " + engine.speedTierLabel
+                font.family: "JetBrains Mono"
+                font.pointSize: 11
+              }
+            }
+          }
+
+          RowLayout {
+            Layout.fillWidth: true
+            QQC2.Label { text: i18n("Daily Goal"); font.bold: true }
+            Item { Layout.fillWidth: true }
+            QQC2.Label {
+              text: engine.todayKeystrokes + " / " + engine.dailyGoal
+              font.family: "JetBrains Mono"
+              opacity: 0.75
+            }
+          }
+          QQC2.ProgressBar {
+            Layout.fillWidth: true
+            from: 0
+            to: Math.max(1, engine.dailyGoal)
+            value: Math.min(engine.dailyGoal, engine.todayKeystrokes)
+          }
+
+          RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.largeSpacing
+
+            QQC2.Label { text: i18n("Daily target:") }
+            QQC2.SpinBox {
+              from: 500
+              to: 50000
+              stepSize: 500
+              value: engine.dailyGoal
+              onValueModified: engine.dailyGoal = value
+            }
+            QQC2.CheckBox {
+              text: i18n("Coffee steam")
+              checked: engine.showCoffeeSteam
+              onToggled: engine.showCoffeeSteam = checked
+            }
+            QQC2.CheckBox {
+              text: i18n("Preview all unlocks")
+              checked: engine.previewAllUnlocks
+              onToggled: engine.previewAllUnlocks = checked
+            }
+          }
+        }
+      }
+
+      Kirigami.Separator { Layout.fillWidth: true }
+
+      // Customization Tabs
+      QQC2.TabBar {
+        id: customTabs
+        Layout.fillWidth: true
+
+        QQC2.TabButton { text: i18n("Characters") }
+        QQC2.TabButton { text: i18n("Desktops") }
+        QQC2.TabButton { text: i18n("Outfits & Colors") }
+        QQC2.TabButton { text: i18n("Accessories") }
+        QQC2.TabButton { text: i18n("Holidays") }
+      }
+
+      StackLayout {
+        Layout.fillWidth: true
+        currentIndex: customTabs.currentIndex
+
+        // 1. Characters Tab
+        GridLayout {
+          columns: 2
+          columnSpacing: Kirigami.Units.mediumSpacing
+          rowSpacing: Kirigami.Units.mediumSpacing
+
+          Repeater {
+            model: engine.charactersModel
+            delegate: Rectangle {
+              required property var modelData
+              Layout.fillWidth: true
+              implicitHeight: charRow.implicitHeight + 20
+              radius: 8
+              color: modelData.equipped
+                ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.16)
+                : Kirigami.Theme.alternateBackgroundColor
+              border.width: modelData.equipped ? 2 : 1
+              border.color: modelData.equipped
+                ? Kirigami.Theme.highlightColor
+                : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
+              opacity: modelData.unlocked ? 1.0 : 0.60
+
+              RowLayout {
+                id: charRow
+                anchors.fill: parent
+                anchors.margins: 10
+                spacing: 10
+
+                Rectangle {
+                  width: 14
+                  height: 36
+                  radius: 4
+                  color: modelData.previewColor
+                }
+                ColumnLayout {
+                  Layout.fillWidth: true
+                  spacing: 2
+                  QQC2.Label { text: modelData.name; font.bold: true }
+                  QQC2.Label { text: modelData.description; opacity: 0.75; font.pointSize: 9; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                  QQC2.Label {
+                    text: modelData.unlocked ? i18n("Unlocked") : i18n("Unlock: %1", modelData.unlockLabel)
+                    font.pointSize: 8
+                    opacity: 0.7
+                  }
+                }
+                QQC2.Button {
+                  text: modelData.equipped ? i18n("Equipped") : (modelData.unlocked ? i18n("Equip") : i18n("Locked"))
+                  enabled: modelData.unlocked && !modelData.equipped
+                  onClicked: engine.selectCharacter(modelData.id)
+                }
+              }
+            }
+          }
+        }
+
+        // 2. Desktops Tab
+        GridLayout {
+          columns: 2
+          columnSpacing: Kirigami.Units.mediumSpacing
+          rowSpacing: Kirigami.Units.mediumSpacing
+
+          Repeater {
+            model: engine.desktopsModel
+            delegate: Rectangle {
+              required property var modelData
+              Layout.fillWidth: true
+              implicitHeight: deskRow.implicitHeight + 20
+              radius: 8
+              color: modelData.equipped
+                ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.16)
+                : Kirigami.Theme.alternateBackgroundColor
+              border.width: modelData.equipped ? 2 : 1
+              border.color: modelData.equipped
+                ? Kirigami.Theme.highlightColor
+                : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
+              opacity: modelData.unlocked ? 1.0 : 0.60
+
+              RowLayout {
+                id: deskRow
+                anchors.fill: parent
+                anchors.margins: 10
+                spacing: 10
+
+                Rectangle {
+                  width: 24
+                  height: 36
+                  radius: 4
+                  color: modelData.previewColor
+                  border.width: 2
+                  border.color: modelData.accentColor
+                }
+                ColumnLayout {
+                  Layout.fillWidth: true
+                  spacing: 2
+                  QQC2.Label { text: modelData.name; font.bold: true }
+                  QQC2.Label { text: modelData.description; opacity: 0.75; font.pointSize: 9; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                  QQC2.Label {
+                    text: modelData.holidayActive
+                      ? i18n("Seasonal Active!")
+                      : (modelData.unlocked ? i18n("Unlocked") : i18n("Unlock: %1", modelData.unlockLabel))
+                    font.pointSize: 8
+                    opacity: 0.75
+                  }
+                }
+                QQC2.Button {
+                  text: modelData.equipped ? i18n("Equipped") : (modelData.unlocked ? i18n("Equip") : i18n("Locked"))
+                  enabled: modelData.unlocked && !modelData.equipped
+                  onClicked: engine.selectDesktop(modelData.id)
+                }
+              }
+            }
+          }
+        }
+
+        // 3. Outfits & Colors Tab
+        ColumnLayout {
+          spacing: Kirigami.Units.largeSpacing
+
+          QQC2.Label { text: i18n("Outfit Color Override"); font.bold: true }
+
+          Flow {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Repeater {
+              model: engine.colorSwatchesModel
+              delegate: QQC2.Button {
+                required property var modelData
+                checkable: true
+                checked: modelData.equipped
+                onClicked: engine.selectColor(modelData.hex)
+                contentItem: RowLayout {
+                  spacing: 6
+                  Rectangle {
+                    width: 14
+                    height: 14
+                    radius: 7
+                    color: modelData.hex === "" ? Kirigami.Theme.backgroundColor : modelData.hex
+                    border.width: 1
+                    border.color: Kirigami.Theme.textColor
+                  }
+                  QQC2.Label { text: modelData.name; font.pointSize: 9 }
+                }
+              }
+            }
+          }
+
+          QQC2.Label { text: i18n("Outfits"); font.bold: true }
+
+          GridLayout {
+            Layout.fillWidth: true
+            columns: 2
+            columnSpacing: Kirigami.Units.mediumSpacing
+            rowSpacing: Kirigami.Units.mediumSpacing
+
+            Repeater {
+              model: engine.outfitsModel
+              delegate: Rectangle {
+                required property var modelData
+                Layout.fillWidth: true
+                implicitHeight: outfitRow.implicitHeight + 20
+                radius: 8
+                color: modelData.equipped
+                  ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.16)
+                  : Kirigami.Theme.alternateBackgroundColor
+                border.width: modelData.equipped ? 2 : 1
+                border.color: modelData.equipped
+                  ? Kirigami.Theme.highlightColor
+                  : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
+                opacity: modelData.unlocked ? 1.0 : 0.60
+
+                RowLayout {
+                  id: outfitRow
+                  anchors.fill: parent
+                  anchors.margins: 10
+                  spacing: 10
+
+                  Rectangle {
+                    width: 20
+                    height: 36
+                    radius: 4
+                    color: modelData.previewColor
+                    border.width: 2
+                    border.color: modelData.accentColor
+                  }
+                  ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    QQC2.Label { text: modelData.name; font.bold: true }
+                    QQC2.Label { text: modelData.description; opacity: 0.75; font.pointSize: 9; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    QQC2.Label {
+                      text: modelData.unlocked ? i18n("Unlocked") : i18n("Unlock: %1", modelData.unlockLabel)
+                      font.pointSize: 8
+                      opacity: 0.7
+                    }
+                  }
+                  QQC2.Button {
+                    text: modelData.equipped ? i18n("Equipped") : (modelData.unlocked ? i18n("Equip") : i18n("Locked"))
+                    enabled: modelData.unlocked && !modelData.equipped
+                    onClicked: engine.selectOutfit(modelData.id)
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // 4. Everyday Accessories Tab
+        GridLayout {
+          columns: 2
+          columnSpacing: Kirigami.Units.mediumSpacing
+          rowSpacing: Kirigami.Units.mediumSpacing
+
+          Repeater {
+            model: engine.everydayAccessoriesModel
+            delegate: Rectangle {
+              required property var modelData
+              Layout.fillWidth: true
+              implicitHeight: accRow.implicitHeight + 20
+              radius: 8
+              color: modelData.equipped
+                ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.16)
+                : Kirigami.Theme.alternateBackgroundColor
+              border.width: modelData.equipped ? 2 : 1
+              border.color: modelData.equipped
+                ? Kirigami.Theme.highlightColor
+                : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
+              opacity: modelData.unlocked ? 1.0 : 0.60
+
+              RowLayout {
+                id: accRow
+                anchors.fill: parent
+                anchors.margins: 10
+                spacing: 10
+
+                Rectangle {
+                  width: 14
+                  height: 36
+                  radius: 4
+                  color: modelData.previewColor
+                }
+                ColumnLayout {
+                  Layout.fillWidth: true
+                  spacing: 2
+                  QQC2.Label { text: modelData.name; font.bold: true }
+                  QQC2.Label { text: modelData.description; opacity: 0.75; font.pointSize: 9; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                  QQC2.Label {
+                    text: modelData.unlocked ? i18n("Unlocked") : i18n("Unlock: %1", modelData.unlockLabel)
+                    font.pointSize: 8
+                    opacity: 0.7
+                  }
+                }
+                QQC2.Switch {
+                  checked: modelData.equipped
+                  enabled: modelData.unlocked
+                  onToggled: engine.toggleAccessory(modelData.id)
+                }
+              }
+            }
+          }
+        }
+
+        // 5. Holidays Tab (Seasonal Outfits + Holiday Hats & Props)
+        ColumnLayout {
+          spacing: Kirigami.Units.largeSpacing
+
+          QQC2.Label {
+            text: i18n("Holiday clothes & accessories unlock automatically during their holiday month, or via keystrokes.")
+            opacity: 0.75
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+          }
+
+          QQC2.Label { text: i18n("Holiday Outfits"); font.bold: true }
+
+          GridLayout {
+            Layout.fillWidth: true
+            columns: 2
+            columnSpacing: Kirigami.Units.mediumSpacing
+            rowSpacing: Kirigami.Units.mediumSpacing
+
+            Repeater {
+              model: engine.holidayOutfitsModel
+              delegate: Rectangle {
+                required property var modelData
+                Layout.fillWidth: true
+                implicitHeight: hOutfitRow.implicitHeight + 20
+                radius: 8
+                color: modelData.equipped
+                  ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.16)
+                  : Kirigami.Theme.alternateBackgroundColor
+                border.width: modelData.equipped ? 2 : 1
+                border.color: modelData.equipped
+                  ? Kirigami.Theme.highlightColor
+                  : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
+                opacity: modelData.unlocked ? 1.0 : 0.60
+
+                RowLayout {
+                  id: hOutfitRow
+                  anchors.fill: parent
+                  anchors.margins: 10
+                  spacing: 10
+
+                  Rectangle {
+                    width: 20
+                    height: 36
+                    radius: 4
+                    color: modelData.previewColor
+                    border.width: 2
+                    border.color: modelData.accentColor
+                  }
+                  ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    QQC2.Label { text: modelData.name; font.bold: true }
+                    QQC2.Label { text: modelData.description; opacity: 0.75; font.pointSize: 9; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    QQC2.Label {
+                      text: modelData.holidayActive ? i18n("In Season Now!") : modelData.unlockLabel
+                      font.pointSize: 8
+                      opacity: 0.8
+                    }
+                  }
+                  QQC2.Button {
+                    text: modelData.equipped ? i18n("Equipped") : (modelData.unlocked ? i18n("Equip") : i18n("Locked"))
+                    enabled: modelData.unlocked && !modelData.equipped
+                    onClicked: engine.selectOutfit(modelData.id)
+                  }
+                }
+              }
+            }
+          }
+
+          QQC2.Label { text: i18n("Holiday Hats & Desk Props"); font.bold: true }
+
+          GridLayout {
+            Layout.fillWidth: true
+            columns: 2
+            columnSpacing: Kirigami.Units.mediumSpacing
+            rowSpacing: Kirigami.Units.mediumSpacing
+
+            Repeater {
+              model: engine.holidayAccessoriesModel
+              delegate: Rectangle {
+                required property var modelData
+                Layout.fillWidth: true
+                implicitHeight: hAccRow.implicitHeight + 20
+                radius: 8
+                color: modelData.equipped
+                  ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.16)
+                  : Kirigami.Theme.alternateBackgroundColor
+                border.width: modelData.equipped ? 2 : 1
+                border.color: modelData.equipped
+                  ? Kirigami.Theme.highlightColor
+                  : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
+                opacity: modelData.unlocked ? 1.0 : 0.60
+
+                RowLayout {
+                  id: hAccRow
+                  anchors.fill: parent
+                  anchors.margins: 10
+                  spacing: 10
+
+                  Rectangle {
+                    width: 14
+                    height: 36
+                    radius: 4
+                    color: modelData.previewColor
+                  }
+                  ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    QQC2.Label { text: modelData.name; font.bold: true }
+                    QQC2.Label { text: modelData.description; opacity: 0.75; font.pointSize: 9; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    QQC2.Label {
+                      text: modelData.holidayActive ? i18n("In Season Now!") : modelData.unlockLabel
+                      font.pointSize: 8
+                      opacity: 0.8
+                    }
+                  }
+                  QQC2.Switch {
+                    checked: modelData.equipped
+                    enabled: modelData.unlocked
+                    onToggled: engine.toggleAccessory(modelData.id)
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
