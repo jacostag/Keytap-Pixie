@@ -1,0 +1,15 @@
+[Unit]
+Description=keytap Privacy-First Keystroke Pulse Daemon
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=@KDE_INSTALL_FULL_BINDIR@/keytap-daemon
+Restart=on-failure
+RestartSec=2s
+MemoryMax=24M
+CPUQuota=5%
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=plasma-workspace.target
