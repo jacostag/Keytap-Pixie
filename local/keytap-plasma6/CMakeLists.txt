@@ -16,6 +16,7 @@ include(FeatureSummary)
 find_package(Qt6 6.7 REQUIRED COMPONENTS
     Core
     Gui
+    Widgets
     Quick
     QuickControls2
     DBus
@@ -75,6 +76,7 @@ target_include_directories(keytap-ui PRIVATE
 target_link_libraries(keytap-ui PRIVATE
     Qt6::Core
     Qt6::Gui
+    Qt6::Widgets
     Qt6::Quick
     Qt6::QuickControls2
     Qt6::DBus
