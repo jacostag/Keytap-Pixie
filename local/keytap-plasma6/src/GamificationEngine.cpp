@@ -4,6 +4,11 @@
 #include <KConfigGroup>
 #include <KSharedConfig>
 #include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QStandardPaths>
 #include <QVariantMap>
 #include <QtMath>
 
@@ -35,10 +40,68 @@ QString formatUnlockRequirement(quint64 minKeys, const char* holidayLabel) {
   }
   return keysText;
 }
+
+QString currentHourKey(const QDateTime& dt) {
+  return dt.toString(QStringLiteral("yyyy-MM-dd'T'HH"));
+}
+
+QString currentDayKey(const QDate& d) {
+  return d.toString(Qt::ISODate);
+}
+
+QString currentWeekKey(const QDate& d) {
+  int isoYear = d.year();
+  const int week = d.weekNumber(&isoYear);
+  return QStringLiteral("%1-W%2").arg(isoYear).arg(week, 2, 10, QLatin1Char('0'));
+}
+
+QString currentMonthKey(const QDate& d) {
+  return d.toString(QStringLiteral("yyyy-MM"));
+}
+
+QString currentYearKey(const QDate& d) {
+  return QString::number(d.year());
+}
+
+QString historyFilePath() {
+  const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+  QDir().mkpath(dir);
+  return dir + QStringLiteral("/stats_history.json");
+}
+
+QJsonObject mapToJson(const QMap<QString, PeriodBucket>& map) {
+  QJsonObject obj;
+  for (auto it = map.constBegin(); it != map.constEnd(); ++it) {
+    QJsonObject entry;
+    entry.insert(QStringLiteral("keys"), static_cast<qint64>(it.value().keys));
+    entry.insert(QStringLiteral("xp"), static_cast<qint64>(it.value().xp));
+    obj.insert(it.key(), entry);
+  }
+  return obj;
+}
+
+void jsonToMap(const QJsonObject& obj, QMap<QString, PeriodBucket>& map) {
+  map.clear();
+  for (auto it = obj.constBegin(); it != obj.constEnd(); ++it) {
+    const QJsonObject entry = it.value().toObject();
+    PeriodBucket b;
+    b.keys = static_cast<quint64>(qMax<qint64>(0, entry.value(QStringLiteral("keys")).toInteger()));
+    b.xp = static_cast<quint64>(qMax<qint64>(0, entry.value(QStringLiteral("xp")).toInteger()));
+    map.insert(it.key(), b);
+  }
+}
+
+void pruneMap(QMap<QString, PeriodBucket>& map, int maxEntries) {
+  while (map.size() > maxEntries) {
+    map.erase(map.begin());
+  }
+}
 } // namespace
 
 GamificationEngine::GamificationEngine(QObject* parent) : QObject(parent) {
   loadFromKConfig();
+  loadHistoryJson();
+  checkDailyRollover();
   m_lastUnlockedCount = countUnlockedItems();
   m_lastKeystrokeMs = QDateTime::currentMSecsSinceEpoch();
 
@@ -53,7 +116,10 @@ GamificationEngine::GamificationEngine(QObject* parent) : QObject(parent) {
 
   m_inactivityTimer.setInterval(1000);
   m_inactivityTimer.setTimerType(Qt::CoarseTimer);
-  connect(&m_inactivityTimer, &QTimer::timeout, this, &GamificationEngine::updateInactivityState);
+  connect(&m_inactivityTimer, &QTimer::timeout, this, [this]() {
+    checkDailyRollover();
+    updateInactivityState();
+  });
   m_inactivityTimer.start();
 
   m_wakeTransitionTimer.setSingleShot(true);
@@ -62,6 +128,71 @@ GamificationEngine::GamificationEngine(QObject* parent) : QObject(parent) {
     m_wakingFromStage = IdleStage::None;
     Q_EMIT activityChanged();
   });
+
+  m_historyFlushTimer.setInterval(2000);
+  m_historyFlushTimer.setSingleShot(true);
+  connect(&m_historyFlushTimer, &QTimer::timeout, this, [this]() {
+    if (m_historyDirty) {
+      saveHistoryJson();
+    }
+  });
+}
+
+GamificationEngine::~GamificationEngine() {
+  if (m_historyDirty) {
+    saveHistoryJson();
+  }
+}
+
+void GamificationEngine::checkDailyRollover() {
+  const QDate today = QDate::currentDate();
+  if (!m_lastActiveDate.isValid()) {
+    m_lastActiveDate = today;
+    persistStats();
+    return;
+  }
+  if (m_lastActiveDate == today) {
+    return;
+  }
+
+  // Update streak based on previous day's progress before resetting today's counter
+  if (m_lastActiveDate.daysTo(today) == 1 && m_todayKeystrokes >= static_cast<quint64>(m_dailyGoal)) {
+    ++m_currentStreakDays;
+  } else if (m_lastActiveDate.daysTo(today) > 1) {
+    m_currentStreakDays = 0;
+  }
+
+  m_todayKeystrokes = 0;
+  m_todayXp = 0;
+  m_lastActiveDate = today;
+  persistStats();
+  saveHistoryJson();
+  Q_EMIT statsChanged();
+}
+
+void GamificationEngine::recordPeriodActivity(quint64 deltaKeys, quint64 deltaXp) {
+  const QDateTime now = QDateTime::currentDateTime();
+  const QDate today = now.date();
+
+  auto add = [deltaKeys, deltaXp](QMap<QString, PeriodBucket>& map, const QString& key, int maxKeep) {
+    auto& bucket = map[key];
+    bucket.keys += deltaKeys;
+    bucket.xp += deltaXp;
+    if (maxKeep > 0) {
+      pruneMap(map, maxKeep);
+    }
+  };
+
+  add(m_hourlyHistory, currentHourKey(now), 72);
+  add(m_dailyHistory, currentDayKey(today), 120);
+  add(m_weeklyHistory, currentWeekKey(today), 52);
+  add(m_monthlyHistory, currentMonthKey(today), 36);
+  add(m_yearlyHistory, currentYearKey(today), 0);
+
+  m_historyDirty = true;
+  if (!m_historyFlushTimer.isActive()) {
+    m_historyFlushTimer.start();
+  }
 }
 
 void GamificationEngine::updateInactivityState() {
@@ -85,12 +216,15 @@ void GamificationEngine::updateInactivityState() {
 }
 
 void GamificationEngine::onKeyPulseBatch(quint32 deltaCount, double rollingKpm) {
+  checkDailyRollover();
   m_rollingKpm = rollingKpm;
+  if (rollingKpm > m_peakKpm) {
+    m_peakKpm = rollingKpm;
+  }
 
   if (deltaCount > 0) {
     m_lastKeystrokeMs = QDateTime::currentMSecsSinceEpoch();
 
-    // If waking from an inactivity state, play the tailored back-to-work transition
     if (m_idleStage != IdleStage::None) {
       m_wakingFromStage = m_idleStage;
       m_idleStage = IdleStage::None;
@@ -104,10 +238,17 @@ void GamificationEngine::onKeyPulseBatch(quint32 deltaCount, double rollingKpm) 
     m_totalKeystrokes += deltaCount;
     m_todayKeystrokes += deltaCount;
     m_comboCount += static_cast<int>(deltaCount);
+    if (m_comboCount > m_bestCombo) {
+      m_bestCombo = m_comboCount;
+    }
     m_comboDecayTimer.start();
 
     const double gain = static_cast<double>(deltaCount) * comboMultiplier();
-    m_xp += static_cast<quint64>(qMax(1.0, qRound64(gain) * 1.0));
+    const quint64 deltaXp = static_cast<quint64>(qMax(1.0, qRound64(gain) * 1.0));
+    m_xp += deltaXp;
+    m_todayXp += deltaXp;
+
+    recordPeriodActivity(deltaCount, deltaXp);
     persistStats();
     Q_EMIT statsChanged();
 
@@ -119,6 +260,151 @@ void GamificationEngine::onKeyPulseBatch(quint32 deltaCount, double rollingKpm) 
   }
 
   Q_EMIT activityChanged();
+}
+
+quint64 GamificationEngine::thisHourKeystrokes() const {
+  return m_hourlyHistory.value(currentHourKey(QDateTime::currentDateTime())).keys;
+}
+quint64 GamificationEngine::thisHourXp() const {
+  return m_hourlyHistory.value(currentHourKey(QDateTime::currentDateTime())).xp;
+}
+quint64 GamificationEngine::thisWeekKeystrokes() const {
+  return m_weeklyHistory.value(currentWeekKey(QDate::currentDate())).keys;
+}
+quint64 GamificationEngine::thisWeekXp() const {
+  return m_weeklyHistory.value(currentWeekKey(QDate::currentDate())).xp;
+}
+quint64 GamificationEngine::thisMonthKeystrokes() const {
+  return m_monthlyHistory.value(currentMonthKey(QDate::currentDate())).keys;
+}
+quint64 GamificationEngine::thisMonthXp() const {
+  return m_monthlyHistory.value(currentMonthKey(QDate::currentDate())).xp;
+}
+quint64 GamificationEngine::thisYearKeystrokes() const {
+  return m_yearlyHistory.value(currentYearKey(QDate::currentDate())).keys;
+}
+quint64 GamificationEngine::thisYearXp() const {
+  return m_yearlyHistory.value(currentYearKey(QDate::currentDate())).xp;
+}
+
+QVariantList GamificationEngine::hourlyStatsModel() const {
+  QVariantList list;
+  const QDateTime now = QDateTime::currentDateTime();
+  quint64 maxKeys = 1;
+  struct Row { QString label; PeriodBucket b; };
+  std::vector<Row> rows;
+  rows.reserve(24);
+  for (int i = 23; i >= 0; --i) {
+    const QDateTime dt = now.addSecs(-static_cast<qint64>(i) * 3600);
+    const PeriodBucket b = m_hourlyHistory.value(currentHourKey(dt));
+    maxKeys = qMax(maxKeys, b.keys);
+    rows.push_back({dt.toString(QStringLiteral("HH:00")), b});
+  }
+  for (const auto& r : rows) {
+    QVariantMap m;
+    m.insert(QStringLiteral("label"), r.label);
+    m.insert(QStringLiteral("keys"), r.b.keys);
+    m.insert(QStringLiteral("xp"), r.b.xp);
+    m.insert(QStringLiteral("ratio"), static_cast<double>(r.b.keys) / static_cast<double>(maxKeys));
+    list.append(m);
+  }
+  return list;
+}
+
+QVariantList GamificationEngine::dailyStatsModel() const {
+  QVariantList list;
+  const QDate today = QDate::currentDate();
+  quint64 maxKeys = 1;
+  struct Row { QString label; PeriodBucket b; };
+  std::vector<Row> rows;
+  rows.reserve(14);
+  for (int i = 13; i >= 0; --i) {
+    const QDate d = today.addDays(-i);
+    const PeriodBucket b = m_dailyHistory.value(currentDayKey(d));
+    maxKeys = qMax(maxKeys, b.keys);
+    rows.push_back({i == 0 ? QStringLiteral("Today") : d.toString(QStringLiteral("MMM dd")), b});
+  }
+  for (const auto& r : rows) {
+    QVariantMap m;
+    m.insert(QStringLiteral("label"), r.label);
+    m.insert(QStringLiteral("keys"), r.b.keys);
+    m.insert(QStringLiteral("xp"), r.b.xp);
+    m.insert(QStringLiteral("ratio"), static_cast<double>(r.b.keys) / static_cast<double>(maxKeys));
+    list.append(m);
+  }
+  return list;
+}
+
+QVariantList GamificationEngine::weeklyStatsModel() const {
+  QVariantList list;
+  const QDate today = QDate::currentDate();
+  quint64 maxKeys = 1;
+  struct Row { QString label; PeriodBucket b; };
+  std::vector<Row> rows;
+  rows.reserve(12);
+  for (int i = 11; i >= 0; --i) {
+    const QDate d = today.addDays(-i * 7);
+    const QString key = currentWeekKey(d);
+    const PeriodBucket b = m_weeklyHistory.value(key);
+    maxKeys = qMax(maxKeys, b.keys);
+    rows.push_back({i == 0 ? QStringLiteral("This Week") : key, b});
+  }
+  for (const auto& r : rows) {
+    QVariantMap m;
+    m.insert(QStringLiteral("label"), r.label);
+    m.insert(QStringLiteral("keys"), r.b.keys);
+    m.insert(QStringLiteral("xp"), r.b.xp);
+    m.insert(QStringLiteral("ratio"), static_cast<double>(r.b.keys) / static_cast<double>(maxKeys));
+    list.append(m);
+  }
+  return list;
+}
+
+QVariantList GamificationEngine::monthlyStatsModel() const {
+  QVariantList list;
+  const QDate today = QDate::currentDate();
+  quint64 maxKeys = 1;
+  struct Row { QString label; PeriodBucket b; };
+  std::vector<Row> rows;
+  rows.reserve(12);
+  for (int i = 11; i >= 0; --i) {
+    const QDate d = today.addMonths(-i);
+    const PeriodBucket b = m_monthlyHistory.value(currentMonthKey(d));
+    maxKeys = qMax(maxKeys, b.keys);
+    rows.push_back({d.toString(QStringLiteral("MMM yyyy")), b});
+  }
+  for (const auto& r : rows) {
+    QVariantMap m;
+    m.insert(QStringLiteral("label"), r.label);
+    m.insert(QStringLiteral("keys"), r.b.keys);
+    m.insert(QStringLiteral("xp"), r.b.xp);
+    m.insert(QStringLiteral("ratio"), static_cast<double>(r.b.keys) / static_cast<double>(maxKeys));
+    list.append(m);
+  }
+  return list;
+}
+
+QVariantList GamificationEngine::yearlyStatsModel() const {
+  QVariantList list;
+  const int curYear = QDate::currentDate().year();
+  quint64 maxKeys = 1;
+  struct Row { QString label; PeriodBucket b; };
+  std::vector<Row> rows;
+  for (int y = curYear - 4; y <= curYear; ++y) {
+    const QString key = QString::number(y);
+    const PeriodBucket b = m_yearlyHistory.value(key);
+    maxKeys = qMax(maxKeys, b.keys);
+    rows.push_back({key, b});
+  }
+  for (const auto& r : rows) {
+    QVariantMap m;
+    m.insert(QStringLiteral("label"), r.label);
+    m.insert(QStringLiteral("keys"), r.b.keys);
+    m.insert(QStringLiteral("xp"), r.b.xp);
+    m.insert(QStringLiteral("ratio"), static_cast<double>(r.b.keys) / static_cast<double>(maxKeys));
+    list.append(m);
+  }
+  return list;
 }
 
 int GamificationEngine::speedTierRow() const noexcept {
@@ -547,9 +833,14 @@ void GamificationEngine::loadFromKConfig() {
   KConfigGroup statsGroup = cfg->group(QStringLiteral("Stats"));
   m_totalKeystrokes = statsGroup.readEntry("TotalKeystrokes", 0ULL);
   m_todayKeystrokes = statsGroup.readEntry("TodayKeystrokes", 0ULL);
+  m_todayXp = statsGroup.readEntry("TodayXp", 0ULL);
   m_xp = statsGroup.readEntry("Xp", 0ULL);
+  m_peakKpm = statsGroup.readEntry("PeakKpm", 0.0);
+  m_bestCombo = statsGroup.readEntry("BestCombo", 0);
   m_currentStreakDays = statsGroup.readEntry("CurrentStreakDays", 0);
   m_dailyGoal = statsGroup.readEntry("DailyGoal", kDefaultDailyGoal);
+  const QString lastDateStr = statsGroup.readEntry("LastActiveDate", QString());
+  m_lastActiveDate = QDate::fromString(lastDateStr, Qt::ISODate);
 
   KConfigGroup uiGroup = cfg->group(QStringLiteral("Overlay"));
   m_overlayVisible = uiGroup.readEntry("Visible", true);
@@ -577,10 +868,53 @@ void GamificationEngine::persistStats() {
   KConfigGroup statsGroup = cfg->group(QStringLiteral("Stats"));
   statsGroup.writeEntry("TotalKeystrokes", m_totalKeystrokes);
   statsGroup.writeEntry("TodayKeystrokes", m_todayKeystrokes);
+  statsGroup.writeEntry("TodayXp", m_todayXp);
   statsGroup.writeEntry("Xp", m_xp);
+  statsGroup.writeEntry("PeakKpm", m_peakKpm);
+  statsGroup.writeEntry("BestCombo", m_bestCombo);
   statsGroup.writeEntry("CurrentStreakDays", m_currentStreakDays);
   statsGroup.writeEntry("DailyGoal", m_dailyGoal);
+  if (m_lastActiveDate.isValid()) {
+    statsGroup.writeEntry("LastActiveDate", m_lastActiveDate.toString(Qt::ISODate));
+  }
   cfg->sync();
+}
+
+void GamificationEngine::loadHistoryJson() {
+  QFile file(historyFilePath());
+  if (!file.open(QIODevice::ReadOnly)) {
+    // Seed current buckets from existing todayKeystrokes if upgrading from older config
+    if (m_todayKeystrokes > 0) {
+      recordPeriodActivity(m_todayKeystrokes, m_todayXp > 0 ? m_todayXp : m_xp);
+      saveHistoryJson();
+    }
+    return;
+  }
+  const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
+  if (!doc.isObject()) {
+    return;
+  }
+  const QJsonObject root = doc.object();
+  jsonToMap(root.value(QStringLiteral("hourly")).toObject(), m_hourlyHistory);
+  jsonToMap(root.value(QStringLiteral("daily")).toObject(), m_dailyHistory);
+  jsonToMap(root.value(QStringLiteral("weekly")).toObject(), m_weeklyHistory);
+  jsonToMap(root.value(QStringLiteral("monthly")).toObject(), m_monthlyHistory);
+  jsonToMap(root.value(QStringLiteral("yearly")).toObject(), m_yearlyHistory);
+}
+
+void GamificationEngine::saveHistoryJson() {
+  QJsonObject root;
+  root.insert(QStringLiteral("hourly"), mapToJson(m_hourlyHistory));
+  root.insert(QStringLiteral("daily"), mapToJson(m_dailyHistory));
+  root.insert(QStringLiteral("weekly"), mapToJson(m_weeklyHistory));
+  root.insert(QStringLiteral("monthly"), mapToJson(m_monthlyHistory));
+  root.insert(QStringLiteral("yearly"), mapToJson(m_yearlyHistory));
+
+  QFile file(historyFilePath());
+  if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+    file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
+    m_historyDirty = false;
+  }
 }
 
 void GamificationEngine::saveWidgetPosition() {

@@ -1,10 +1,17 @@
 #pragma once
 
+#include <QDate>
+#include <QMap>
 #include <QObject>
 #include <QQmlEngine>
 #include <QStringList>
 #include <QTimer>
 #include <QVariantList>
+
+struct PeriodBucket {
+  quint64 keys = 0;
+  quint64 xp = 0;
+};
 
 class GamificationEngine : public QObject {
   Q_OBJECT
@@ -12,6 +19,18 @@ class GamificationEngine : public QObject {
 
   Q_PROPERTY(quint64 totalKeystrokes READ totalKeystrokes NOTIFY statsChanged)
   Q_PROPERTY(quint64 todayKeystrokes READ todayKeystrokes NOTIFY statsChanged)
+  Q_PROPERTY(quint64 todayXp READ todayXp NOTIFY statsChanged)
+  Q_PROPERTY(quint64 thisHourKeystrokes READ thisHourKeystrokes NOTIFY statsChanged)
+  Q_PROPERTY(quint64 thisHourXp READ thisHourXp NOTIFY statsChanged)
+  Q_PROPERTY(quint64 thisWeekKeystrokes READ thisWeekKeystrokes NOTIFY statsChanged)
+  Q_PROPERTY(quint64 thisWeekXp READ thisWeekXp NOTIFY statsChanged)
+  Q_PROPERTY(quint64 thisMonthKeystrokes READ thisMonthKeystrokes NOTIFY statsChanged)
+  Q_PROPERTY(quint64 thisMonthXp READ thisMonthXp NOTIFY statsChanged)
+  Q_PROPERTY(quint64 thisYearKeystrokes READ thisYearKeystrokes NOTIFY statsChanged)
+  Q_PROPERTY(quint64 thisYearXp READ thisYearXp NOTIFY statsChanged)
+  Q_PROPERTY(double peakKpm READ peakKpm NOTIFY statsChanged)
+  Q_PROPERTY(int bestCombo READ bestCombo NOTIFY statsChanged)
+
   Q_PROPERTY(double rollingKpm READ rollingKpm NOTIFY activityChanged)
   Q_PROPERTY(QString speedTier READ speedTier NOTIFY activityChanged)
   Q_PROPERTY(QString speedTierLabel READ speedTierLabel NOTIFY activityChanged)
@@ -53,6 +72,13 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(QVariantList holidayOutfitsModel READ holidayOutfitsModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList colorSwatchesModel READ colorSwatchesModel NOTIFY customizationChanged)
 
+  // Statistics period models (hourly, daily, weekly, monthly, yearly)
+  Q_PROPERTY(QVariantList hourlyStatsModel READ hourlyStatsModel NOTIFY statsChanged)
+  Q_PROPERTY(QVariantList dailyStatsModel READ dailyStatsModel NOTIFY statsChanged)
+  Q_PROPERTY(QVariantList weeklyStatsModel READ weeklyStatsModel NOTIFY statsChanged)
+  Q_PROPERTY(QVariantList monthlyStatsModel READ monthlyStatsModel NOTIFY statsChanged)
+  Q_PROPERTY(QVariantList yearlyStatsModel READ yearlyStatsModel NOTIFY statsChanged)
+
 public:
   enum class IdleStage {
     None = 0,
@@ -61,7 +87,6 @@ public:
     Snoozing = 3,      // 10+ min idle (row 6)
   };
 
-  // Live-synced thresholds from KeyTap Studio
   static constexpr double kSteadyKpm = 10.0;
   static constexpr double kFlowKpm = 150.0;
   static constexpr double kOverdriveKpm = 280.0;
@@ -70,12 +95,24 @@ public:
   static constexpr qint64 kLookAroundSecs = 120; // 2 minutes
   static constexpr qint64 kStretchSecs = 300;    // 5 minutes
   static constexpr qint64 kSnoozeSecs = 600;     // 10 minutes
-  static constexpr int kWakeTransitionMs = 950;
 
   explicit GamificationEngine(QObject* parent = nullptr);
+  ~GamificationEngine() override;
 
   quint64 totalKeystrokes() const noexcept { return m_totalKeystrokes; }
   quint64 todayKeystrokes() const noexcept { return m_todayKeystrokes; }
+  quint64 todayXp() const noexcept { return m_todayXp; }
+  quint64 thisHourKeystrokes() const;
+  quint64 thisHourXp() const;
+  quint64 thisWeekKeystrokes() const;
+  quint64 thisWeekXp() const;
+  quint64 thisMonthKeystrokes() const;
+  quint64 thisMonthXp() const;
+  quint64 thisYearKeystrokes() const;
+  quint64 thisYearXp() const;
+  double peakKpm() const noexcept { return m_peakKpm; }
+  int bestCombo() const noexcept { return m_bestCombo; }
+
   double rollingKpm() const noexcept { return m_rollingKpm; }
   QString speedTier() const;
   QString speedTierLabel() const;
@@ -121,6 +158,12 @@ public:
   QVariantList holidayAccessoriesModel() const;
   QVariantList colorSwatchesModel() const;
 
+  QVariantList hourlyStatsModel() const;
+  QVariantList dailyStatsModel() const;
+  QVariantList weeklyStatsModel() const;
+  QVariantList monthlyStatsModel() const;
+  QVariantList yearlyStatsModel() const;
+
   Q_INVOKABLE void setWidgetMargins(int rightPx, int bottomPx);
   Q_INVOKABLE void saveWidgetPosition();
   Q_INVOKABLE void requestShowCompanion() { Q_EMIT companionRequested(); }
@@ -149,6 +192,10 @@ private:
   void loadFromKConfig();
   void persistStats();
   void persistCustomization();
+  void loadHistoryJson();
+  void saveHistoryJson();
+  void checkDailyRollover();
+  void recordPeriodActivity(quint64 deltaKeys, quint64 deltaXp);
   void bumpSpriteRevision();
   void updateInactivityState();
   int countUnlockedItems() const;
@@ -156,11 +203,23 @@ private:
 
   quint64 m_totalKeystrokes = 0;
   quint64 m_todayKeystrokes = 0;
+  quint64 m_todayXp = 0;
   quint64 m_xp = 0;
+  double m_peakKpm = 0.0;
+  int m_bestCombo = 0;
   double m_rollingKpm = 0.0;
   int m_comboCount = 0;
   int m_currentStreakDays = 0;
   int m_dailyGoal = kDefaultDailyGoal;
+  QDate m_lastActiveDate;
+
+  QMap<QString, PeriodBucket> m_hourlyHistory;
+  QMap<QString, PeriodBucket> m_dailyHistory;
+  QMap<QString, PeriodBucket> m_weeklyHistory;
+  QMap<QString, PeriodBucket> m_monthlyHistory;
+  QMap<QString, PeriodBucket> m_yearlyHistory;
+  bool m_historyDirty = false;
+  QTimer m_historyFlushTimer;
 
   bool m_overlayVisible = true;
   int m_marginRight = 28;
