@@ -33,7 +33,7 @@ Kirigami.ApplicationWindow {
         spacing: Kirigami.Units.largeSpacing
 
         Rectangle {
-          Layout.preferredWidth: 120
+          Layout.preferredWidth: 156
           Layout.preferredHeight: 120
           radius: 12
           color: Qt.rgba(
@@ -52,13 +52,13 @@ Kirigami.ApplicationWindow {
 
           AnimatedSprite {
             anchors.centerIn: parent
-            width: 96
+            width: 132
             height: 96
             source: "image://keytap/sheet?" + engine.spriteRevision
-            frameWidth: 64
-            frameHeight: 64
+            frameWidth: 264
+            frameHeight: 192
             frameCount: 4
-            frameY: engine.speedTierRow * 64
+            frameY: engine.speedTierRow * 192
             frameRate: engine.animationFps
             smooth: false
             interpolate: false

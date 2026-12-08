@@ -33,7 +33,7 @@ Window {
 
     Rectangle {
         id: card
-        implicitWidth: 128 * overlayRoot.s
+        implicitWidth: 152 * overlayRoot.s
         implicitHeight: contentCol.implicitHeight + 16 * overlayRoot.s
         radius: 10 * overlayRoot.s
         color: Qt.rgba(
@@ -87,19 +87,19 @@ Window {
             // Crisp 32x32 pixel-art character with room background, desktop, mascot, and props
             Item {
                 Layout.alignment: Qt.AlignHCenter
-                Layout.preferredWidth: 96 * overlayRoot.s
+                Layout.preferredWidth: 132 * overlayRoot.s
                 Layout.preferredHeight: 96 * overlayRoot.s
-                implicitWidth: 96 * overlayRoot.s
+                implicitWidth: 132 * overlayRoot.s
                 implicitHeight: 96 * overlayRoot.s
 
                 AnimatedSprite {
                     id: workerSprite
                     anchors.fill: parent
                     source: "image://keytap/sheet?" + engine.spriteRevision
-                    frameWidth: 64
-                    frameHeight: 64
+                    frameWidth: 264
+                    frameHeight: 192
                     frameCount: 4
-                    frameY: engine.speedTierRow * 64
+                    frameY: engine.speedTierRow * 192
                     frameRate: engine.animationFps
                     smooth: false
                     interpolate: false
