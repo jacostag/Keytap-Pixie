@@ -29,11 +29,14 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(bool overlayVisible READ overlayVisible WRITE setOverlayVisible NOTIFY overlayChanged)
   Q_PROPERTY(int widgetMarginRight READ widgetMarginRight NOTIFY overlayChanged)
   Q_PROPERTY(int widgetMarginBottom READ widgetMarginBottom NOTIFY overlayChanged)
+  Q_PROPERTY(int widgetScale READ widgetScale WRITE setWidgetScale NOTIFY overlayChanged)
 
   // Native customization state
   Q_PROPERTY(QString equippedCharacterId READ equippedCharacterId NOTIFY customizationChanged)
   Q_PROPERTY(QString equippedOutfitId READ equippedOutfitId NOTIFY customizationChanged)
   Q_PROPERTY(QString equippedDesktopId READ equippedDesktopId NOTIFY customizationChanged)
+  Q_PROPERTY(QString equippedMascotId READ equippedMascotId NOTIFY customizationChanged)
+  Q_PROPERTY(QString equippedBackgroundId READ equippedBackgroundId NOTIFY customizationChanged)
   Q_PROPERTY(QStringList equippedAccessories READ equippedAccessories NOTIFY customizationChanged)
   Q_PROPERTY(QString customColorHex READ customColorHex NOTIFY customizationChanged)
   Q_PROPERTY(bool showCoffeeSteam READ showCoffeeSteam WRITE setShowCoffeeSteam NOTIFY customizationChanged)
@@ -43,18 +46,31 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(QVariantList charactersModel READ charactersModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList outfitsModel READ outfitsModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList desktopsModel READ desktopsModel NOTIFY customizationChanged)
+  Q_PROPERTY(QVariantList mascotsModel READ mascotsModel NOTIFY customizationChanged)
+  Q_PROPERTY(QVariantList backgroundsModel READ backgroundsModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList everydayAccessoriesModel READ everydayAccessoriesModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList holidayAccessoriesModel READ holidayAccessoriesModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList holidayOutfitsModel READ holidayOutfitsModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList colorSwatchesModel READ colorSwatchesModel NOTIFY customizationChanged)
 
 public:
+  enum class IdleStage {
+    None = 0,
+    LookingAround = 1, // 2+ min idle (row 4)
+    Stretching = 2,    // 5+ min idle (row 5)
+    Snoozing = 3,      // 10+ min idle (row 6)
+  };
+
   // Live-synced thresholds from KeyTap Studio
   static constexpr double kSteadyKpm = 10.0;
   static constexpr double kFlowKpm = 150.0;
   static constexpr double kOverdriveKpm = 280.0;
   static constexpr int kComboDecayMs = 2600;
   static constexpr int kDefaultDailyGoal = 5000;
+  static constexpr qint64 kLookAroundSecs = 120; // 2 minutes
+  static constexpr qint64 kStretchSecs = 300;    // 5 minutes
+  static constexpr qint64 kSnoozeSecs = 600;     // 10 minutes
+  static constexpr int kWakeTransitionMs = 950;
 
   explicit GamificationEngine(QObject* parent = nullptr);
 
@@ -79,10 +95,14 @@ public:
   void setOverlayVisible(bool visible);
   int widgetMarginRight() const noexcept { return m_marginRight; }
   int widgetMarginBottom() const noexcept { return m_marginBottom; }
+  int widgetScale() const noexcept { return m_widgetScale; }
+  void setWidgetScale(int scale);
 
   QString equippedCharacterId() const { return m_equippedCharacterId; }
   QString equippedOutfitId() const { return m_equippedOutfitId; }
   QString equippedDesktopId() const { return m_equippedDesktopId; }
+  QString equippedMascotId() const { return m_equippedMascotId; }
+  QString equippedBackgroundId() const { return m_equippedBackgroundId; }
   QStringList equippedAccessories() const { return m_equippedAccessories; }
   QString customColorHex() const { return m_customColorHex; }
   bool showCoffeeSteam() const noexcept { return m_showCoffeeSteam; }
@@ -95,6 +115,8 @@ public:
   QVariantList outfitsModel() const;
   QVariantList holidayOutfitsModel() const;
   QVariantList desktopsModel() const;
+  QVariantList mascotsModel() const;
+  QVariantList backgroundsModel() const;
   QVariantList everydayAccessoriesModel() const;
   QVariantList holidayAccessoriesModel() const;
   QVariantList colorSwatchesModel() const;
@@ -106,6 +128,8 @@ public:
   Q_INVOKABLE void selectCharacter(const QString& id);
   Q_INVOKABLE void selectOutfit(const QString& id);
   Q_INVOKABLE void selectDesktop(const QString& id);
+  Q_INVOKABLE void selectMascot(const QString& id);
+  Q_INVOKABLE void selectBackground(const QString& id);
   Q_INVOKABLE void toggleAccessory(const QString& id);
   Q_INVOKABLE void selectColor(const QString& hex);
 
@@ -126,6 +150,7 @@ private:
   void persistStats();
   void persistCustomization();
   void bumpSpriteRevision();
+  void updateInactivityState();
   int countUnlockedItems() const;
   bool isItemUnlocked(quint64 minKeys, int holidayMonth1 = 0, int holidayMonth2 = 0) const;
 
@@ -140,11 +165,20 @@ private:
   bool m_overlayVisible = true;
   int m_marginRight = 28;
   int m_marginBottom = 56;
+  int m_widgetScale = 1;
   QTimer m_comboDecayTimer;
+  QTimer m_inactivityTimer;
+  QTimer m_wakeTransitionTimer;
+  qint64 m_lastKeystrokeMs = 0;
+  IdleStage m_idleStage = IdleStage::None;
+  IdleStage m_wakingFromStage = IdleStage::None;
+  bool m_isWakingUp = false;
 
   QString m_equippedCharacterId = QStringLiteral("office_worker");
   QString m_equippedOutfitId = QStringLiteral("slate");
   QString m_equippedDesktopId = QStringLiteral("warm_oak");
+  QString m_equippedMascotId = QStringLiteral("none");
+  QString m_equippedBackgroundId = QStringLiteral("none");
   QStringList m_equippedAccessories = {
     QStringLiteral("coffee_mug"),
     QStringLiteral("succulent"),

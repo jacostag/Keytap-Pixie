@@ -67,6 +67,17 @@ int main(int argc, char* argv[]) {
             engine.setOverlayVisible(!engine.overlayVisible());
         });
         menu->insertAction(menu->actions().size() > 1 ? menu->actions().at(1) : nullptr, toggleWidgetAction);
+
+        auto* toggleScaleAction = new QAction(i18n("Large Widget (2×)"), menu);
+        toggleScaleAction->setCheckable(true);
+        toggleScaleAction->setChecked(engine.widgetScale() == 2);
+        QObject::connect(toggleScaleAction, &QAction::toggled, &engine, [&engine](bool checked) {
+            engine.setWidgetScale(checked ? 2 : 1);
+        });
+        QObject::connect(&engine, &GamificationEngine::overlayChanged, toggleScaleAction, [&engine, toggleScaleAction]() {
+            toggleScaleAction->setChecked(engine.widgetScale() == 2);
+        });
+        menu->insertAction(menu->actions().size() > 2 ? menu->actions().at(2) : nullptr, toggleScaleAction);
     }
 
     QObject::connect(tray, &KStatusNotifierItem::activateRequested, &engine, [&engine]() {
