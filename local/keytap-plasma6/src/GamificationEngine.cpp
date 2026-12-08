@@ -3,12 +3,15 @@
 
 #include <KConfigGroup>
 #include <KSharedConfig>
+#include <QDBusConnection>
+#include <QDBusInterface>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QStandardPaths>
+#include <QTextStream>
 #include <QVariantMap>
 #include <QtMath>
 
@@ -41,32 +44,25 @@ QString formatUnlockRequirement(quint64 minKeys, const char* holidayLabel) {
   return keysText;
 }
 
-QString currentHourKey(const QDateTime& dt) {
-  return dt.toString(QStringLiteral("yyyy-MM-dd'T'HH"));
-}
-
-QString currentDayKey(const QDate& d) {
-  return d.toString(Qt::ISODate);
-}
-
+QString currentHourKey(const QDateTime& dt) { return dt.toString(QStringLiteral("yyyy-MM-dd'T'HH")); }
+QString currentDayKey(const QDate& d) { return d.toString(Qt::ISODate); }
 QString currentWeekKey(const QDate& d) {
   int isoYear = d.year();
   const int week = d.weekNumber(&isoYear);
   return QStringLiteral("%1-W%2").arg(isoYear).arg(week, 2, 10, QLatin1Char('0'));
 }
-
-QString currentMonthKey(const QDate& d) {
-  return d.toString(QStringLiteral("yyyy-MM"));
-}
-
-QString currentYearKey(const QDate& d) {
-  return QString::number(d.year());
-}
+QString currentMonthKey(const QDate& d) { return d.toString(QStringLiteral("yyyy-MM")); }
+QString currentYearKey(const QDate& d) { return QString::number(d.year()); }
 
 QString historyFilePath() {
   const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
   QDir().mkpath(dir);
   return dir + QStringLiteral("/stats_history.json");
+}
+
+QString autostartFilePath() {
+  const QString cfgDir = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation);
+  return cfgDir + QStringLiteral("/autostart/org.kde.keytap.desktop");
 }
 
 QJsonObject mapToJson(const QMap<QString, PeriodBucket>& map) {
@@ -102,8 +98,11 @@ GamificationEngine::GamificationEngine(QObject* parent) : QObject(parent) {
   loadFromKConfig();
   loadHistoryJson();
   checkDailyRollover();
+  m_lastLevel = level();
+  m_goalCelebratedToday = (m_todayKeystrokes >= static_cast<quint64>(m_dailyGoal));
   m_lastUnlockedCount = countUnlockedItems();
   m_lastKeystrokeMs = QDateTime::currentMSecsSinceEpoch();
+  m_lastRenderedHour = QTime::currentTime().hour();
 
   m_comboDecayTimer.setSingleShot(true);
   m_comboDecayTimer.setInterval(kComboDecayMs);
@@ -119,6 +118,14 @@ GamificationEngine::GamificationEngine(QObject* parent) : QObject(parent) {
   connect(&m_inactivityTimer, &QTimer::timeout, this, [this]() {
     checkDailyRollover();
     updateInactivityState();
+    tickPomodoro();
+    const int curHour = QTime::currentTime().hour();
+    if (curHour != m_lastRenderedHour) {
+      m_lastRenderedHour = curHour;
+      if (m_equippedBackgroundId == QLatin1String("live_window")) {
+        bumpSpriteRevision();
+      }
+    }
   });
   m_inactivityTimer.start();
 
@@ -127,6 +134,21 @@ GamificationEngine::GamificationEngine(QObject* parent) : QObject(parent) {
     m_isWakingUp = false;
     m_wakingFromStage = IdleStage::None;
     Q_EMIT activityChanged();
+  });
+
+  m_mascotReactionTimer.setSingleShot(true);
+  m_mascotReactionTimer.setInterval(2200);
+  connect(&m_mascotReactionTimer, &QTimer::timeout, this, [this]() {
+    m_mascotHappy = false;
+    Q_EMIT reactionChanged();
+  });
+
+  m_celebrationTimer.setSingleShot(true);
+  m_celebrationTimer.setInterval(3600);
+  connect(&m_celebrationTimer, &QTimer::timeout, this, [this]() {
+    m_celebrating = false;
+    m_celebrationMessage.clear();
+    Q_EMIT reactionChanged();
   });
 
   m_historyFlushTimer.setInterval(2000);
@@ -144,6 +166,125 @@ GamificationEngine::~GamificationEngine() {
   }
 }
 
+void GamificationEngine::sendDesktopNotification(const QString& summary, const QString& body) {
+  if (!m_notificationsEnabled) return;
+  QDBusInterface notify(
+    QStringLiteral("org.freedesktop.Notifications"),
+    QStringLiteral("/org/freedesktop/Notifications"),
+    QStringLiteral("org.freedesktop.Notifications"),
+    QDBusConnection::sessionBus()
+  );
+  if (!notify.isValid()) return;
+  notify.asyncCall(
+    QStringLiteral("Notify"),
+    QStringLiteral("Keytap"),
+    static_cast<quint32>(0),
+    QStringLiteral("input-keyboard"),
+    summary,
+    body,
+    QStringList(),
+    QVariantMap(),
+    4000
+  );
+}
+
+void GamificationEngine::triggerCelebration(const QString& message, const QString& notifyBody) {
+  m_celebrating = true;
+  m_celebrationMessage = message;
+  m_celebrationTimer.start();
+  Q_EMIT reactionChanged();
+  if (!notifyBody.isEmpty()) {
+    sendDesktopNotification(message, notifyBody);
+  }
+}
+
+void GamificationEngine::petMascot() {
+  if (m_equippedMascotId == QLatin1String("none") || m_equippedMascotId.isEmpty()) {
+    return;
+  }
+  ++m_mascotPets;
+  m_mascotHappy = true;
+  m_mascotReactionTimer.start();
+  persistStats();
+  evaluateAchievements();
+  Q_EMIT reactionChanged();
+}
+
+void GamificationEngine::togglePomodoro() {
+  m_pomodoroRunning = !m_pomodoroRunning;
+  Q_EMIT pomodoroChanged();
+  Q_EMIT activityChanged();
+}
+
+void GamificationEngine::resetPomodoro() {
+  m_pomodoroRunning = false;
+  m_pomodoroOnBreak = false;
+  m_pomodoroRemainingSecs = kPomodoroWorkSecs;
+  Q_EMIT pomodoroChanged();
+  Q_EMIT activityChanged();
+}
+
+void GamificationEngine::tickPomodoro() {
+  if (!m_pomodoroRunning) return;
+  if (m_pomodoroRemainingSecs > 0) {
+    --m_pomodoroRemainingSecs;
+    Q_EMIT pomodoroChanged();
+    return;
+  }
+  if (!m_pomodoroOnBreak) {
+    ++m_pomodoroCompleted;
+    m_pomodoroOnBreak = true;
+    m_pomodoroRemainingSecs = kPomodoroBreakSecs;
+    persistStats();
+    evaluateAchievements();
+    triggerCelebration(
+      QStringLiteral("Coffee Break!"),
+      QStringLiteral("Focus sprint complete! Take a 5-minute break.")
+    );
+  } else {
+    m_pomodoroOnBreak = false;
+    m_pomodoroRunning = false;
+    m_pomodoroRemainingSecs = kPomodoroWorkSecs;
+    triggerCelebration(
+      QStringLiteral("Break Finished!"),
+      QStringLiteral("Ready for your next 25-minute focus sprint.")
+    );
+  }
+  Q_EMIT pomodoroChanged();
+  Q_EMIT activityChanged();
+}
+
+QString GamificationEngine::pomodoroTimeText() const {
+  const int mins = m_pomodoroRemainingSecs / 60;
+  const int secs = m_pomodoroRemainingSecs % 60;
+  return QStringLiteral("%1:%2")
+    .arg(mins, 2, 10, QLatin1Char('0'))
+    .arg(secs, 2, 10, QLatin1Char('0'));
+}
+
+void GamificationEngine::evaluateAchievements() {
+  auto tryUnlock = [this](const char* id, const QString& title, bool condition) {
+    const QString key = QString::fromLatin1(id);
+    if (!condition || m_unlockedAchievements.contains(key)) return;
+    m_unlockedAchievements.insert(key);
+    persistStats();
+    triggerCelebration(QStringLiteral("Unlocked: %1").arg(title), title);
+    Q_EMIT statsChanged();
+  };
+
+  const int curHour = QTime::currentTime().hour();
+  tryUnlock("first_steps", QStringLiteral("First Morning Brew"), m_totalKeystrokes >= 25);
+  tryUnlock("thousand_club", QStringLiteral("1,000 Club"), m_totalKeystrokes >= 1000);
+  tryUnlock("ten_thousand", QStringLiteral("10,000 Legend"), m_totalKeystrokes >= 10000);
+  tryUnlock("steady_rhythm", QStringLiteral("Steady Rhythm"), m_bestCombo >= 25);
+  tryUnlock("flow_state", QStringLiteral("Into the Flow"), m_peakKpm >= 160.0);
+  tryUnlock("overdrive_burst", QStringLiteral("Overdrive Sprinter"), m_peakKpm >= 280.0);
+  tryUnlock("night_owl", QStringLiteral("Night Owl"), m_todayKeystrokes > 0 && curHour >= 0 && curHour < 5);
+  tryUnlock("goal_crusher", QStringLiteral("Goal Crusher"), m_todayKeystrokes >= static_cast<quint64>(m_dailyGoal));
+  tryUnlock("pet_lover", QStringLiteral("Best Friend"), m_mascotPets >= 5);
+  tryUnlock("pomodoro_pro", QStringLiteral("Deep Focus"), m_pomodoroCompleted >= 1);
+}
+
 void GamificationEngine::checkDailyRollover() {
   const QDate today = QDate::currentDate();
   if (!m_lastActiveDate.isValid()) {
@@ -155,7 +296,6 @@ void GamificationEngine::checkDailyRollover() {
     return;
   }
 
-  // Update streak based on previous day's progress before resetting today's counter
   if (m_lastActiveDate.daysTo(today) == 1 && m_todayKeystrokes >= static_cast<quint64>(m_dailyGoal)) {
     ++m_currentStreakDays;
   } else if (m_lastActiveDate.daysTo(today) > 1) {
@@ -164,6 +304,7 @@ void GamificationEngine::checkDailyRollover() {
 
   m_todayKeystrokes = 0;
   m_todayXp = 0;
+  m_goalCelebratedToday = false;
   m_lastActiveDate = today;
   persistStats();
   saveHistoryJson();
@@ -184,7 +325,7 @@ void GamificationEngine::recordPeriodActivity(quint64 deltaKeys, quint64 deltaXp
   };
 
   add(m_hourlyHistory, currentHourKey(now), 72);
-  add(m_dailyHistory, currentDayKey(today), 120);
+  add(m_dailyHistory, currentDayKey(today), 366);
   add(m_weeklyHistory, currentWeekKey(today), 52);
   add(m_monthlyHistory, currentMonthKey(today), 36);
   add(m_yearlyHistory, currentYearKey(today), 0);
@@ -252,6 +393,24 @@ void GamificationEngine::onKeyPulseBatch(quint32 deltaCount, double rollingKpm) 
     persistStats();
     Q_EMIT statsChanged();
 
+    // Level-up & Daily Goal celebrations
+    const int newLevel = level();
+    if (newLevel > m_lastLevel) {
+      m_lastLevel = newLevel;
+      triggerCelebration(
+        QStringLiteral("Level %1: %2!").arg(newLevel).arg(rankTitle()),
+        QStringLiteral("You reached Level %1 (%2)!").arg(newLevel).arg(rankTitle())
+      );
+    } else if (!m_goalCelebratedToday && m_todayKeystrokes >= static_cast<quint64>(m_dailyGoal)) {
+      m_goalCelebratedToday = true;
+      triggerCelebration(
+        QStringLiteral("Daily Goal Met!"),
+        QStringLiteral("You hit your daily target of %1 keystrokes!").arg(m_dailyGoal)
+      );
+    }
+
+    evaluateAchievements();
+
     const int unlockedNow = countUnlockedItems();
     if (unlockedNow != m_lastUnlockedCount) {
       m_lastUnlockedCount = unlockedNow;
@@ -262,29 +421,85 @@ void GamificationEngine::onKeyPulseBatch(quint32 deltaCount, double rollingKpm) 
   Q_EMIT activityChanged();
 }
 
-quint64 GamificationEngine::thisHourKeystrokes() const {
-  return m_hourlyHistory.value(currentHourKey(QDateTime::currentDateTime())).keys;
+QString GamificationEngine::exportStatsCsv() const {
+  const QString dir = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+  QDir().mkpath(dir);
+  const QString path = dir + QStringLiteral("/keytap-stats-%1.csv").arg(QDate::currentDate().toString(Qt::ISODate));
+  QFile file(path);
+  if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+    return QString();
+  }
+  QTextStream out(&file);
+  out << "period,bucket,keystrokes,xp\n";
+  auto writeMap = [&out](const char* period, const QMap<QString, PeriodBucket>& map) {
+    for (auto it = map.constBegin(); it != map.constEnd(); ++it) {
+      out << period << ',' << it.key() << ',' << it.value().keys << ',' << it.value().xp << '\n';
+    }
+  };
+  writeMap("hourly", m_hourlyHistory);
+  writeMap("daily", m_dailyHistory);
+  writeMap("weekly", m_weeklyHistory);
+  writeMap("monthly", m_monthlyHistory);
+  writeMap("yearly", m_yearlyHistory);
+  return path;
 }
-quint64 GamificationEngine::thisHourXp() const {
-  return m_hourlyHistory.value(currentHourKey(QDateTime::currentDateTime())).xp;
+
+QString GamificationEngine::exportStatsJson() const {
+  const QString dir = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+  QDir().mkpath(dir);
+  const QString path = dir + QStringLiteral("/keytap-stats-%1.json").arg(QDate::currentDate().toString(Qt::ISODate));
+  QJsonObject root;
+  root.insert(QStringLiteral("totalKeystrokes"), static_cast<qint64>(m_totalKeystrokes));
+  root.insert(QStringLiteral("xp"), static_cast<qint64>(m_xp));
+  root.insert(QStringLiteral("level"), level());
+  root.insert(QStringLiteral("peakKpm"), m_peakKpm);
+  root.insert(QStringLiteral("bestCombo"), m_bestCombo);
+  root.insert(QStringLiteral("hourly"), mapToJson(m_hourlyHistory));
+  root.insert(QStringLiteral("daily"), mapToJson(m_dailyHistory));
+  root.insert(QStringLiteral("weekly"), mapToJson(m_weeklyHistory));
+  root.insert(QStringLiteral("monthly"), mapToJson(m_monthlyHistory));
+  root.insert(QStringLiteral("yearly"), mapToJson(m_yearlyHistory));
+
+  QFile file(path);
+  if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+    return QString();
+  }
+  file.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
+  return path;
 }
-quint64 GamificationEngine::thisWeekKeystrokes() const {
-  return m_weeklyHistory.value(currentWeekKey(QDate::currentDate())).keys;
-}
-quint64 GamificationEngine::thisWeekXp() const {
-  return m_weeklyHistory.value(currentWeekKey(QDate::currentDate())).xp;
-}
-quint64 GamificationEngine::thisMonthKeystrokes() const {
-  return m_monthlyHistory.value(currentMonthKey(QDate::currentDate())).keys;
-}
-quint64 GamificationEngine::thisMonthXp() const {
-  return m_monthlyHistory.value(currentMonthKey(QDate::currentDate())).xp;
-}
-quint64 GamificationEngine::thisYearKeystrokes() const {
-  return m_yearlyHistory.value(currentYearKey(QDate::currentDate())).keys;
-}
-quint64 GamificationEngine::thisYearXp() const {
-  return m_yearlyHistory.value(currentYearKey(QDate::currentDate())).xp;
+
+quint64 GamificationEngine::thisHourKeystrokes() const { return m_hourlyHistory.value(currentHourKey(QDateTime::currentDateTime())).keys; }
+quint64 GamificationEngine::thisHourXp() const { return m_hourlyHistory.value(currentHourKey(QDateTime::currentDateTime())).xp; }
+quint64 GamificationEngine::thisWeekKeystrokes() const { return m_weeklyHistory.value(currentWeekKey(QDate::currentDate())).keys; }
+quint64 GamificationEngine::thisWeekXp() const { return m_weeklyHistory.value(currentWeekKey(QDate::currentDate())).xp; }
+quint64 GamificationEngine::thisMonthKeystrokes() const { return m_monthlyHistory.value(currentMonthKey(QDate::currentDate())).keys; }
+quint64 GamificationEngine::thisMonthXp() const { return m_monthlyHistory.value(currentMonthKey(QDate::currentDate())).xp; }
+quint64 GamificationEngine::thisYearKeystrokes() const { return m_yearlyHistory.value(currentYearKey(QDate::currentDate())).keys; }
+quint64 GamificationEngine::thisYearXp() const { return m_yearlyHistory.value(currentYearKey(QDate::currentDate())).xp; }
+
+QVariantList GamificationEngine::heatmapModel() const {
+  QVariantList list;
+  const QDate today = QDate::currentDate();
+  const double goal = qMax(1.0, static_cast<double>(m_dailyGoal));
+  // 20 weeks = 140 days ending today
+  for (int i = 139; i >= 0; --i) {
+    const QDate d = today.addDays(-i);
+    const PeriodBucket b = m_dailyHistory.value(currentDayKey(d));
+    int intensity = 0;
+    if (b.keys > 0) {
+      const double ratio = static_cast<double>(b.keys) / goal;
+      if (ratio >= 1.0) intensity = 4;
+      else if (ratio >= 0.65) intensity = 3;
+      else if (ratio >= 0.30) intensity = 2;
+      else intensity = 1;
+    }
+    QVariantMap m;
+    m.insert(QStringLiteral("date"), d.toString(QStringLiteral("MMM dd, yyyy")));
+    m.insert(QStringLiteral("keys"), b.keys);
+    m.insert(QStringLiteral("level"), intensity);
+    list.append(m);
+  }
+  return list;
 }
 
 QVariantList GamificationEngine::hourlyStatsModel() const {
@@ -409,6 +624,7 @@ QVariantList GamificationEngine::yearlyStatsModel() const {
 
 int GamificationEngine::speedTierRow() const noexcept {
   if (m_isWakingUp) return 7;
+  if (m_pomodoroRunning && m_pomodoroOnBreak) return 0; // Coffee break!
   if (m_rollingKpm >= kOverdriveKpm) return 3;
   if (m_rollingKpm >= kFlowKpm) return 2;
   if (m_rollingKpm >= kSteadyKpm) return 1;
@@ -444,6 +660,9 @@ QString GamificationEngine::speedTierLabel() const {
     case IdleStage::None:
     default: return QStringLiteral("Back to Work!");
     }
+  }
+  if (m_pomodoroRunning && m_pomodoroOnBreak) {
+    return QStringLiteral("Coffee Break");
   }
   switch (speedTierRow()) {
   case 6: return QStringLiteral("Snoozing");
@@ -515,6 +734,68 @@ void GamificationEngine::setWidgetScale(int scale) {
   Q_EMIT overlayChanged();
 }
 
+void GamificationEngine::setWidgetLocked(bool locked) {
+  if (m_widgetLocked == locked) return;
+  m_widgetLocked = locked;
+  saveWidgetPosition();
+  Q_EMIT overlayChanged();
+}
+
+void GamificationEngine::setWidgetOpacity(double opacity) {
+  const double clamped = qBound(0.15, opacity, 1.0);
+  if (qFuzzyCompare(m_widgetOpacity, clamped)) return;
+  m_widgetOpacity = clamped;
+  saveWidgetPosition();
+  Q_EMIT overlayChanged();
+}
+
+void GamificationEngine::setHideCardBackground(bool hide) {
+  if (m_hideCardBackground == hide) return;
+  m_hideCardBackground = hide;
+  saveWidgetPosition();
+  Q_EMIT overlayChanged();
+}
+
+bool GamificationEngine::autostartEnabled() const {
+  return QFile::exists(autostartFilePath());
+}
+
+void GamificationEngine::setAutostartEnabled(bool enabled) {
+  const QString path = autostartFilePath();
+  if (enabled) {
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QFile f(path);
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text)) {
+      QTextStream out(&f);
+      out << "[Desktop Entry]\n"
+          << "Type=Application\n"
+          << "Name=Keytap\n"
+          << "Comment=Privacy-first gamified keystroke companion for KDE Plasma 6\n"
+          << "Exec=keytap-ui\n"
+          << "Icon=input-keyboard\n"
+          << "X-KDE-autostart-phase=2\n";
+    }
+  } else {
+    QFile::remove(path);
+  }
+  Q_EMIT configChanged();
+}
+
+void GamificationEngine::setNotificationsEnabled(bool enabled) {
+  if (m_notificationsEnabled == enabled) return;
+  m_notificationsEnabled = enabled;
+  persistCustomization();
+  Q_EMIT configChanged();
+}
+
+void GamificationEngine::setWindowWeather(const QString& weather) {
+  if (m_windowWeather == weather) return;
+  m_windowWeather = weather;
+  persistCustomization();
+  Q_EMIT customizationChanged();
+  bumpSpriteRevision();
+}
+
 void GamificationEngine::setWidgetMargins(int rightPx, int bottomPx) {
   m_marginRight = rightPx;
   m_marginBottom = bottomPx;
@@ -530,24 +811,12 @@ bool GamificationEngine::isItemUnlocked(quint64 minKeys, int holidayMonth1, int 
 
 int GamificationEngine::countUnlockedItems() const {
   int count = 0;
-  for (const auto& c : keytap::allCharacters()) {
-    if (isItemUnlocked(c.minTotalKeys)) ++count;
-  }
-  for (const auto& o : keytap::allOutfits()) {
-    if (isItemUnlocked(o.minTotalKeys, o.holidayMonth)) ++count;
-  }
-  for (const auto& d : keytap::allDesktops()) {
-    if (isItemUnlocked(d.minTotalKeys, d.holidayMonth)) ++count;
-  }
-  for (const auto& m : keytap::allMascots()) {
-    if (isItemUnlocked(m.minTotalKeys)) ++count;
-  }
-  for (const auto& b : keytap::allBackgrounds()) {
-    if (isItemUnlocked(b.minTotalKeys)) ++count;
-  }
-  for (const auto& a : keytap::allAccessories()) {
-    if (isItemUnlocked(a.minTotalKeys, a.holidayMonth1, a.holidayMonth2)) ++count;
-  }
+  for (const auto& c : keytap::allCharacters()) if (isItemUnlocked(c.minTotalKeys)) ++count;
+  for (const auto& o : keytap::allOutfits()) if (isItemUnlocked(o.minTotalKeys, o.holidayMonth)) ++count;
+  for (const auto& d : keytap::allDesktops()) if (isItemUnlocked(d.minTotalKeys, d.holidayMonth)) ++count;
+  for (const auto& m : keytap::allMascots()) if (isItemUnlocked(m.minTotalKeys)) ++count;
+  for (const auto& b : keytap::allBackgrounds()) if (isItemUnlocked(b.minTotalKeys)) ++count;
+  for (const auto& a : keytap::allAccessories()) if (isItemUnlocked(a.minTotalKeys, a.holidayMonth1, a.holidayMonth2)) ++count;
   return count;
 }
 
@@ -575,8 +844,7 @@ void GamificationEngine::setPreviewAllUnlocks(bool enabled) {
 void GamificationEngine::selectCharacter(const QString& id) {
   for (const auto& c : keytap::allCharacters()) {
     if (id == QLatin1String(c.id)) {
-      if (!isItemUnlocked(c.minTotalKeys)) return;
-      if (m_equippedCharacterId == id) return;
+      if (!isItemUnlocked(c.minTotalKeys) || m_equippedCharacterId == id) return;
       m_equippedCharacterId = id;
       persistCustomization();
       Q_EMIT customizationChanged();
@@ -589,8 +857,7 @@ void GamificationEngine::selectCharacter(const QString& id) {
 void GamificationEngine::selectOutfit(const QString& id) {
   for (const auto& o : keytap::allOutfits()) {
     if (id == QLatin1String(o.id)) {
-      if (!isItemUnlocked(o.minTotalKeys, o.holidayMonth)) return;
-      if (m_equippedOutfitId == id) return;
+      if (!isItemUnlocked(o.minTotalKeys, o.holidayMonth) || m_equippedOutfitId == id) return;
       m_equippedOutfitId = id;
       persistCustomization();
       Q_EMIT customizationChanged();
@@ -603,8 +870,7 @@ void GamificationEngine::selectOutfit(const QString& id) {
 void GamificationEngine::selectDesktop(const QString& id) {
   for (const auto& d : keytap::allDesktops()) {
     if (id == QLatin1String(d.id)) {
-      if (!isItemUnlocked(d.minTotalKeys, d.holidayMonth)) return;
-      if (m_equippedDesktopId == id) return;
+      if (!isItemUnlocked(d.minTotalKeys, d.holidayMonth) || m_equippedDesktopId == id) return;
       m_equippedDesktopId = id;
       persistCustomization();
       Q_EMIT customizationChanged();
@@ -617,8 +883,7 @@ void GamificationEngine::selectDesktop(const QString& id) {
 void GamificationEngine::selectMascot(const QString& id) {
   for (const auto& m : keytap::allMascots()) {
     if (id == QLatin1String(m.id)) {
-      if (!isItemUnlocked(m.minTotalKeys)) return;
-      if (m_equippedMascotId == id) return;
+      if (!isItemUnlocked(m.minTotalKeys) || m_equippedMascotId == id) return;
       m_equippedMascotId = id;
       persistCustomization();
       Q_EMIT customizationChanged();
@@ -631,8 +896,7 @@ void GamificationEngine::selectMascot(const QString& id) {
 void GamificationEngine::selectBackground(const QString& id) {
   for (const auto& b : keytap::allBackgrounds()) {
     if (id == QLatin1String(b.id)) {
-      if (!isItemUnlocked(b.minTotalKeys)) return;
-      if (m_equippedBackgroundId == id) return;
+      if (!isItemUnlocked(b.minTotalKeys) || m_equippedBackgroundId == id) return;
       m_equippedBackgroundId = id;
       persistCustomization();
       Q_EMIT customizationChanged();
@@ -646,11 +910,8 @@ void GamificationEngine::toggleAccessory(const QString& id) {
   for (const auto& a : keytap::allAccessories()) {
     if (id == QLatin1String(a.id)) {
       if (!isItemUnlocked(a.minTotalKeys, a.holidayMonth1, a.holidayMonth2)) return;
-      if (m_equippedAccessories.contains(id)) {
-        m_equippedAccessories.removeAll(id);
-      } else {
-        m_equippedAccessories.append(id);
-      }
+      if (m_equippedAccessories.contains(id)) m_equippedAccessories.removeAll(id);
+      else m_equippedAccessories.append(id);
       persistCustomization();
       Q_EMIT customizationChanged();
       bumpSpriteRevision();
@@ -665,6 +926,22 @@ void GamificationEngine::selectColor(const QString& hex) {
   persistCustomization();
   Q_EMIT customizationChanged();
   bumpSpriteRevision();
+}
+
+QVariantList GamificationEngine::achievementsModel() const {
+  QVariantList list;
+  for (const auto& a : keytap::allAchievements()) {
+    const QString id = QString::fromLatin1(a.id);
+    QVariantMap item;
+    item.insert(QStringLiteral("id"), id);
+    item.insert(QStringLiteral("title"), QString::fromUtf8(a.title));
+    item.insert(QStringLiteral("description"), QString::fromUtf8(a.description));
+    item.insert(QStringLiteral("requirement"), QString::fromUtf8(a.requirementLabel));
+    item.insert(QStringLiteral("unlocked"), m_unlockedAchievements.contains(id));
+    item.insert(QStringLiteral("badgeColor"), QString::fromLatin1(a.badgeColor));
+    list.append(item);
+  }
+  return list;
 }
 
 QVariantList GamificationEngine::charactersModel() const {
@@ -837,23 +1114,30 @@ void GamificationEngine::loadFromKConfig() {
   m_xp = statsGroup.readEntry("Xp", 0ULL);
   m_peakKpm = statsGroup.readEntry("PeakKpm", 0.0);
   m_bestCombo = statsGroup.readEntry("BestCombo", 0);
+  m_mascotPets = statsGroup.readEntry("MascotPets", 0);
+  m_pomodoroCompleted = statsGroup.readEntry("PomodoroCompleted", 0);
   m_currentStreakDays = statsGroup.readEntry("CurrentStreakDays", 0);
   m_dailyGoal = statsGroup.readEntry("DailyGoal", kDefaultDailyGoal);
-  const QString lastDateStr = statsGroup.readEntry("LastActiveDate", QString());
-  m_lastActiveDate = QDate::fromString(lastDateStr, Qt::ISODate);
+  m_lastActiveDate = QDate::fromString(statsGroup.readEntry("LastActiveDate", QString()), Qt::ISODate);
+  const QStringList achList = statsGroup.readEntry("UnlockedAchievements", QStringList());
+  m_unlockedAchievements = QSet<QString>(achList.begin(), achList.end());
 
   KConfigGroup uiGroup = cfg->group(QStringLiteral("Overlay"));
   m_overlayVisible = uiGroup.readEntry("Visible", true);
   m_marginRight = uiGroup.readEntry("MarginRight", 28);
   m_marginBottom = uiGroup.readEntry("MarginBottom", 56);
   m_widgetScale = qBound(1, uiGroup.readEntry("WidgetScale", 1), 2);
+  m_widgetLocked = uiGroup.readEntry("Locked", false);
+  m_widgetOpacity = qBound(0.15, uiGroup.readEntry("Opacity", 0.90), 1.0);
+  m_hideCardBackground = uiGroup.readEntry("HideCardBackground", false);
 
   KConfigGroup customGroup = cfg->group(QStringLiteral("Customization"));
   m_equippedCharacterId = customGroup.readEntry("Character", QStringLiteral("office_worker"));
   m_equippedOutfitId = customGroup.readEntry("Outfit", QStringLiteral("slate"));
   m_equippedDesktopId = customGroup.readEntry("Desktop", QStringLiteral("warm_oak"));
   m_equippedMascotId = customGroup.readEntry("Mascot", QStringLiteral("none"));
-  m_equippedBackgroundId = customGroup.readEntry("Background", QStringLiteral("none"));
+  m_equippedBackgroundId = customGroup.readEntry("Background", QStringLiteral("live_window"));
+  m_windowWeather = customGroup.readEntry("WindowWeather", QStringLiteral("auto"));
   m_equippedAccessories = customGroup.readEntry(
     "Accessories",
     QStringList{QStringLiteral("coffee_mug"), QStringLiteral("succulent"), QStringLiteral("mech_keyboard")}
@@ -861,6 +1145,7 @@ void GamificationEngine::loadFromKConfig() {
   m_customColorHex = customGroup.readEntry("CustomColorHex", QString());
   m_showCoffeeSteam = customGroup.readEntry("ShowCoffeeSteam", true);
   m_previewAllUnlocks = customGroup.readEntry("PreviewAllUnlocks", false);
+  m_notificationsEnabled = customGroup.readEntry("NotificationsEnabled", true);
 }
 
 void GamificationEngine::persistStats() {
@@ -872,8 +1157,11 @@ void GamificationEngine::persistStats() {
   statsGroup.writeEntry("Xp", m_xp);
   statsGroup.writeEntry("PeakKpm", m_peakKpm);
   statsGroup.writeEntry("BestCombo", m_bestCombo);
+  statsGroup.writeEntry("MascotPets", m_mascotPets);
+  statsGroup.writeEntry("PomodoroCompleted", m_pomodoroCompleted);
   statsGroup.writeEntry("CurrentStreakDays", m_currentStreakDays);
   statsGroup.writeEntry("DailyGoal", m_dailyGoal);
+  statsGroup.writeEntry("UnlockedAchievements", QStringList(m_unlockedAchievements.begin(), m_unlockedAchievements.end()));
   if (m_lastActiveDate.isValid()) {
     statsGroup.writeEntry("LastActiveDate", m_lastActiveDate.toString(Qt::ISODate));
   }
@@ -883,7 +1171,6 @@ void GamificationEngine::persistStats() {
 void GamificationEngine::loadHistoryJson() {
   QFile file(historyFilePath());
   if (!file.open(QIODevice::ReadOnly)) {
-    // Seed current buckets from existing todayKeystrokes if upgrading from older config
     if (m_todayKeystrokes > 0) {
       recordPeriodActivity(m_todayKeystrokes, m_todayXp > 0 ? m_todayXp : m_xp);
       saveHistoryJson();
@@ -891,9 +1178,7 @@ void GamificationEngine::loadHistoryJson() {
     return;
   }
   const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-  if (!doc.isObject()) {
-    return;
-  }
+  if (!doc.isObject()) return;
   const QJsonObject root = doc.object();
   jsonToMap(root.value(QStringLiteral("hourly")).toObject(), m_hourlyHistory);
   jsonToMap(root.value(QStringLiteral("daily")).toObject(), m_dailyHistory);
@@ -924,6 +1209,9 @@ void GamificationEngine::saveWidgetPosition() {
   uiGroup.writeEntry("MarginRight", m_marginRight);
   uiGroup.writeEntry("MarginBottom", m_marginBottom);
   uiGroup.writeEntry("WidgetScale", m_widgetScale);
+  uiGroup.writeEntry("Locked", m_widgetLocked);
+  uiGroup.writeEntry("Opacity", m_widgetOpacity);
+  uiGroup.writeEntry("HideCardBackground", m_hideCardBackground);
   cfg->sync();
 }
 
@@ -935,9 +1223,11 @@ void GamificationEngine::persistCustomization() {
   customGroup.writeEntry("Desktop", m_equippedDesktopId);
   customGroup.writeEntry("Mascot", m_equippedMascotId);
   customGroup.writeEntry("Background", m_equippedBackgroundId);
+  customGroup.writeEntry("WindowWeather", m_windowWeather);
   customGroup.writeEntry("Accessories", m_equippedAccessories);
   customGroup.writeEntry("CustomColorHex", m_customColorHex);
   customGroup.writeEntry("ShowCoffeeSteam", m_showCoffeeSteam);
   customGroup.writeEntry("PreviewAllUnlocks", m_previewAllUnlocks);
+  customGroup.writeEntry("NotificationsEnabled", m_notificationsEnabled);
   cfg->sync();
 }

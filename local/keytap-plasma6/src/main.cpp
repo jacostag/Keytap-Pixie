@@ -11,6 +11,7 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
+#include <QRegion>
 
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
@@ -38,6 +39,20 @@ int main(int argc, char* argv[]) {
         ? nullptr
         : qobject_cast<QQuickWindow*>(qmlEngine.rootObjects().constFirst());
     qmlEngine.loadFromModule(QStringLiteral("org.kde.keytap"), QStringLiteral("FloatingOverlay"));
+    QQuickWindow* overlayWindow = (qmlEngine.rootObjects().size() >= 2)
+        ? qobject_cast<QQuickWindow*>(qmlEngine.rootObjects().constLast())
+        : nullptr;
+
+    auto applyOverlayLock = [overlayWindow, &engine]() {
+        if (!overlayWindow) return;
+        if (engine.widgetLocked()) {
+            overlayWindow->setMask(QRegion(0, 0, 0, 0));
+        } else {
+            overlayWindow->setMask(QRegion());
+        }
+    };
+    applyOverlayLock();
+    QObject::connect(&engine, &GamificationEngine::overlayChanged, &app, applyOverlayLock);
 
     auto showCompanion = [companionWindow]() {
         if (!companionWindow) {
@@ -78,6 +93,21 @@ int main(int argc, char* argv[]) {
             toggleScaleAction->setChecked(engine.widgetScale() == 2);
         });
         menu->insertAction(menu->actions().size() > 2 ? menu->actions().at(2) : nullptr, toggleScaleAction);
+
+        auto* lockAction = new QAction(i18n("Lock Position (Click-Through)"), menu);
+        lockAction->setCheckable(true);
+        lockAction->setChecked(engine.widgetLocked());
+        QObject::connect(lockAction, &QAction::toggled, &engine, [&engine](bool checked) {
+            engine.setWidgetLocked(checked);
+        });
+        QObject::connect(&engine, &GamificationEngine::overlayChanged, lockAction, [&engine, lockAction]() {
+            lockAction->setChecked(engine.widgetLocked());
+        });
+        menu->insertAction(menu->actions().size() > 3 ? menu->actions().at(3) : nullptr, lockAction);
+
+        auto* pomoAction = new QAction(i18n("Start / Pause Pomodoro"), menu);
+        QObject::connect(pomoAction, &QAction::triggered, &engine, &GamificationEngine::togglePomodoro);
+        menu->insertAction(menu->actions().size() > 4 ? menu->actions().at(4) : nullptr, pomoAction);
     }
 
     QObject::connect(tray, &KStatusNotifierItem::activateRequested, &engine, [&engine]() {

@@ -2,8 +2,10 @@
 #include "CustomizationCatalog.hpp"
 #include "GamificationEngine.hpp"
 
+#include <QDate>
 #include <QPainter>
 #include <QSet>
+#include <QTime>
 #include <QtMath>
 
 namespace {
@@ -21,6 +23,7 @@ struct RenderConfig {
   QString desktopId;
   QString mascotId;
   QString backgroundId;
+  QString windowWeather;
   QSet<QString> accessories;
   QString customColorHex;
   bool showCoffeeSteam = true;
@@ -47,8 +50,52 @@ void box(QPainter& p, int x, int y, int w, int h, const QColor& fill, int ox, in
 // ---------------------------------------------------------------------------
 // 0. Side Room Backgrounds (left 24x64 column: x = 1..22)
 // ---------------------------------------------------------------------------
-void drawSideBackground(QPainter& p, const QString& bgId, int f, int ox, int oy) {
+void drawWindowWeather(QPainter& p, const QString& weatherMode, int f, int ox, int oy) {
+  QString mode = weatherMode;
+  if (mode == QLatin1String("auto")) {
+    const int m = QDate::currentDate().month();
+    mode = (m == 12 || m == 1 || m == 2) ? QStringLiteral("snow") : QStringLiteral("clear");
+  }
+  if (mode == QLatin1String("rain")) {
+    for (int i = 0; i < 6; ++i) {
+      const int rx = 5 + ((i * 3 + f) % 14);
+      const int ry = 9 + ((i * 5 + f * 4) % 24);
+      px(p, rx, ry, 1, 3, QColor(147, 197, 253, 180), ox, oy);
+    }
+  } else if (mode == QLatin1String("snow")) {
+    for (int i = 0; i < 7; ++i) {
+      const int sx = 5 + ((i * 3 + (f % 2)) % 14);
+      const int sy = 9 + ((i * 4 + f * 3) % 25);
+      px(p, sx, sy, 2, 2, QColor(248, 250, 252, 210), ox, oy);
+    }
+  }
+}
+
+void drawSideBackground(QPainter& p, const QString& bgId, const QString& weather, int f, int ox, int oy) {
   if (bgId == QLatin1String("none") || bgId.isEmpty()) {
+    return;
+  }
+
+  if (bgId == QLatin1String("live_window")) {
+    const int h = QTime::currentTime().hour();
+    if (h >= 20 || h < 5) {
+      drawSideBackground(p, QStringLiteral("city_window"), weather, f, ox, oy);
+      return;
+    } else if (h >= 8 && h < 17) {
+      drawSideBackground(p, QStringLiteral("day_window"), weather, f, ox, oy);
+      return;
+    }
+    const bool isSunrise = (h >= 5 && h < 8);
+    box(p, 2, 6, 20, 32, QColor("#475569"), ox, oy);
+    px(p, 4, 8, 16, 10, isSunrise ? QColor("#6366F1") : QColor("#4C1D95"), ox, oy);
+    px(p, 4, 18, 16, 8, isSunrise ? QColor("#F472B6") : QColor("#EC4899"), ox, oy);
+    px(p, 4, 26, 16, 10, isSunrise ? QColor("#FDBA74") : QColor("#F97316"), ox, oy);
+    px(p, 9, 25, 6, 5, QColor("#FDE047"), ox, oy);
+    px(p, 4, 30, 16, 6, QColor("#1E293B"), ox, oy);
+    drawWindowWeather(p, weather, f, ox, oy);
+    px(p, 11, 8, 2, 28, QColor("#475569"), ox, oy);
+    px(p, 4, 21, 16, 2, QColor("#475569"), ox, oy);
+    box(p, 1, 37, 22, 3, QColor("#64748B"), ox, oy);
     return;
   }
 
@@ -77,6 +124,7 @@ void drawSideBackground(QPainter& p, const QString& bgId, int f, int ox, int oy)
     px(p, 13, 30, 1, 1, QColor("#FACC15"), ox, oy);
     px(p, 17, 27, 1, 1, (f == 2) ? QColor("#FACC15") : QColor("#94A3B8"), ox, oy);
     px(p, 16, 31, 1, 1, QColor("#FACC15"), ox, oy);
+    drawWindowWeather(p, weather, f, ox, oy);
     // Window crossbars & sill
     px(p, 11, 8, 2, 28, QColor("#334155"), ox, oy);
     px(p, 4, 21, 16, 2, QColor("#334155"), ox, oy);
@@ -97,6 +145,7 @@ void drawSideBackground(QPainter& p, const QString& bgId, int f, int ox, int oy)
     px(p, 4, 30, 16, 6, QColor("#4ADE80"), ox, oy);
     px(p, 4, 32, 9, 4, QColor("#22C55E"), ox, oy);
     px(p, 12, 31, 8, 5, QColor("#16A34A"), ox, oy);
+    drawWindowWeather(p, weather, f, ox, oy);
     // Crossbars & sill
     px(p, 11, 8, 2, 28, QColor("#E2E8F0"), ox, oy);
     px(p, 4, 21, 16, 2, QColor("#E2E8F0"), ox, oy);
@@ -245,7 +294,7 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
   const int oy = cellOy;
 
   if (hasSideBg) {
-    drawSideBackground(p, cfg.backgroundId, f, cellOx, cellOy);
+    drawSideBackground(p, cfg.backgroundId, cfg.windowWeather, f, cellOx, cellOy);
   }
 
   QColor shirtColor(outfit.palette.shirt);
@@ -793,6 +842,7 @@ QImage SpriteSheetProvider::requestImage(const QString& /*id*/, QSize* size, con
     cfg.desktopId = m_engine->equippedDesktopId();
     cfg.mascotId = m_engine->equippedMascotId();
     cfg.backgroundId = m_engine->equippedBackgroundId();
+    cfg.windowWeather = m_engine->windowWeather();
     const QStringList acc = m_engine->equippedAccessories();
     cfg.accessories = QSet<QString>(acc.begin(), acc.end());
     cfg.customColorHex = m_engine->customColorHex();

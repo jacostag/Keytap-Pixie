@@ -78,6 +78,14 @@ struct BackgroundDef {
   const char* accentColor;
 };
 
+struct AchievementDef {
+  const char* id;
+  const char* title;
+  const char* description;
+  const char* requirementLabel;
+  const char* badgeColor;
+};
+
 struct ColorSwatchDef {
   const char* id;
   const char* name;
@@ -199,11 +207,28 @@ inline const std::vector<MascotDef>& allMascots() {
 inline const std::vector<BackgroundDef>& allBackgrounds() {
   static const std::vector<BackgroundDef> kList = {
     {"none", "Minimal (Transparent)", "Clean transparent widget backdrop.", 0, "#334155", "#64748B"},
+    {"live_window", "Live Day/Night Window", "Syncs sky to your local clock + weather.", 0, "#38BDF8", "#F59E0B"},
     {"city_window", "Night City Window", "Starry moonlit window with distant skyline.", 100, "#0F172A", "#38BDF8"},
     {"day_window", "Sunny Sky Window", "Bright blue sky with drifting pixel clouds.", 200, "#38BDF8", "#FDE047"},
     {"bookshelf", "Cozy Bookshelf", "Warm wooden shelves filled with colorful books.", 350, "#78350F", "#F59E0B"},
     {"string_lights", "Warm Fairy Lights", "Draped golden string lights glowing softly.", 500, "#1E293B", "#FBBF24"},
     {"neon_studio", "Neon Accent Wall", "Acoustic studio panels with glowing LED strip.", 850, "#1E1B4B", "#EC4899"},
+  };
+  return kList;
+}
+
+inline const std::vector<AchievementDef>& allAchievements() {
+  static const std::vector<AchievementDef> kList = {
+    {"first_steps", "First Morning Brew", "Log your first 25 privacy-counted keystrokes.", "25 total keys", "#38BDF8"},
+    {"thousand_club", "1,000 Club", "Accumulate 1,000 total keystrokes.", "1,000 total keys", "#22C55E"},
+    {"ten_thousand", "10,000 Legend", "Reach 10,000 total keystrokes.", "10,000 total keys", "#A855F7"},
+    {"steady_rhythm", "Steady Rhythm", "Hit a 25-keystroke continuous combo.", "25+ combo", "#3DAEE9"},
+    {"flow_state", "Into the Flow", "Reach 160+ KPM typing speed.", "160+ peak KPM", "#10B981"},
+    {"overdrive_burst", "Overdrive Sprinter", "Trigger Overdrive at 280+ KPM.", "280+ peak KPM", "#F67400"},
+    {"night_owl", "Night Owl", "Type during late-night hours (00:00–04:59).", "Late-night typing", "#6366F1"},
+    {"goal_crusher", "Goal Crusher", "Complete your daily keystroke target.", "Hit daily goal", "#FACC15"},
+    {"pet_lover", "Best Friend", "Pet your floor mascot 5 times.", "5 mascot pets", "#EC4899"},
+    {"pomodoro_pro", "Deep Focus", "Complete a Pomodoro focus session.", "1 Pomodoro sprint", "#EF4444"},
   };
   return kList;
 }

@@ -130,7 +130,7 @@ Kirigami.ApplicationWindow {
 
           RowLayout {
             Layout.fillWidth: true
-            spacing: Kirigami.Units.largeSpacing
+            spacing: Kirigami.Units.mediumSpacing
 
             QQC2.Label { text: i18n("Daily target:") }
             QQC2.SpinBox {
@@ -140,16 +140,19 @@ Kirigami.ApplicationWindow {
               value: engine.dailyGoal
               onValueModified: engine.dailyGoal = value
             }
-            QQC2.CheckBox {
-              text: i18n("Coffee steam")
-              checked: engine.showCoffeeSteam
-              onToggled: engine.showCoffeeSteam = checked
+            QQC2.Button {
+              text: engine.pomodoroRunning
+                ? (engine.pomodoroOnBreak ? i18n("Break %1", engine.pomodoroTimeText) : i18n("Focus %1", engine.pomodoroTimeText))
+                : i18n("Start Pomodoro")
+              icon.name: engine.pomodoroRunning ? "media-playback-pause" : "chronometer"
+              onClicked: engine.togglePomodoro()
             }
-            QQC2.CheckBox {
-              text: i18n("Large Widget (2×)")
-              checked: engine.widgetScale === 2
-              onToggled: engine.widgetScale = checked ? 2 : 1
+            QQC2.Button {
+              text: i18n("Reset")
+              visible: engine.pomodoroRunning || engine.pomodoroTimeText !== "25:00"
+              onClicked: engine.resetPomodoro()
             }
+            Item { Layout.fillWidth: true }
             QQC2.CheckBox {
               text: i18n("Preview all unlocks")
               checked: engine.previewAllUnlocks
@@ -173,7 +176,9 @@ Kirigami.ApplicationWindow {
         QQC2.TabButton { text: i18n("Mascots") }
         QQC2.TabButton { text: i18n("Backgrounds") }
         QQC2.TabButton { text: i18n("Holidays") }
+        QQC2.TabButton { text: i18n("Achievements") }
         QQC2.TabButton { text: i18n("Statistics") }
+        QQC2.TabButton { text: i18n("Settings") }
       }
 
       StackLayout {
@@ -497,57 +502,83 @@ Kirigami.ApplicationWindow {
           }
         }
 
-        // 6. Room Backgrounds Tab
-        GridLayout {
-          columns: 2
-          columnSpacing: Kirigami.Units.mediumSpacing
-          rowSpacing: Kirigami.Units.mediumSpacing
+        // 6. Room Backgrounds Tab (with Window Weather selector)
+        ColumnLayout {
+          spacing: Kirigami.Units.mediumSpacing
 
-          Repeater {
-            model: engine.backgroundsModel
-            delegate: Rectangle {
-              required property var modelData
-              Layout.fillWidth: true
-              implicitHeight: bgRow.implicitHeight + 20
-              radius: 8
-              color: modelData.equipped
-                ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.16)
-                : Kirigami.Theme.alternateBackgroundColor
-              border.width: modelData.equipped ? 2 : 1
-              border.color: modelData.equipped
-                ? Kirigami.Theme.highlightColor
-                : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
-              opacity: modelData.unlocked ? 1.0 : 0.60
+          RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            QQC2.Label { text: i18n("Window Weather:"); font.bold: true }
+            Repeater {
+              model: [
+                { id: "auto", label: i18n("Auto") },
+                { id: "clear", label: i18n("Clear") },
+                { id: "rain", label: i18n("Rain") },
+                { id: "snow", label: i18n("Snow") }
+              ]
+              delegate: QQC2.Button {
+                required property var modelData
+                text: modelData.label
+                checkable: true
+                checked: engine.windowWeather === modelData.id
+                onClicked: engine.windowWeather = modelData.id
+              }
+            }
+          }
 
-              RowLayout {
-                id: bgRow
-                anchors.fill: parent
-                anchors.margins: 10
-                spacing: 10
+          GridLayout {
+            Layout.fillWidth: true
+            columns: 2
+            columnSpacing: Kirigami.Units.mediumSpacing
+            rowSpacing: Kirigami.Units.mediumSpacing
 
-                Rectangle {
-                  width: 24
-                  height: 36
-                  radius: 4
-                  color: modelData.previewColor
-                  border.width: 2
-                  border.color: modelData.accentColor
-                }
-                ColumnLayout {
-                  Layout.fillWidth: true
-                  spacing: 2
-                  QQC2.Label { text: modelData.name; font.bold: true }
-                  QQC2.Label { text: modelData.description; opacity: 0.75; font.pointSize: 9; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                  QQC2.Label {
-                    text: modelData.unlocked ? i18n("Unlocked") : i18n("Unlock: %1", modelData.unlockLabel)
-                    font.pointSize: 8
-                    opacity: 0.7
+            Repeater {
+              model: engine.backgroundsModel
+              delegate: Rectangle {
+                required property var modelData
+                Layout.fillWidth: true
+                implicitHeight: bgRow.implicitHeight + 20
+                radius: 8
+                color: modelData.equipped
+                  ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.16)
+                  : Kirigami.Theme.alternateBackgroundColor
+                border.width: modelData.equipped ? 2 : 1
+                border.color: modelData.equipped
+                  ? Kirigami.Theme.highlightColor
+                  : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
+                opacity: modelData.unlocked ? 1.0 : 0.60
+
+                RowLayout {
+                  id: bgRow
+                  anchors.fill: parent
+                  anchors.margins: 10
+                  spacing: 10
+
+                  Rectangle {
+                    width: 24
+                    height: 36
+                    radius: 4
+                    color: modelData.previewColor
+                    border.width: 2
+                    border.color: modelData.accentColor
                   }
-                }
-                QQC2.Button {
-                  text: modelData.equipped ? i18n("Equipped") : (modelData.unlocked ? i18n("Equip") : i18n("Locked"))
-                  enabled: modelData.unlocked && !modelData.equipped
-                  onClicked: engine.selectBackground(modelData.id)
+                  ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    QQC2.Label { text: modelData.name; font.bold: true }
+                    QQC2.Label { text: modelData.description; opacity: 0.75; font.pointSize: 9; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    QQC2.Label {
+                      text: modelData.unlocked ? i18n("Unlocked") : i18n("Unlock: %1", modelData.unlockLabel)
+                      font.pointSize: 8
+                      opacity: 0.7
+                    }
+                  }
+                  QQC2.Button {
+                    text: modelData.equipped ? i18n("Equipped") : (modelData.unlocked ? i18n("Equip") : i18n("Locked"))
+                    enabled: modelData.unlocked && !modelData.equipped
+                    onClicked: engine.selectBackground(modelData.id)
+                  }
                 }
               }
             }
@@ -682,10 +713,78 @@ Kirigami.ApplicationWindow {
           }
         }
 
-        // 8. Statistics Tab (Hourly, Daily, Weekly, Monthly, Yearly Counts & Scores)
+        // 8. Achievements Tab
+        ColumnLayout {
+          spacing: Kirigami.Units.mediumSpacing
+
+          QQC2.Label {
+            text: i18n("Unlocked %1 / %2 Achievements · Completed Pomodoros: %3",
+              engine.unlockedAchievementsCount, engine.achievementsModel.length, engine.pomodoroCompleted)
+            font.bold: true
+          }
+
+          GridLayout {
+            Layout.fillWidth: true
+            columns: 2
+            columnSpacing: Kirigami.Units.mediumSpacing
+            rowSpacing: Kirigami.Units.mediumSpacing
+
+            Repeater {
+              model: engine.achievementsModel
+              delegate: Rectangle {
+                required property var modelData
+                Layout.fillWidth: true
+                implicitHeight: achRow.implicitHeight + 20
+                radius: 8
+                color: modelData.unlocked
+                  ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.14)
+                  : Kirigami.Theme.alternateBackgroundColor
+                border.width: modelData.unlocked ? 2 : 1
+                border.color: modelData.unlocked
+                  ? modelData.badgeColor
+                  : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.15)
+                opacity: modelData.unlocked ? 1.0 : 0.60
+
+                RowLayout {
+                  id: achRow
+                  anchors.fill: parent
+                  anchors.margins: 10
+                  spacing: 10
+
+                  Rectangle {
+                    width: 28
+                    height: 28
+                    radius: 14
+                    color: modelData.unlocked ? modelData.badgeColor : Kirigami.Theme.disabledTextColor
+                    QQC2.Label {
+                      anchors.centerIn: parent
+                      text: modelData.unlocked ? "★" : "○"
+                      color: "#FFFFFF"
+                      font.bold: true
+                    }
+                  }
+                  ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    QQC2.Label { text: modelData.title; font.bold: true }
+                    QQC2.Label { text: modelData.description; opacity: 0.75; font.pointSize: 9; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    QQC2.Label {
+                      text: modelData.unlocked ? i18n("Unlocked!") : modelData.requirement
+                      font.pointSize: 8
+                      opacity: 0.8
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // 9. Statistics Tab (Hourly, Daily, Weekly, Monthly, Yearly + Heatmap + Export)
         ColumnLayout {
           id: statsTab
-          property int selectedPeriod: 1 // 0=Hourly, 1=Daily, 2=Weekly, 3=Monthly, 4=Yearly
+          property int selectedPeriod: 1
+          property string exportStatus: ""
           spacing: Kirigami.Units.largeSpacing
 
           // Summary Cards Row
@@ -839,6 +938,120 @@ Kirigami.ApplicationWindow {
                 }
               }
             }
+          }
+
+          Kirigami.Separator { Layout.fillWidth: true }
+
+          // 20-Week GitHub-Style Activity Heatmap + Export Controls
+          RowLayout {
+            Layout.fillWidth: true
+            QQC2.Label { text: i18n("Activity Heatmap (Last 20 Weeks)"); font.bold: true }
+            Item { Layout.fillWidth: true }
+            QQC2.Button {
+              text: i18n("Export CSV")
+              icon.name: "document-export"
+              onClicked: {
+                var p = engine.exportStatsCsv()
+                statsTab.exportStatus = p !== "" ? i18n("Saved to %1", p) : i18n("Export failed")
+              }
+            }
+            QQC2.Button {
+              text: i18n("Export JSON")
+              icon.name: "document-export"
+              onClicked: {
+                var p = engine.exportStatsJson()
+                statsTab.exportStatus = p !== "" ? i18n("Saved to %1", p) : i18n("Export failed")
+              }
+            }
+          }
+
+          QQC2.Label {
+            visible: statsTab.exportStatus !== ""
+            text: statsTab.exportStatus
+            font.pointSize: 8
+            color: Kirigami.Theme.positiveTextColor
+          }
+
+          GridLayout {
+            columns: 20
+            columnSpacing: 3
+            rowSpacing: 3
+
+            Repeater {
+              model: engine.heatmapModel
+              delegate: Rectangle {
+                required property var modelData
+                width: 14
+                height: 14
+                radius: 3
+                color: modelData.level === 0
+                  ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
+                  : (modelData.level === 1 ? "#15803D"
+                  : (modelData.level === 2 ? "#16A34A"
+                  : (modelData.level === 3 ? "#22C55E" : "#4ADE80")))
+                QQC2.ToolTip.visible: hoverHandler.hovered
+                QQC2.ToolTip.text: modelData.date + ": " + modelData.keys + " keys"
+                HoverHandler { id: hoverHandler }
+              }
+            }
+          }
+        }
+
+        // 10. Settings & Desktop Ergonomics Tab
+        Kirigami.FormLayout {
+          Layout.fillWidth: true
+
+          QQC2.Switch {
+            Kirigami.FormData.label: i18n("Large Widget (2×):")
+            checked: engine.widgetScale === 2
+            onToggled: engine.widgetScale = checked ? 2 : 1
+          }
+
+          QQC2.Switch {
+            Kirigami.FormData.label: i18n("Lock Position (Click-Through):")
+            checked: engine.widgetLocked
+            onToggled: engine.widgetLocked = checked
+          }
+
+          QQC2.Switch {
+            Kirigami.FormData.label: i18n("Hide Card Background (Floating Desk Only):")
+            checked: engine.hideCardBackground
+            onToggled: engine.hideCardBackground = checked
+          }
+
+          RowLayout {
+            Kirigami.FormData.label: i18n("Card Opacity:")
+            spacing: 10
+            QQC2.Slider {
+              from: 0.15
+              to: 1.0
+              stepSize: 0.05
+              value: engine.widgetOpacity
+              enabled: !engine.hideCardBackground
+              onMoved: engine.widgetOpacity = value
+            }
+            QQC2.Label {
+              text: Math.round(engine.widgetOpacity * 100) + "%"
+              font.family: "JetBrains Mono"
+            }
+          }
+
+          QQC2.Switch {
+            Kirigami.FormData.label: i18n("Coffee Steam Animation:")
+            checked: engine.showCoffeeSteam
+            onToggled: engine.showCoffeeSteam = checked
+          }
+
+          QQC2.Switch {
+            Kirigami.FormData.label: i18n("Desktop Notifications:")
+            checked: engine.notificationsEnabled
+            onToggled: engine.notificationsEnabled = checked
+          }
+
+          QQC2.Switch {
+            Kirigami.FormData.label: i18n("Start on Plasma Login:")
+            checked: engine.autostartEnabled
+            onToggled: engine.autostartEnabled = checked
           }
         }
       }
