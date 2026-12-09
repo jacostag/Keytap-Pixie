@@ -1,3 +1,10 @@
+keytap (1.1.1-1) unstable; urgency=medium
+
+  * v1.1.1: Zero-warning GitHub Actions CI, single versioned Latest release,
+    and README widget screenshots.
+
+ -- Keytap Maintainers <maintainers@keytap.local>  Wed, 09 Dec 2026 15:30:00 +0000
+
 keytap (1.1.0-1) unstable; urgency=medium
 
   * v1.1.0: Special Pack wall/floor/clock pairing, visible Randomize rooms,
