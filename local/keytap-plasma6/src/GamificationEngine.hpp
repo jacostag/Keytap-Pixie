@@ -72,6 +72,9 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(QString equippedCharacterId READ equippedCharacterId NOTIFY customizationChanged)
   Q_PROPERTY(QString equippedOutfitId READ equippedOutfitId NOTIFY customizationChanged)
   Q_PROPERTY(QString equippedDesktopId READ equippedDesktopId NOTIFY customizationChanged)
+  Q_PROPERTY(QString deskSize READ deskSize WRITE setDeskSize NOTIFY customizationChanged)
+  Q_PROPERTY(QString equippedMonitorId READ equippedMonitorId NOTIFY customizationChanged)
+  Q_PROPERTY(QString equippedScreenAnimId READ equippedScreenAnimId NOTIFY customizationChanged)
   Q_PROPERTY(QString equippedMascotId READ equippedMascotId NOTIFY customizationChanged)
   Q_PROPERTY(QString equippedBackgroundId READ equippedBackgroundId NOTIFY customizationChanged)
   Q_PROPERTY(QString windowWeather READ windowWeather WRITE setWindowWeather NOTIFY customizationChanged)
@@ -84,6 +87,8 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(QVariantList charactersModel READ charactersModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList outfitsModel READ outfitsModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList desktopsModel READ desktopsModel NOTIFY customizationChanged)
+  Q_PROPERTY(QVariantList monitorsModel READ monitorsModel NOTIFY customizationChanged)
+  Q_PROPERTY(QVariantList screenAnimsModel READ screenAnimsModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList mascotsModel READ mascotsModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList backgroundsModel READ backgroundsModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList everydayAccessoriesModel READ everydayAccessoriesModel NOTIFY customizationChanged)
@@ -181,6 +186,10 @@ public:
   QString equippedCharacterId() const { return m_equippedCharacterId; }
   QString equippedOutfitId() const { return m_equippedOutfitId; }
   QString equippedDesktopId() const { return m_equippedDesktopId; }
+  QString deskSize() const { return m_deskSize; }
+  void setDeskSize(const QString& size);
+  QString equippedMonitorId() const { return m_equippedMonitorId; }
+  QString equippedScreenAnimId() const { return m_equippedScreenAnimId; }
   QString equippedMascotId() const { return m_equippedMascotId; }
   QString equippedBackgroundId() const { return m_equippedBackgroundId; }
   QString windowWeather() const { return m_windowWeather; }
@@ -197,6 +206,8 @@ public:
   QVariantList outfitsModel() const;
   QVariantList holidayOutfitsModel() const;
   QVariantList desktopsModel() const;
+  QVariantList monitorsModel() const;
+  QVariantList screenAnimsModel() const;
   QVariantList mascotsModel() const;
   QVariantList backgroundsModel() const;
   QVariantList everydayAccessoriesModel() const;
@@ -224,6 +235,8 @@ public:
   Q_INVOKABLE void selectCharacter(const QString& id);
   Q_INVOKABLE void selectOutfit(const QString& id);
   Q_INVOKABLE void selectDesktop(const QString& id);
+  Q_INVOKABLE void selectMonitor(const QString& id);
+  Q_INVOKABLE void selectScreenAnim(const QString& id);
   Q_INVOKABLE void selectMascot(const QString& id);
   Q_INVOKABLE void selectBackground(const QString& id);
   Q_INVOKABLE void toggleAccessory(const QString& id);
@@ -316,6 +329,9 @@ private:
   QString m_equippedCharacterId = QStringLiteral("office_worker");
   QString m_equippedOutfitId = QStringLiteral("slate");
   QString m_equippedDesktopId = QStringLiteral("warm_oak");
+  QString m_deskSize = QStringLiteral("normal");
+  QString m_equippedMonitorId = QStringLiteral("black");
+  QString m_equippedScreenAnimId = QStringLiteral("code");
   QString m_equippedMascotId = QStringLiteral("none");
   QString m_equippedBackgroundId = QStringLiteral("live_window");
   QString m_windowWeather = QStringLiteral("auto");
