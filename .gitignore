@@ -1,4 +1,5 @@
 build/
+dist/
 .antigravity/
 *.o
 *.user

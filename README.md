@@ -12,7 +12,72 @@ Lightweight, privacy-first gamified keystroke companion for **Linux Wayland** an
 - **Inactivity States & Focus**: 2 min Looking Around → 5 min Standing & Stretching → 10 min Snoozing → Back-to-Work transition, plus a built-in 25/5 Pomodoro focus timer.
 - **Statistics & Achievements**: Automatic daily counter reset, Hourly / Daily / Weekly / Monthly / Yearly counts & XP scores, 20-week activity heatmap, CSV/JSON export, and 10 unlockable achievements with Plasma desktop notifications.
 
-## Build & Install
+## Installation
+
+### Download from GitHub Releases
+
+Prebuilt Linux packages for every release are published on the **Keytap-Pixie** GitHub Releases page under the rolling `latest` release:
+
+- **Universal Tarball**: `keytap-1.0.0-linux-x86_64.tar.gz`
+- **Arch Linux**: `keytap-1.0.0-1-x86_64.pkg.tar.zst`
+- **Fedora**: `keytap-1.0.0-1.*.x86_64.rpm`
+- **Debian Trixie**: `keytap-1.0.0-debian-trixie-amd64.deb`
+- **Ubuntu 25.04**: `keytap-1.0.0-ubuntu-25.04-amd64.deb`
+
+Visit the **Releases** tab of the `Keytap-Pixie` repository to download the package for your distribution.
+
+### Universal Tarball (`.tar.gz`)
+
+```bash
+tar -xzf keytap-1.0.0-linux-x86_64.tar.gz
+cd keytap-1.0.0-linux-x86_64
+sudo ./install.sh
+```
+
+To install to a custom prefix (default is `/usr/local`), pass `PREFIX`:
+
+```bash
+PREFIX="$HOME/.local" ./install.sh
+```
+
+To uninstall later, run `sudo ./uninstall.sh` from the extracted directory.
+
+### Arch Linux (`.pkg.tar.zst` / `PKGBUILD`)
+
+Install the prebuilt package from GitHub Releases:
+
+```bash
+sudo pacman -U keytap-1.0.0-1-x86_64.pkg.tar.zst
+```
+
+Or build and install locally from the `Keytap-Pixie` repository using the included `PKGBUILD`:
+
+```bash
+cd packaging/arch
+makepkg -si
+```
+
+### Fedora (`.rpm`)
+
+Install the prebuilt RPM from GitHub Releases:
+
+```bash
+sudo dnf install ./keytap-1.0.0-*.x86_64.rpm
+```
+
+### Debian / Ubuntu (`.deb`)
+
+Install the prebuilt `.deb` package for your release from GitHub Releases:
+
+```bash
+# Debian Trixie
+sudo apt install ./keytap-1.0.0-debian-trixie-amd64.deb
+
+# Ubuntu 25.04
+sudo apt install ./keytap-1.0.0-ubuntu-25.04-amd64.deb
+```
+
+## Build from Source
 
 ```bash
 cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local
@@ -28,8 +93,11 @@ sudo usermod -aG input "$USER"
 
 # Enable and start the lightweight systemd user daemon (with 5s boot delay)
 systemctl --user daemon-reload
-systemctl --user reenable /usr/local/lib/systemd/user/keytap-daemon.service
-systemctl --user restart keytap-daemon
+# For distro packages (.pkg.tar.zst, .rpm, .deb installed to /usr):
+systemctl --user enable --now keytap-daemon
+# For tarball or source builds installed to /usr/local:
+# systemctl --user reenable /usr/local/lib/systemd/user/keytap-daemon.service
+# systemctl --user restart keytap-daemon
 
 # Launch the floating widget + Plasma tray icon
 keytap-ui &

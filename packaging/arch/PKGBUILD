@@ -1,0 +1,66 @@
+# Maintainer: Keytap Contributors
+pkgname=keytap
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Privacy-first gamified keystroke companion for KDE Plasma 6 and Wayland'
+arch=('x86_64')
+url='https://github.com/jacostag/Keytap-Pixie'
+license=('GPL-3.0-or-later')
+depends=(
+  'qt6-base'
+  'qt6-declarative'
+  'kcoreaddons'
+  'ki18n'
+  'kconfig'
+  'kirigami'
+  'kstatusnotifieritem'
+  'libplasma'
+  'layer-shell-qt'
+  'libevdev'
+)
+makedepends=(
+  'cmake'
+  'extra-cmake-modules'
+  'pkgconf'
+)
+install='keytap.install'
+source=()
+sha256sums=()
+
+_locate_src() {
+  if [[ -n "${KEYTAP_SRC_DIR:-}" && -f "${KEYTAP_SRC_DIR}/CMakeLists.txt" ]]; then
+    printf '%s\n' "${KEYTAP_SRC_DIR}"
+  elif [[ -f "${startdir}/../../CMakeLists.txt" ]]; then
+    printf '%s\n' "${startdir}/../.."
+  elif [[ -f "${srcdir}/Keytap-Pixie-${pkgver}/CMakeLists.txt" ]]; then
+    printf '%s\n' "${srcdir}/Keytap-Pixie-${pkgver}"
+  elif [[ -f "${srcdir}/${pkgname}-${pkgver}/CMakeLists.txt" ]]; then
+    printf '%s\n' "${srcdir}/${pkgname}-${pkgver}"
+  else
+    echo "Error: Could not locate Keytap source directory. Set KEYTAP_SRC_DIR." >&2
+    return 1
+  fi
+}
+
+build() {
+  local src_root
+  src_root="$(_locate_src)"
+
+  cmake -S "${src_root}" -B "${srcdir}/build" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DBUILD_TESTING=OFF
+
+  cmake --build "${srcdir}/build"
+}
+
+package() {
+  local src_root
+  src_root="$(_locate_src)"
+
+  DESTDIR="${pkgdir}" cmake --install "${srcdir}/build"
+
+  if [[ -f "${src_root}/LICENSE" ]]; then
+    install -Dm644 "${src_root}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  fi
+}

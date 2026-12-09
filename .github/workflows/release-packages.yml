@@ -1,0 +1,287 @@
+name: Build & Release Linux Packages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-tarball:
+    name: Build Universal Tarball
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            base-devel \
+            cmake \
+            extra-cmake-modules \
+            pkgconf \
+            qt6-base \
+            qt6-declarative \
+            kcoreaddons \
+            ki18n \
+            kconfig \
+            kirigami \
+            kstatusnotifieritem \
+            libplasma \
+            layer-shell-qt \
+            libevdev \
+            tar \
+            gzip
+
+      - name: Build universal tarball
+        run: |
+          chmod +x ./scripts/build-tarball.sh
+          ./scripts/build-tarball.sh
+
+      - name: Upload tarball artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: keytap-tarball
+          path: dist/keytap-*.tar.gz
+          if-no-files-found: error
+
+  build-arch:
+    name: Build Arch Linux Package
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            base-devel \
+            cmake \
+            extra-cmake-modules \
+            pkgconf \
+            qt6-base \
+            qt6-declarative \
+            kcoreaddons \
+            ki18n \
+            kconfig \
+            kirigami \
+            kstatusnotifieritem \
+            libplasma \
+            layer-shell-qt \
+            libevdev \
+            git \
+            sudo
+
+      - name: Build Arch package with makepkg
+        run: |
+          useradd -m builder
+          echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+          mkdir -p /tmp/arch-build
+          cp -a . /tmp/arch-build/
+          chown -R builder:builder /tmp/arch-build
+          su - builder -c "cd /tmp/arch-build/packaging/arch && makepkg -f --noconfirm"
+          mkdir -p dist-arch
+          cp /tmp/arch-build/packaging/arch/*.pkg.tar.zst dist-arch/
+
+      - name: Upload Arch package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: keytap-arch
+          path: dist-arch/*.pkg.tar.zst
+          if-no-files-found: error
+
+  build-fedora:
+    name: Build Fedora RPM Package
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          dnf install -y \
+            rpm-build \
+            rpmdevtools \
+            cmake \
+            extra-cmake-modules \
+            gcc-c++ \
+            pkgconf-pkg-config \
+            qt6-qtbase-devel \
+            qt6-qtdeclarative-devel \
+            kf6-kcoreaddons-devel \
+            kf6-ki18n-devel \
+            kf6-kconfig-devel \
+            kf6-kirigami-devel \
+            kf6-kstatusnotifieritem-devel \
+            libplasma-devel \
+            layer-shell-qt-devel \
+            libevdev-devel \
+            systemd-rpm-macros \
+            kf6-rpm-macros \
+            tar \
+            gzip
+
+      - name: Build Fedora RPM
+        run: |
+          rpmdev-setuptree
+          VERSION=$(awk '/^Version:/ {print $2}' packaging/fedora/keytap.spec)
+          tar --exclude=.git --exclude=build --exclude=dist \
+            --transform "s,^\.,keytap-${VERSION}," \
+            -czf "${HOME}/rpmbuild/SOURCES/keytap-${VERSION}.tar.gz" .
+          cp packaging/fedora/keytap.spec "${HOME}/rpmbuild/SPECS/keytap.spec"
+          rpmbuild -bb "${HOME}/rpmbuild/SPECS/keytap.spec"
+          mkdir -p dist-fedora
+          cp "${HOME}"/rpmbuild/RPMS/*/*.rpm dist-fedora/
+
+      - name: Upload Fedora RPM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: keytap-fedora
+          path: dist-fedora/*.rpm
+          if-no-files-found: error
+
+  build-debian:
+    name: Build Debian Trixie DEB Package
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential \
+            debhelper \
+            cmake \
+            extra-cmake-modules \
+            pkg-config \
+            qt6-base-dev \
+            qt6-declarative-dev \
+            libkf6coreaddons-dev \
+            libkf6i18n-dev \
+            libkf6config-dev \
+            libkirigami-dev \
+            libkf6statusnotifieritem-dev \
+            libplasma-dev \
+            liblayershellqtinterface-dev \
+            libevdev-dev
+
+      - name: Build Debian package
+        run: |
+          cp -a packaging/debian debian
+          chmod +x debian/rules
+          if [ -f debian/postinst ]; then chmod +x debian/postinst; fi
+          dpkg-buildpackage -us -uc -b
+          mkdir -p dist-debian
+          DEB_FILE=$(ls ../keytap_*.deb | grep -v dbgsym | head -n 1)
+          cp "${DEB_FILE}" dist-debian/keytap-1.0.0-debian-trixie-amd64.deb
+
+      - name: Upload Debian DEB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: keytap-debian
+          path: dist-debian/keytap-1.0.0-debian-trixie-amd64.deb
+          if-no-files-found: error
+
+  build-ubuntu:
+    name: Build Ubuntu 25.04 DEB Package
+    runs-on: ubuntu-latest
+    container: ubuntu:25.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential \
+            debhelper \
+            cmake \
+            extra-cmake-modules \
+            pkg-config \
+            qt6-base-dev \
+            qt6-declarative-dev \
+            libkf6coreaddons-dev \
+            libkf6i18n-dev \
+            libkf6config-dev \
+            libkirigami-dev \
+            libkf6statusnotifieritem-dev \
+            libplasma-dev \
+            liblayershellqtinterface-dev \
+            libevdev-dev
+
+      - name: Build Ubuntu package
+        run: |
+          cp -a packaging/debian debian
+          chmod +x debian/rules
+          if [ -f debian/postinst ]; then chmod +x debian/postinst; fi
+          dpkg-buildpackage -us -uc -b
+          mkdir -p dist-ubuntu
+          DEB_FILE=$(ls ../keytap_*.deb | grep -v dbgsym | head -n 1)
+          cp "${DEB_FILE}" dist-ubuntu/keytap-1.0.0-ubuntu-25.04-amd64.deb
+
+      - name: Upload Ubuntu DEB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: keytap-ubuntu
+          path: dist-ubuntu/keytap-1.0.0-ubuntu-25.04-amd64.deb
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs:
+      - build-tarball
+      - build-arch
+      - build-fedora
+      - build-debian
+      - build-ubuntu
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all package artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-packages
+          merge-multiple: true
+
+      - name: List release packages
+        run: ls -lh release-packages/
+
+      - name: Upload combined release-packages artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-packages
+          path: release-packages/*
+          if-no-files-found: error
+
+      - name: Create or update rolling latest GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Keytap Latest Release
+          body: |
+            Automated rolling release packages for **Keytap** (KDE Plasma 6 Typing Companion).
+
+            ### Included Packages
+            - **Universal Linux Tarball**: `keytap-*.tar.gz`
+            - **Arch Linux**: `*.pkg.tar.zst`
+            - **Fedora**: `*.rpm`
+            - **Debian Trixie**: `keytap-1.0.0-debian-trixie-amd64.deb`
+            - **Ubuntu 25.04**: `keytap-1.0.0-ubuntu-25.04-amd64.deb`
+          draft: false
+          prerelease: false
+          make_latest: true
+          files: release-packages/*
