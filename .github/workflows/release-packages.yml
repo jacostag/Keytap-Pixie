@@ -331,8 +331,23 @@ jobs:
           VERSION=$(sed -n 's/^project(keytap VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
           TAG="v${VERSION}"
 
-          cat <<EOF > release-notes.md
-          Precompiled Linux release packages for **Keytap ${TAG}** (KDE Plasma 6 Typing Companion).
+          CHANGELOG_SECTION=""
+          if [ -f CHANGELOG.md ]; then
+            CHANGELOG_SECTION=$(awk -v ver="${TAG}" '
+              $0 ~ "^## \\[" ver "\\]" { found=1; next }
+              found && /^## \[/ { exit }
+              found { print }
+            ' CHANGELOG.md)
+          fi
+
+          {
+            echo "Precompiled Linux release packages for **Keytap ${TAG}** (KDE Plasma 6 Typing Companion)."
+            if [ -n "${CHANGELOG_SECTION}" ]; then
+              echo ""
+              echo "### What's Changed"
+              echo "${CHANGELOG_SECTION}"
+            fi
+            cat <<EOF
 
           ### Included Precompiled Packages (No Build Required)
           - **Precompiled Binary Bundle**: \`keytap-${VERSION}-linux-x86_64-bin.tar.gz\`
@@ -342,6 +357,7 @@ jobs:
           - **Debian Trixie**: \`keytap-${VERSION}-debian-trixie-amd64.deb\`
           - **Ubuntu 25.04**: \`keytap-${VERSION}-ubuntu-25.04-amd64.deb\`
           EOF
+          } > release-notes.md
 
           if gh release view "${TAG}" >/dev/null 2>&1; then
             echo "Updating existing release ${TAG} and pruning stale assets..."

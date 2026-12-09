@@ -1500,6 +1500,18 @@ Kirigami.ApplicationWindow {
             onToggled: engine.hideCardBackground = checked
           }
 
+          QQC2.Switch {
+            Kirigami.FormData.label: i18n("Show Keytaps Counter:")
+            checked: engine.showKeystrokes
+            onToggled: engine.showKeystrokes = checked
+          }
+
+          QQC2.Switch {
+            Kirigami.FormData.label: i18n("Show Status Label:")
+            checked: engine.showStatus
+            onToggled: engine.showStatus = checked
+          }
+
           RowLayout {
             Kirigami.FormData.label: i18n("Card Opacity:")
             spacing: 10
