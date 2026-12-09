@@ -2,14 +2,13 @@
 #include "GamificationEngine.hpp"
 #include "SpriteSheetProvider.hpp"
 
-#include <KLocalizedContext>
+#include <KLocalizedQmlContext>
 #include <KLocalizedString>
 #include <KStatusNotifierItem>
 #include <QAction>
 #include <QApplication>
 #include <QMenu>
 #include <QQmlApplicationEngine>
-#include <QQmlContext>
 #include <QQuickWindow>
 #include <QRegion>
 
@@ -31,7 +30,7 @@ int main(int argc, char* argv[]) {
 
     QQmlApplicationEngine qmlEngine;
     qmlEngine.addImageProvider(QStringLiteral("keytap"), new SpriteSheetProvider(&engine));
-    qmlEngine.rootContext()->setContextObject(new KLocalizedContext(&qmlEngine));
+    KLocalization::setupLocalizedContext(&qmlEngine);
     qmlEngine.setInitialProperties({{QStringLiteral("engine"), QVariant::fromValue(&engine)}});
 
     qmlEngine.loadFromModule(QStringLiteral("org.kde.keytap"), QStringLiteral("MainCompanion"));
