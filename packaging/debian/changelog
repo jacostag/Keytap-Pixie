@@ -1,0 +1,5 @@
+keytap (1.0.0-1) unstable; urgency=medium
+
+  * Initial release of Keytap v1.0.0 for KDE Plasma 6 and Linux Wayland.
+
+ -- Keytap Maintainers <maintainers@keytap.local>  Wed, 09 Dec 2026 14:30:00 +0000

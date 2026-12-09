@@ -1,0 +1,78 @@
+Name:           keytap
+Version:        1.0.0
+Release:        1%{?dist}
+Summary:        Privacy-first gamified keystroke companion for KDE Plasma 6
+
+License:        GPL-3.0-or-later
+URL:            https://github.com/jacostag/Keytap-Pixie
+Source0:        %{name}-%{version}.tar.gz
+
+BuildRequires:  cmake >= 3.22
+BuildRequires:  extra-cmake-modules >= 6.0.0
+BuildRequires:  gcc-c++
+BuildRequires:  pkgconfig
+BuildRequires:  systemd-rpm-macros
+BuildRequires:  qt6-qtbase-devel >= 6.7
+BuildRequires:  qt6-qtdeclarative-devel >= 6.7
+BuildRequires:  kf6-kcoreaddons-devel >= 6.6
+BuildRequires:  kf6-ki18n-devel >= 6.6
+BuildRequires:  kf6-kconfig-devel >= 6.6
+BuildRequires:  kf6-kirigami-devel >= 6.6
+BuildRequires:  kf6-kstatusnotifieritem-devel >= 6.6
+BuildRequires:  libplasma-devel
+BuildRequires:  layer-shell-qt-devel
+BuildRequires:  libevdev-devel
+
+Requires:       qt6-qtdeclarative >= 6.7
+Requires:       kf6-kirigami >= 6.6
+Requires:       kf6-ki18n >= 6.6
+Requires:       layer-shell-qt
+Requires:       libplasma
+Requires:       libevdev
+
+%description
+Keytap is a lightweight, privacy-first gamified keystroke companion for
+Linux Wayland and KDE Plasma 6 built with Qt6, Kirigami 6, LayerShellQt,
+and libevdev. Its background daemon counts kernel EV_KEY press events and
+immediately discards keycodes so no characters, keycodes, or window titles
+are ever stored, logged, or transmitted over D-Bus.
+
+%prep
+%autosetup
+
+%build
+%cmake \
+    -DCMAKE_BUILD_TYPE=Release
+%cmake_build
+
+%install
+%cmake_install
+
+%post
+cat << 'EOF'
+====================================================================
+Keytap has been installed!
+
+To enable the privacy-first background keystroke counter on Wayland:
+  1. Add your user to the 'input' group (re-login required once):
+       sudo usermod -aG input "$USER"
+  2. Enable and start the systemd user daemon:
+       systemctl --user daemon-reload
+       systemctl --user enable --now keytap-daemon.service
+  3. Launch the floating widget and Plasma tray icon:
+       keytap-ui &
+====================================================================
+EOF
+
+%files
+%license LICENSE
+%doc README.md
+%{_bindir}/keytap-daemon
+%{_bindir}/keytap-ui
+%{_datadir}/applications/org.kde.keytap.desktop
+%{_userunitdir}/keytap-daemon.service
+%{_datadir}/plasma/plasmoids/org.kde.keytap.applet
+
+%changelog
+* Wed Dec 09 2026 Keytap Maintainers <maintainers@keytap.local> - 1.0.0-1
+- Initial Fedora RPM release of Keytap v1.0.0
