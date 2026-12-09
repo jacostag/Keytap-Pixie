@@ -4,7 +4,6 @@
 #include <QDBusConnection>
 #include <QDBusError>
 #include <QDir>
-#include <QElapsedTimer>
 #include <QDateTime>
 #include <fcntl.h>
 #include <libevdev/libevdev.h>

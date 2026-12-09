@@ -392,15 +392,6 @@ inline const std::vector<ColorSwatchDef>& allColorSwatches() {
   return kList;
 }
 
-inline const CharacterDef& findCharacter(const QString& id) {
-  for (const auto& c : allCharacters()) {
-    if (id == QLatin1String(c.id)) {
-      return c;
-    }
-  }
-  return allCharacters().front();
-}
-
 inline const OutfitDef& findOutfit(const QString& id) {
   for (const auto& o : allOutfits()) {
     if (id == QLatin1String(o.id)) {

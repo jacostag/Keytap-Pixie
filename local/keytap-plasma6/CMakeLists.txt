@@ -4,6 +4,7 @@ project(keytap VERSION 0.1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
+set(BUILD_TESTING OFF CACHE BOOL "Disable unused CTest targets" FORCE)
 
 find_package(ECM 6.0.0 REQUIRED NO_MODULE)
 set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
@@ -68,8 +69,6 @@ qt_add_qml_module(keytap-ui
     QML_FILES
         qml/FloatingOverlay.qml
         qml/MainCompanion.qml
-    RESOURCES
-        assets/office_worker_sheet.png
 )
 
 target_include_directories(keytap-ui PRIVATE
@@ -85,6 +84,7 @@ target_link_libraries(keytap-ui PRIVATE
     Qt6::DBus
     KF6::CoreAddons
     KF6::I18n
+    KF6::I18nQml
     KF6::ConfigCore
     KF6::Kirigami
     KF6::StatusNotifierItem
