@@ -1,0 +1,7 @@
+build/
+.antigravity/
+*.o
+*.user
+CMakeUserPresets.json
+.DS_Store
+*.log
