@@ -278,6 +278,28 @@ void drawSideBackground(QPainter& p, const QString& bgId, const QString& weather
       px(p, 13, sy - 8, 7, 3, QColor("#16A34A"), ox, oy);
       px(p, 18, sy + 2, 2, 7 + (f % 2), QColor("#4ADE80"), ox, oy); // hanging vine
     }
+  } else if (bgId == QLatin1String("vinyl_corner")) {
+    // Tall hi-fi speaker + retro wood turntable cabinet with spinning vinyl
+    box(p, 2, 34, 20, 24, QColor("#78350F"), ox, oy); // record cabinet
+    // Record spines stored in lower shelf
+    px(p, 4, 46, 2, 10, QColor("#EF4444"), ox, oy);
+    px(p, 6, 46, 2, 10, QColor("#38BDF8"), ox, oy);
+    px(p, 8, 46, 2, 10, QColor("#FACC15"), ox, oy);
+    px(p, 10, 46, 2, 10, QColor("#A855F7"), ox, oy);
+    px(p, 12, 46, 2, 10, QColor("#22C55E"), ox, oy);
+    // Turntable platter & spinning black vinyl
+    box(p, 3, 29, 18, 6, QColor("#92400E"), ox, oy);
+    px(p, 5, 30, 12, 3, QColor("#18181B"), ox, oy);
+    px(p, 10, 31, 2, 1, QColor("#EF4444"), ox, oy); // red label
+    px(p, 6 + (f % 3) * 3, 30, 2, 1, QColor("#64748B"), ox, oy); // spin sheen
+    px(p, 17, 28, 2, 4, QColor("#CBD5E1"), ox, oy); // tonearm
+    // Wall-mounted hi-fi speaker above turntable with pulsing woofer
+    box(p, 4, 8, 16, 19, QColor("#1E293B"), ox, oy);
+    const int pulse = (f % 2 == 0) ? 1 : 0;
+    box(p, 7, 10, 10, 5, QColor("#334155"), ox, oy); // tweeter
+    px(p, 11, 12, 2, 1, QColor("#F59E0B"), ox, oy);
+    box(p, 6 - pulse, 16 - pulse, 12 + pulse * 2, 9 + pulse * 2, QColor("#0F172A"), ox, oy); // pulsing woofer
+    px(p, 10, 19, 4, 3, QColor("#F59E0B"), ox, oy);
   }
 }
 
@@ -404,6 +426,25 @@ void drawFloorMascot(QPainter& p, const QString& mascotId, int f, int ox, int oy
     box(p, 28, (f % 2 == 0) ? 52 : 51, 7, 4, QColor("#DC2626"), ox, oy);
     px(p, 30, (f % 2 == 0) ? 53 : 52, 1, 2, QColor("#7F1D1D"), ox, oy);
     px(p, 33, (f % 2 == 0) ? 53 : 52, 1, 2, QColor("#7F1D1D"), ox, oy);
+  } else if (mascotId == QLatin1String("pixel_hamster")) {
+    // Exercise wheel with energetic golden hamster running inside!
+    box(p, 24, 46, 12, 12, QColor("#38BDF8"), ox, oy);
+    px(p, 26, 48, 8, 8, QColor("#0F172A"), ox, oy);
+    // Spinning wheel spokes
+    if (f % 2 == 0) {
+      px(p, 29, 48, 2, 8, QColor("#475569"), ox, oy);
+      px(p, 26, 51, 8, 2, QColor("#475569"), ox, oy);
+    } else {
+      px(p, 27, 49, 2, 2, QColor("#475569"), ox, oy);
+      px(p, 31, 53, 2, 2, QColor("#475569"), ox, oy);
+      px(p, 31, 49, 2, 2, QColor("#475569"), ox, oy);
+      px(p, 27, 53, 2, 2, QColor("#475569"), ox, oy);
+    }
+    // Golden hamster running at bottom of wheel
+    const int runY = (f % 2 == 0) ? 52 : 51;
+    box(p, 27, runY, 6, 4, QColor("#FBBF24"), ox, oy);
+    px(p, 28, runY + 1, 2, 2, QColor("#FEF3C7"), ox, oy); // chubby cheek
+    px(p, 27, runY + 1, 1, 1, kOutline, ox, oy);          // eye
   }
 }
 
@@ -595,6 +636,51 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, 23, torsoTop + 4, 2, 2, QColor("#FDE047"), ox, oy); // tropical flowers
     px(p, 31, torsoTop + 3, 2, 2, QColor("#FB7185"), ox, oy);
     px(p, 27, torsoTop + 7, 2, 2, QColor("#FEF08A"), ox, oy);
+  } else if (cfg.outfitId == QLatin1String("dev_bomber")) {
+    px(p, 26, torsoTop + 1, 6, 2, QColor("#1E293B"), ox, oy);
+    px(p, 28, torsoTop + 2, 2, torsoH - 3, QColor("#64748B"), ox, oy); // zipper
+    px(p, 32, torsoTop + 4, 2, 2, collarColor, ox, oy); // glowing chest badge
+  } else if (cfg.outfitId == QLatin1String("shiba_bandana")) {
+    px(p, 24, torsoTop + 1, 10, 3, collarColor, ox, oy); // red triangle bandana
+    px(p, 27, torsoTop + 4, 4, 2, collarColor, ox, oy);
+  } else if (cfg.outfitId == QLatin1String("cat_bell_sweater")) {
+    px(p, 24, torsoTop + 1, 10, 2, QColor("#DC2626"), ox, oy); // red cat collar
+    px(p, 28, torsoTop + 3, 2, 2, collarColor, ox, oy);        // golden bell!
+  } else if (cfg.outfitId == QLatin1String("shinobi_gi")) {
+    px(p, 25, torsoTop + 1, 8, 3, shirtShadow, ox, oy);
+    px(p, 22, torsoTop + 6, 14, 2, collarColor, ox, oy); // crimson obi sash
+    px(p, 27, torsoTop + 2, 4, 4, QColor("#3F3F46"), ox, oy); // mesh undershirt
+  } else if (cfg.outfitId == QLatin1String("mech_chassis")) {
+    px(p, 23, torsoTop + 2, 12, torsoH - 4, shirtShadow, ox, oy);
+    box(p, 27, torsoTop + 3, 4, 4, collarColor, ox, oy); // glowing cyan core
+  } else if (cfg.outfitId == QLatin1String("eva_spacesuit")) {
+    box(p, 25, torsoTop + 3, 8, 5, QColor("#E2E8F0"), ox, oy); // chest life-support pack
+    px(p, 26, torsoTop + 4, 2, 2, QColor("#EF4444"), ox, oy);
+    px(p, 29, torsoTop + 4, 3, 2, collarColor, ox, oy);
+  } else if (cfg.outfitId == QLatin1String("frog_overalls")) {
+    px(p, 22, torsoTop + 1, 14, 3, collarColor, ox, oy); // sunny yellow tee
+    px(p, 24, torsoTop + 1, 2, 4, shirtColor, ox, oy);   // overall straps
+    px(p, 32, torsoTop + 1, 2, 4, shirtColor, ox, oy);
+    px(p, 24, torsoTop + 4, 1, 1, QColor("#FDE047"), ox, oy); // buttons
+    px(p, 33, torsoTop + 4, 1, 1, QColor("#FDE047"), ox, oy);
+  } else if (cfg.outfitId == QLatin1String("plate_armor")) {
+    box(p, 19, torsoTop, 4, 5, QColor("#94A3B8"), ox, oy); // shoulder pauldrons
+    box(p, 35, torsoTop, 4, 5, QColor("#94A3B8"), ox, oy);
+    px(p, 27, torsoTop + 3, 4, 4, collarColor, ox, oy);    // golden crest
+    px(p, 28, torsoTop + 2, 2, 6, collarColor, ox, oy);
+  } else if (cfg.outfitId == QLatin1String("arcane_robe")) {
+    px(p, 27, torsoTop + 1, 4, torsoH - 2, collarColor, ox, oy); // gold mystic trim
+    px(p, 23, torsoTop + 5, 2, 2, QColor("#C084FC"), ox, oy);    // glowing rune
+    px(p, 33, torsoTop + 5, 2, 2, QColor("#C084FC"), ox, oy);
+  } else if (cfg.outfitId == QLatin1String("cyber_trench")) {
+    box(p, 20, torsoTop - 1, 3, 5, shirtShadow, ox, oy); // high cyber collar
+    box(p, 35, torsoTop - 1, 3, 5, shirtShadow, ox, oy);
+    px(p, 23, torsoTop + 3, 12, 1, collarColor, ox, oy);
+    px(p, 23, torsoTop + 7, 12, 1, QColor("#F97316"), ox, oy);
+  } else if (cfg.outfitId == QLatin1String("bamboo_vest")) {
+    px(p, 26, torsoTop + 1, 6, torsoH - 2, QColor("#F8FAFC"), ox, oy);
+    px(p, 25, torsoTop + 1, 2, torsoH - 2, collarColor, ox, oy); // gold trim
+    px(p, 31, torsoTop + 1, 2, torsoH - 2, collarColor, ox, oy);
   }
 
   // 4. Character Head (Detailed 14x14 heads!)
@@ -717,6 +803,38 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     // Glowing cyan cyber visor!
     box(p, 22 + hx, 16 + hy, 14, 4, QColor("#06B6D4"), ox, oy);
     px(p, 24 + hx, 17 + hy, 10, 1, QColor("#A5F3FC"), ox, oy);
+  } else if (cfg.characterId == QLatin1String("pixel_knight")) {
+    // Crimson feather plume atop helmet
+    box(p, 26 + hx, 3 + hy, 6, 6, QColor("#DC2626"), ox, oy);
+    px(p, 24 + hx, 4 + hy + (f % 2), 3, 4, QColor("#EF4444"), ox, oy);
+    // Gleaming steel knight helmet
+    box(p, 21 + hx, 9 + hy, 16, 17, QColor("#CBD5E1"), ox, oy);
+    px(p, 22 + hx, 10 + hy, 14, 2, QColor("#F8FAFC"), ox, oy);
+    px(p, 28 + hx, 10 + hy, 2, 14, QColor("#94A3B8"), ox, oy); // center ridge
+    // Dark visor slit with glowing eyes
+    px(p, 23 + hx, 16 + hy, 12, 3, kOutline, ox, oy);
+    if (!isBlinking) {
+      px(p, 25 + hx, 17 + hy, 2, 1, QColor("#38BDF8"), ox, oy);
+      px(p, 31 + hx, 17 + hy, 2, 1, QColor("#38BDF8"), ox, oy);
+    }
+    px(p, 25 + hx, 21 + hy, 8, 1, QColor("#64748B"), ox, oy); // breather grille
+    px(p, 25 + hx, 23 + hy, 8, 1, QColor("#64748B"), ox, oy);
+  } else if (cfg.characterId == QLatin1String("cozy_panda")) {
+    // Round black panda ears
+    box(p, 20 + hx, 9 + hy, 5, 5, QColor("#18181B"), ox, oy);
+    box(p, 33 + hx, 9 + hy, 5, 5, QColor("#18181B"), ox, oy);
+    // Fluffy white panda head
+    box(p, 21 + hx, 12 + hy, 16, 14, QColor("#F8FAFC"), ox, oy);
+    // Iconic black eye patches
+    px(p, 23 + hx, 16 + hy, 4, 4, QColor("#18181B"), ox, oy);
+    px(p, 31 + hx, 16 + hy, 4, 4, QColor("#18181B"), ox, oy);
+    if (!isBlinking) {
+      px(p, 25 + hx, 17 + hy, 1, 1, QColor("#FFFFFF"), ox, oy);
+      px(p, 32 + hx, 17 + hy, 1, 1, QColor("#FFFFFF"), ox, oy);
+    }
+    px(p, 27 + hx, 21 + hy, 4, 2, QColor("#18181B"), ox, oy); // nose
+    px(p, 22 + hx, 21 + hy, 2, 1, QColor("#F472B6"), ox, oy); // blush
+    px(p, 34 + hx, 21 + hy, 2, 1, QColor("#F472B6"), ox, oy);
   } else {
     // Humanoid head (office_worker, headphone_dev, pixel_wizard)
     px(p, 27 + hx, 24 + hy, 4, 4, skinShadow, ox, oy); // neck
@@ -797,6 +915,13 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, 30 + hx, 17 + hy, 4, 2, QColor("#06B6D4"), ox, oy);
     px(p, 25 + hx, 17 + hy, 1, 1, QColor("#FFFFFF"), ox, oy);
     px(p, 30 + hx, 17 + hy, 1, 1, QColor("#FFFFFF"), ox, oy);
+  }
+  if (has("easter_set")) {
+    // Pastel bunny ears headband on top of character's head
+    box(p, 23 + hx, 2 + hy, 4, 9, QColor("#F8FAFC"), ox, oy);
+    box(p, 31 + hx, 2 + hy + (f % 2), 4, 9, QColor("#F8FAFC"), ox, oy);
+    px(p, 24 + hx, 4 + hy, 2, 5, QColor("#F472B6"), ox, oy);
+    px(p, 32 + hx, 4 + hy + (f % 2), 2, 5, QColor("#F472B6"), ox, oy);
   }
 
   // 5. Secondary Vertical Monitor
@@ -1081,6 +1206,16 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, 54, 36, 3, 2, isTyping ? QColor("#EF4444") : QColor("#94A3B8"), ox, oy);
   }
 
+  if (has("mini_globe")) {
+    // Brass-mounted spinning Earth globe on right side of desk
+    box(p, 46, 38, 6, 2, QColor("#D97706"), ox, oy); // brass base
+    px(p, 48, 36, 2, 2, QColor("#F59E0B"), ox, oy);  // stem
+    box(p, 45, 29, 8, 8, QColor("#0284C7"), ox, oy); // ocean sphere
+    const int spin = f % 3;
+    px(p, 46 + spin, 31, 3, 2, QColor("#22C55E"), ox, oy); // rotating continents
+    px(p, 49 - spin, 34, 2, 2, QColor("#4ADE80"), ox, oy);
+  }
+
   // 12. Foreground Holiday Props
   if (has("witch_set")) {
     // Glowing Jack-o'-Lantern pumpkin
@@ -1116,6 +1251,15 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, 12 + (f % 3) * 2, 10 + (f % 2) * 2, 2, 2, QColor("#F59E0B"), ox, oy);
     px(p, 46 - (f % 2) * 2, 8 + (f % 3) * 2, 2, 2, QColor("#EC4899"), ox, oy);
     px(p, 20 + (f % 2) * 2, 6 + ((f + 1) % 2) * 2, 2, 2, QColor("#38BDF8"), ox, oy);
+  }
+
+  if (has("easter_set")) {
+    // Woven Easter basket filled with pastel decorated eggs on left-front desk
+    box(p, 6, 35, 9, 5, QColor("#B45309"), ox, oy);
+    px(p, 7, 37, 7, 1, QColor("#D97706"), ox, oy);
+    px(p, 7, 32, 2, 3, QColor("#F472B6"), ox, oy); // pink egg
+    px(p, 9, 31, 3, 4, QColor("#38BDF8"), ox, oy); // blue egg
+    px(p, 12, 32, 2, 3, QColor("#FDE047"), ox, oy); // yellow egg
   }
 
   // 13. State Overlays (Snooze Zzz, Wake-up !, Flow/Overdrive sparks)
