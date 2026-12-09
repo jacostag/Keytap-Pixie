@@ -1,5 +1,5 @@
 Name:           keytap
-Version:        1.0.0
+Version:        1.1.0
 Release:        1%{?dist}
 Summary:        Privacy-first gamified keystroke companion for KDE Plasma 6
 
@@ -74,5 +74,8 @@ EOF
 %{_datadir}/plasma/plasmoids/org.kde.keytap.applet
 
 %changelog
+* Wed Dec 09 2026 Keytap Maintainers <maintainers@keytap.local> - 1.1.0-1
+- v1.1.0: Special Pack clock/wall/floor pairing, visible Randomize rooms, and 8 new customization items
+
 * Wed Dec 09 2026 Keytap Maintainers <maintainers@keytap.local> - 1.0.0-1
 - Initial Fedora RPM release of Keytap v1.0.0

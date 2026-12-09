@@ -1,0 +1,69 @@
+# Maintainer: Keytap Contributors
+pkgname=keytap-bin
+pkgver=1.1.0
+pkgrel=1
+pkgdesc='Privacy-first gamified keystroke companion for KDE Plasma 6 and Wayland (precompiled binary)'
+arch=('x86_64')
+url='https://github.com/jacostag/Keytap-Pixie'
+license=('GPL-3.0-or-later')
+provides=('keytap')
+conflicts=('keytap')
+depends=(
+  'qt6-base'
+  'qt6-declarative'
+  'kcoreaddons'
+  'ki18n'
+  'kconfig'
+  'kirigami'
+  'kstatusnotifieritem'
+  'libplasma'
+  'layer-shell-qt'
+  'libevdev'
+)
+options=('!strip' '!debug')
+install='keytap.install'
+source=()
+sha256sums=()
+
+_locate_bin_tarball() {
+  local expected="keytap-${pkgver}-linux-x86_64-bin.tar.gz"
+  if [[ -n "${KEYTAP_BIN_TARBALL:-}" && -f "${KEYTAP_BIN_TARBALL}" ]]; then
+    printf '%s\n' "${KEYTAP_BIN_TARBALL}"
+  elif [[ -f "${startdir}/${expected}" ]]; then
+    printf '%s\n' "${startdir}/${expected}"
+  elif [[ -f "${startdir}/../../dist/${expected}" ]]; then
+    printf '%s\n' "${startdir}/../../dist/${expected}"
+  else
+    local dl_path="${srcdir}/${expected}"
+    if [[ ! -f "${dl_path}" ]]; then
+      curl -fSL -o "${dl_path}" "${url}/releases/download/v${pkgver}/${expected}"
+    fi
+    printf '%s\n' "${dl_path}"
+  fi
+}
+
+package() {
+  local tarball
+  tarball="$(_locate_bin_tarball)"
+  local unpack_dir="${srcdir}/bin-unpack"
+  rm -rf "${unpack_dir}"
+  mkdir -p "${unpack_dir}"
+  tar -xzf "${tarball}" -C "${unpack_dir}"
+
+  local bundle="${unpack_dir}/keytap-${pkgver}-linux-x86_64-bin"
+  install -Dm755 "${bundle}/bin/keytap-daemon" "${pkgdir}/usr/bin/keytap-daemon"
+  install -Dm755 "${bundle}/bin/keytap-ui" "${pkgdir}/usr/bin/keytap-ui"
+  install -Dm644 "${bundle}/share/applications/org.kde.keytap.desktop" \
+    "${pkgdir}/usr/share/applications/org.kde.keytap.desktop"
+
+  sed 's|/usr/local/bin/keytap-daemon|/usr/bin/keytap-daemon|g' \
+    "${bundle}/lib/systemd/user/keytap-daemon.service" > "${srcdir}/keytap-daemon.service"
+  install -Dm644 "${srcdir}/keytap-daemon.service" \
+    "${pkgdir}/usr/lib/systemd/user/keytap-daemon.service"
+
+  mkdir -p "${pkgdir}/usr/share/plasma/plasmoids"
+  cp -a "${bundle}/share/plasma/plasmoids/org.kde.keytap.applet" \
+    "${pkgdir}/usr/share/plasma/plasmoids/"
+
+  install -Dm644 "${bundle}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

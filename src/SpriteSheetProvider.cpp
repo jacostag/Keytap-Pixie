@@ -131,6 +131,18 @@ void drawWall(QPainter& p, const QString& wallId, int f, int ox, int oy) {
         px(p, x, y, 1, 6, QColor("#1E293B"), ox, oy);
       }
     }
+  } else if (wallId == QLatin1String("shoji_wall")) {
+    px(p, 0, 0, kGridW, 48, QColor("#F5EFE0"), ox, oy);
+    for (int x = 0; x < kGridW; x += 11) {
+      px(p, x, 0, 2, 46, QColor("#784421"), ox, oy);
+      px(p, x + 5, 0, 1, 46, QColor("#9C6338"), ox, oy);
+    }
+    for (int y = 0; y < 46; y += 9) {
+      px(p, 0, y, kGridW, 1, QColor("#9C6338"), ox, oy);
+    }
+    px(p, 0, 35, kGridW, 11, QColor("#8C542B"), ox, oy); // lower cedar kickplate
+    px(p, 0, 35, kGridW, 1, QColor("#A86E42"), ox, oy);
+    px(p, 0, 45, kGridW, 3, QColor("#5C3317"), ox, oy);
   }
 }
 
@@ -198,6 +210,16 @@ void drawFloor(QPainter& p, const QString& floorId, int f, int ox, int oy) {
         px(p, x, y, 1, 4, QColor("#27272A"), ox, oy);
       }
     }
+  } else if (floorId == QLatin1String("herringbone_parquet")) {
+    px(p, 0, 48, kGridW, 16, QColor("#B08253"), ox, oy);
+    for (int y = 48; y < 64; y += 2) {
+      for (int x = 0; x < kGridW; x += 8) {
+        const int diag = ((y - 48) / 2) % 4;
+        px(p, x + diag, y, 4, 2, QColor("#966A3E"), ox, oy);
+        px(p, x + ((diag + 4) % 8), y, 2, 1, QColor("#C69A6B"), ox, oy);
+      }
+    }
+    px(p, 0, 48, kGridW, 1, QColor("#7A522C"), ox, oy);
   }
 }
 
@@ -371,6 +393,32 @@ void drawSideBackground(QPainter& p, const QString& bgId, const QString& weather
     px(p, 11, 8, 2, 28, QColor("#E2E8F0"), ox, oy);
     px(p, 4, 21, 16, 2, QColor("#E2E8F0"), ox, oy);
     box(p, 1, 37, 22, 3, QColor("#94A3B8"), ox, oy);
+  } else if (bgId == QLatin1String("rainy_mountain")) {
+    // Cozy wood-framed alpine window with misty snow-capped peaks & gentle rain
+    box(p, 2, 6, 20, 32, QColor("#5C4033"), ox, oy);
+    px(p, 4, 8, 16, 12, QColor("#475569"), ox, oy);  // misty storm sky
+    px(p, 4, 20, 16, 16, QColor("#64748B"), ox, oy); // low valley mist
+    // Distant alpine mountain peaks
+    px(p, 5, 22, 8, 14, QColor("#334155"), ox, oy);
+    px(p, 7, 18, 4, 4, QColor("#334155"), ox, oy);
+    px(p, 8, 17, 2, 2, QColor("#E2E8F0"), ox, oy);   // snow peak 1
+    px(p, 12, 20, 8, 16, QColor("#1E293B"), ox, oy);
+    px(p, 14, 15, 4, 5, QColor("#1E293B"), ox, oy);
+    px(p, 15, 14, 2, 3, QColor("#F8FAFC"), ox, oy);  // snow peak 2
+    // Evergreen pine treeline
+    px(p, 4, 31, 16, 5, QColor("#14532D"), ox, oy);
+    px(p, 6, 29, 3, 3, QColor("#166534"), ox, oy);
+    px(p, 14, 30, 4, 2, QColor("#166534"), ox, oy);
+    // Animated gentle rain streaks
+    for (int i = 0; i < 7; ++i) {
+      const int rx = 5 + ((i * 3 + f) % 14);
+      const int ry = 9 + ((i * 5 + f * 4) % 24);
+      px(p, rx, ry, 1, 3, QColor(147, 197, 253, 190), ox, oy);
+    }
+    // Wooden crossbars & sill
+    px(p, 11, 8, 2, 28, QColor("#5C4033"), ox, oy);
+    px(p, 4, 21, 16, 2, QColor("#5C4033"), ox, oy);
+    box(p, 1, 37, 22, 3, QColor("#78523E"), ox, oy);
   } else if (bgId == QLatin1String("bookshelf")) {
     box(p, 2, 6, 20, 52, QColor("#6B4423"), ox, oy);
     // 4 recessed shelves
@@ -666,6 +714,20 @@ void drawFloorMascot(QPainter& p, const QString& mascotId, int f, int ox, int oy
     px(p, 18, 49 + hop, 1, 1, kOutline, ox, oy);
     px(p, 16, 50 + hop, 1, 1, QColor("#F472B6"), ox, oy); // pink nose
     px(p, 28, 54 + hop, 2, 2, QColor("#FFFFFF"), ox, oy); // cotton tail
+  } else if (mascotId == QLatin1String("baby_otter")) {
+    // Cozy river otter lounging on its back holding a favorite smooth pebble
+    const int bob = (f % 2 == 0) ? 0 : 1;
+    box(p, 15, 51, 13, 7, QColor("#78350F"), ox, oy);      // sleek brown body
+    px(p, 18, 52, 7, 4, QColor("#D6B89C"), ox, oy);        // warm cream belly
+    box(p, 12, 47, 7, 6, QColor("#92400E"), ox, oy);       // otter head
+    px(p, 12, 46, 2, 2, QColor("#78350F"), ox, oy);        // tiny round ears
+    px(p, 17, 46, 2, 2, QColor("#78350F"), ox, oy);
+    px(p, 13, 50, 5, 2, QColor("#E7D2BC"), ox, oy);        // pale muzzle
+    px(p, 13, 49, 1, 1, kOutline, ox, oy);                 // eyes
+    px(p, 16, 49, 1, 1, kOutline, ox, oy);
+    px(p, 15, 50, 1, 1, kOutline, ox, oy);                 // nose
+    box(p, 20, 51 - bob, 4, 3, QColor("#94A3B8"), ox, oy); // favorite river pebble
+    px(p, 28, (f % 2 == 0) ? 54 : 53, 5, 2, QColor("#78350F"), ox, oy); // rudder tail
   } else if (mascotId == QLatin1String("pixel_penguin")) {
     // Waddling tuxedo penguin
     const int wad = (f % 2 == 0) ? 0 : 1;
@@ -927,6 +989,13 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, 30, torsoTop + 4, 2, 2, QColor("#FFFFFF"), ox, oy);
     px(p, 27, torsoTop + 5, 4, 2, QColor("#FFFFFF"), ox, oy);
     px(p, 28, torsoTop + 7, 2, 1, QColor("#FFFFFF"), ox, oy);
+  } else if (cfg.outfitId == QLatin1String("lunar_silk")) {
+    // Festive crimson silk tunic with gold Mandarin collar & frog-knot buttons
+    px(p, 25, torsoTop, 8, 2, collarColor, ox, oy);
+    px(p, 28, torsoTop + 2, 2, torsoH - 3, shirtShadow, ox, oy);
+    px(p, 26, torsoTop + 3, 6, 1, collarColor, ox, oy);
+    px(p, 26, torsoTop + 6, 6, 1, collarColor, ox, oy);
+    px(p, 26, torsoTop + 9, 6, 1, collarColor, ox, oy);
   } else if (cfg.outfitId == QLatin1String("stpatricks_vest")) {
     px(p, 26, torsoTop + 1, 6, 3, QColor("#F8FAFC"), ox, oy);
     px(p, 28, torsoTop + 4, 2, torsoH - 5, collarColor, ox, oy);
@@ -1296,6 +1365,14 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, 24 + hx, 4 + hy, 2, 5, QColor("#F472B6"), ox, oy);
     px(p, 32 + hx, 4 + hy + (f % 2), 2, 5, QColor("#F472B6"), ox, oy);
   }
+  if (has("stpatricks_set")) {
+    // Emerald Leprechaun top hat with black band & golden buckle
+    box(p, 19 + hx, 9 + hy, 20, 3, QColor("#15803D"), ox, oy); // brim
+    box(p, 22 + hx, 2 + hy, 14, 8, QColor("#16A34A"), ox, oy); // tall crown
+    px(p, 23 + hx, 8 + hy, 12, 2, QColor("#18181B"), ox, oy);  // black hatband
+    px(p, 27 + hx, 7 + hy, 4, 3, QColor("#FACC15"), ox, oy);   // gold buckle
+    px(p, 28 + hx, 8 + hy, 2, 1, QColor("#18181B"), ox, oy);
+  }
 
   // 5. Secondary Vertical Monitor
   if (has("dual_monitor")) {
@@ -1337,6 +1414,18 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     scrY = 20;
     scrW = 20;
     scrH = 12;
+  } else if (cfg.monitorId == QLatin1String("holo_glass")) {
+    // Sleek holographic glass display floating above a glowing cyan emitter base
+    box(p, 40, 37, 13, 3, QColor("#1E293B"), ox, oy);
+    px(p, 42, 36, 9, 1, (f % 2 == 0) ? QColor("#38BDF8") : QColor("#7DD3FC"), ox, oy);
+    px(p, 43, 34, 7, 2, QColor(56, 189, 248, 80), ox, oy); // projection beam
+    box(p, 38, 17, 17, 17, QColor(14, 165, 233, 95), ox, oy, QColor("#38BDF8"));
+    px(p, 38, 17, 3, 1, QColor("#E0F2FE"), ox, oy); // top-left corner glint
+    px(p, 52, 17, 3, 1, QColor("#E0F2FE"), ox, oy); // top-right corner glint
+    scrX = 40;
+    scrY = 19;
+    scrW = 13;
+    scrH = 13;
   } else {
     const bool isWhite = (cfg.monitorId == QLatin1String("white"));
     const bool isSilver = (cfg.monitorId == QLatin1String("silver"));
@@ -1529,6 +1618,12 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, deskX + 2, 43, 5, 3, QColor(226, 232, 240, 120), ox, oy); // cobweb corner
     px(p, deskX + deskW - 7, 43, 5, 3, QColor(226, 232, 240, 120), ox, oy);
     px(p, deskX + deskW / 2 - 2, 44, 4, 2, QColor("#A855F7"), ox, oy);
+  } else if (cfg.desktopId == QLatin1String("copper_industrial")) {
+    // Hammered copper top glint + riveted dark iron corner brackets
+    px(p, deskX + 4, 40, 10, 1, QColor("#FDBA74"), ox, oy);
+    px(p, deskX + deskW - 14, 40, 8, 1, QColor("#FDBA74"), ox, oy);
+    px(p, deskX + 3, 44, 2, 2, QColor("#52525B"), ox, oy);
+    px(p, deskX + deskW - 5, 44, 2, 2, QColor("#52525B"), ox, oy);
   }
 
   if (has("desk_mat")) {
@@ -1743,6 +1838,19 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, 7, 32, 2, 3, QColor("#F472B6"), ox, oy); // pink egg
     px(p, 9, 31, 3, 4, QColor("#38BDF8"), ox, oy); // blue egg
     px(p, 12, 32, 2, 3, QColor("#FDE047"), ox, oy); // yellow egg
+  }
+
+  if (has("stpatricks_set")) {
+    // Mini black & gold lucky pot with 3-leaf shamrock clover on right desk
+    box(p, 51, 35, 7, 5, QColor("#18181B"), ox, oy);
+    px(p, 52, 35, 5, 1, QColor("#FACC15"), ox, oy); // gold rim / coins
+    px(p, 54, 32, 1, 3, QColor("#15803D"), ox, oy); // stem
+    px(p, 52, 30, 2, 2, QColor("#22C55E"), ox, oy); // left leaf
+    px(p, 55, 30, 2, 2, QColor("#22C55E"), ox, oy); // right leaf
+    px(p, 53, 28, 3, 2, QColor("#4ADE80"), ox, oy); // top leaf
+    if (f % 2 == 0) {
+      px(p, 57, 32, 1, 1, QColor("#FEF08A"), ox, oy); // lucky sparkle
+    }
   }
 
   // 13. State Overlays (Snooze Zzz, Wake-up !, Flow/Overdrive sparks)
