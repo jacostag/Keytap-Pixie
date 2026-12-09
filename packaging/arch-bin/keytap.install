@@ -1,0 +1,21 @@
+post_install() {
+  cat <<'EOF'
+==> Keytap (precompiled binary) post-install setup:
+    1. Grant read-only keyboard pulse access (log out and back in once):
+         sudo usermod -aG input "$USER"
+    2. Enable and start the systemd user daemon:
+         systemctl --user daemon-reload
+         systemctl --user enable --now keytap-daemon.service
+    3. Launch the floating widget and system tray icon:
+         keytap-ui &
+EOF
+}
+
+post_upgrade() {
+  cat <<'EOF'
+==> Keytap (precompiled binary) upgraded:
+    Reload and restart the background user daemon if running:
+      systemctl --user daemon-reload
+      systemctl --user restart keytap-daemon.service
+EOF
+}

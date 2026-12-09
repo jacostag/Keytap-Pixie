@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+    tags:
+      - "v*"
   workflow_dispatch:
 
 permissions:
@@ -11,7 +13,7 @@ permissions:
 
 jobs:
   build-tarball:
-    name: Build Universal Tarball
+    name: Build Universal & Precompiled Bin Tarballs
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
@@ -38,12 +40,13 @@ jobs:
             tar \
             gzip
 
-      - name: Build universal tarball
+      - name: Build universal and precompiled -bin tarballs
         run: |
-          chmod +x ./scripts/build-tarball.sh
+          chmod +x ./scripts/build-tarball.sh ./scripts/build-bin-tarball.sh
           ./scripts/build-tarball.sh
+          ./scripts/build-bin-tarball.sh
 
-      - name: Upload tarball artifact
+      - name: Upload tarball artifacts
         uses: actions/upload-artifact@v4
         with:
           name: keytap-tarball
@@ -94,6 +97,51 @@ jobs:
         with:
           name: keytap-arch
           path: dist-arch/*.pkg.tar.zst
+          if-no-files-found: error
+
+  build-arch-bin:
+    name: Build Arch Linux Precompiled Binary Package (keytap-bin)
+    needs:
+      - build-tarball
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download precompiled -bin tarball
+        uses: actions/download-artifact@v4
+        with:
+          name: keytap-tarball
+          path: dist
+
+      - name: Install makepkg runtime tools (no compiler required)
+        run: |
+          pacman -Syu --noconfirm --needed \
+            pacman \
+            fakeroot \
+            binutils \
+            tar \
+            gzip \
+            sed \
+            sudo
+
+      - name: Build keytap-bin package with makepkg -d
+        run: |
+          useradd -m builder
+          echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+          mkdir -p /tmp/arch-bin-build
+          cp -a . /tmp/arch-bin-build/
+          chown -R builder:builder /tmp/arch-bin-build
+          su - builder -c "cd /tmp/arch-bin-build/packaging/arch-bin && makepkg -f -d --noconfirm"
+          mkdir -p dist-arch-bin
+          cp /tmp/arch-bin-build/packaging/arch-bin/keytap-bin-*.pkg.tar.zst dist-arch-bin/
+
+      - name: Upload Arch keytap-bin artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: keytap-arch-bin
+          path: dist-arch-bin/keytap-bin-*.pkg.tar.zst
           if-no-files-found: error
 
   build-fedora:
@@ -179,19 +227,20 @@ jobs:
 
       - name: Build Debian package
         run: |
+          VERSION=$(sed -n 's/^project(keytap VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
           cp -a packaging/debian debian
           chmod +x debian/rules
           if [ -f debian/postinst ]; then chmod +x debian/postinst; fi
           dpkg-buildpackage -us -uc -b
           mkdir -p dist-debian
           DEB_FILE=$(ls ../keytap_*.deb | grep -v dbgsym | head -n 1)
-          cp "${DEB_FILE}" dist-debian/keytap-1.0.0-debian-trixie-amd64.deb
+          cp "${DEB_FILE}" "dist-debian/keytap-${VERSION}-debian-trixie-amd64.deb"
 
       - name: Upload Debian DEB artifact
         uses: actions/upload-artifact@v4
         with:
           name: keytap-debian
-          path: dist-debian/keytap-1.0.0-debian-trixie-amd64.deb
+          path: dist-debian/keytap-*-debian-trixie-amd64.deb
           if-no-files-found: error
 
   build-ubuntu:
@@ -226,19 +275,20 @@ jobs:
 
       - name: Build Ubuntu package
         run: |
+          VERSION=$(sed -n 's/^project(keytap VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
           cp -a packaging/debian debian
           chmod +x debian/rules
           if [ -f debian/postinst ]; then chmod +x debian/postinst; fi
           dpkg-buildpackage -us -uc -b
           mkdir -p dist-ubuntu
           DEB_FILE=$(ls ../keytap_*.deb | grep -v dbgsym | head -n 1)
-          cp "${DEB_FILE}" dist-ubuntu/keytap-1.0.0-ubuntu-25.04-amd64.deb
+          cp "${DEB_FILE}" "dist-ubuntu/keytap-${VERSION}-ubuntu-25.04-amd64.deb"
 
       - name: Upload Ubuntu DEB artifact
         uses: actions/upload-artifact@v4
         with:
           name: keytap-ubuntu
-          path: dist-ubuntu/keytap-1.0.0-ubuntu-25.04-amd64.deb
+          path: dist-ubuntu/keytap-*-ubuntu-25.04-amd64.deb
           if-no-files-found: error
 
   publish-release:
@@ -246,6 +296,7 @@ jobs:
     needs:
       - build-tarball
       - build-arch
+      - build-arch-bin
       - build-fedora
       - build-debian
       - build-ubuntu
@@ -267,20 +318,43 @@ jobs:
           path: release-packages/*
           if-no-files-found: error
 
+      - name: Create versioned GitHub Release (on v* tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Keytap ${{ github.ref_name }}
+          body: |
+            Precompiled Linux release packages for **Keytap ${{ github.ref_name }}** (KDE Plasma 6 Typing Companion).
+
+            ### Included Precompiled Packages (No Build Required)
+            - **Precompiled Binary Bundle**: `keytap-*-linux-x86_64-bin.tar.gz`
+            - **Universal Linux Tarball**: `keytap-*-linux-x86_64.tar.gz`
+            - **Arch Linux (`keytap` & `keytap-bin`)**: `*.pkg.tar.zst`
+            - **Fedora**: `*.rpm`
+            - **Debian Trixie**: `keytap-*-debian-trixie-amd64.deb`
+            - **Ubuntu 25.04**: `keytap-*-ubuntu-25.04-amd64.deb`
+          draft: false
+          prerelease: false
+          make_latest: true
+          files: release-packages/*
+
       - name: Create or update rolling latest GitHub Release
+        if: "!startsWith(github.ref, 'refs/tags/v')"
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
           name: Keytap Latest Release
           body: |
-            Automated rolling release packages for **Keytap** (KDE Plasma 6 Typing Companion).
+            Automated rolling precompiled release packages for **Keytap** (KDE Plasma 6 Typing Companion).
 
-            ### Included Packages
-            - **Universal Linux Tarball**: `keytap-*.tar.gz`
-            - **Arch Linux**: `*.pkg.tar.zst`
+            ### Included Precompiled Packages (No Build Required)
+            - **Precompiled Binary Bundle**: `keytap-*-linux-x86_64-bin.tar.gz`
+            - **Universal Linux Tarball**: `keytap-*-linux-x86_64.tar.gz`
+            - **Arch Linux (`keytap` & `keytap-bin`)**: `*.pkg.tar.zst`
             - **Fedora**: `*.rpm`
-            - **Debian Trixie**: `keytap-1.0.0-debian-trixie-amd64.deb`
-            - **Ubuntu 25.04**: `keytap-1.0.0-ubuntu-25.04-amd64.deb`
+            - **Debian Trixie**: `keytap-*-debian-trixie-amd64.deb`
+            - **Ubuntu 25.04**: `keytap-*-ubuntu-25.04-amd64.deb`
           draft: false
           prerelease: false
           make_latest: true
