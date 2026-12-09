@@ -1191,6 +1191,20 @@ Kirigami.ApplicationWindow {
             onToggled: engine.notificationsEnabled = checked
           }
 
+          RowLayout {
+            Kirigami.FormData.label: i18n("Randomize Look Each Day:")
+            spacing: 10
+            QQC2.Switch {
+              checked: engine.dailyRandomize
+              onToggled: engine.dailyRandomize = checked
+            }
+            QQC2.Button {
+              text: i18n("Randomize Now")
+              icon.name: "roll"
+              onClicked: engine.randomizeSelection()
+            }
+          }
+
           QQC2.Switch {
             Kirigami.FormData.label: i18n("Start on Plasma Login:")
             checked: engine.autostartEnabled

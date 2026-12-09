@@ -82,6 +82,7 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(QString customColorHex READ customColorHex NOTIFY customizationChanged)
   Q_PROPERTY(bool showCoffeeSteam READ showCoffeeSteam WRITE setShowCoffeeSteam NOTIFY customizationChanged)
   Q_PROPERTY(bool previewAllUnlocks READ previewAllUnlocks WRITE setPreviewAllUnlocks NOTIFY customizationChanged)
+  Q_PROPERTY(bool dailyRandomize READ dailyRandomize WRITE setDailyRandomize NOTIFY customizationChanged)
   Q_PROPERTY(int spriteRevision READ spriteRevision NOTIFY spriteRevisionChanged)
 
   Q_PROPERTY(QVariantList charactersModel READ charactersModel NOTIFY customizationChanged)
@@ -200,6 +201,8 @@ public:
   void setShowCoffeeSteam(bool enabled);
   bool previewAllUnlocks() const noexcept { return m_previewAllUnlocks; }
   void setPreviewAllUnlocks(bool enabled);
+  bool dailyRandomize() const noexcept { return m_dailyRandomize; }
+  void setDailyRandomize(bool enabled);
   int spriteRevision() const noexcept { return m_spriteRevision; }
 
   QVariantList charactersModel() const;
@@ -241,6 +244,7 @@ public:
   Q_INVOKABLE void selectBackground(const QString& id);
   Q_INVOKABLE void toggleAccessory(const QString& id);
   Q_INVOKABLE void selectColor(const QString& hex);
+  Q_INVOKABLE void randomizeSelection();
 
 public Q_SLOTS:
   void onKeyPulseBatch(quint32 deltaCount, double rollingKpm);
@@ -343,6 +347,7 @@ private:
   QString m_customColorHex;
   bool m_showCoffeeSteam = true;
   bool m_previewAllUnlocks = false;
+  bool m_dailyRandomize = false;
   int m_spriteRevision = 1;
   int m_lastUnlockedCount = 0;
 };
