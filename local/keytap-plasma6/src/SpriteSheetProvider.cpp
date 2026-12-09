@@ -300,6 +300,51 @@ void drawSideBackground(QPainter& p, const QString& bgId, const QString& weather
     px(p, 11, 12, 2, 1, QColor("#F59E0B"), ox, oy);
     box(p, 6 - pulse, 16 - pulse, 12 + pulse * 2, 9 + pulse * 2, QColor("#0F172A"), ox, oy); // pulsing woofer
     px(p, 10, 19, 4, 3, QColor("#F59E0B"), ox, oy);
+  } else if (bgId == QLatin1String("hero_rooftop")) {
+    // Gotham-style night rooftop with glowing yellow sky spotlight beam!
+    box(p, 2, 6, 20, 34, QColor("#1E293B"), ox, oy);
+    px(p, 4, 8, 16, 30, QColor("#090D16"), ox, oy);
+    // Diagonal golden spotlight beam cutting up across the clouds
+    for (int i = 0; i < 12; ++i) {
+      px(p, 15 - i, 32 - i * 2, 3 + (i / 3), 2, QColor(250, 204, 21, 55), ox, oy);
+    }
+    px(p, 6, 10, 5, 5, (f % 2 == 0) ? QColor("#FEF08A") : QColor("#FACC15"), ox, oy); // signal circle
+    px(p, 7, 12, 3, 1, QColor("#090D16"), ox, oy);                                     // emblem silhouette
+    // Gothic city spires
+    px(p, 4, 26, 4, 12, QColor("#1E293B"), ox, oy);
+    px(p, 9, 22, 5, 16, QColor("#172033"), ox, oy);
+    px(p, 15, 28, 5, 10, QColor("#1E293B"), ox, oy);
+    px(p, 11, 25, 1, 1, QColor("#38BDF8"), ox, oy);
+    px(p, 11, 29, 1, 1, QColor("#FACC15"), ox, oy);
+  } else if (bgId == QLatin1String("castle_tower")) {
+    // Stone castle arch window overlooking floating purple magic lanterns
+    box(p, 2, 6, 20, 34, QColor("#64748B"), ox, oy);
+    px(p, 4, 8, 16, 30, QColor("#1E1B4B"), ox, oy);
+    px(p, 4, 8, 2, 2, QColor("#64748B"), ox, oy);  // rounded arch corners
+    px(p, 18, 8, 2, 2, QColor("#64748B"), ox, oy);
+    // Misty twilight mountains
+    px(p, 4, 28, 9, 10, QColor("#312E81"), ox, oy);
+    px(p, 11, 25, 9, 13, QColor("#4338CA"), ox, oy);
+    // Floating glowing arcane lanterns
+    px(p, 7, 14 + (f % 2), 2, 3, QColor("#FACC15"), ox, oy);
+    px(p, 14, 18 - (f % 2), 2, 3, QColor("#C084FC"), ox, oy);
+    px(p, 11, 11 + ((f + 1) % 2), 1, 2, QColor("#38BDF8"), ox, oy);
+  } else if (bgId == QLatin1String("haunted_graveyard")) {
+    // Gothic window with huge crimson blood moon, flying bats & crooked tree
+    box(p, 2, 6, 20, 34, QColor("#292524"), ox, oy);
+    px(p, 4, 8, 16, 30, QColor("#18080A"), ox, oy);
+    // Huge blood moon
+    px(p, 7, 10, 10, 10, QColor("#991B1B"), ox, oy);
+    px(p, 8, 11, 8, 8, QColor("#DC2626"), ox, oy);
+    px(p, 10, 12, 3, 2, QColor("#EF4444"), ox, oy);
+    // Animated flying bats
+    const int bx = 5 + (f % 3) * 3;
+    px(p, bx, 14 + (f % 2), 3, 1, kOutline, ox, oy);
+    px(p, bx + 1, 15 + (f % 2), 1, 1, kOutline, ox, oy);
+    // Crooked haunted tree & tombstone
+    px(p, 5, 24, 2, 14, QColor("#09090B"), ox, oy);
+    px(p, 7, 26, 4, 1, QColor("#09090B"), ox, oy);
+    px(p, 14, 31, 4, 7, QColor("#44403C"), ox, oy); // tombstone
   }
 }
 
@@ -445,6 +490,37 @@ void drawFloorMascot(QPainter& p, const QString& mascotId, int f, int ox, int oy
     box(p, 27, runY, 6, 4, QColor("#FBBF24"), ox, oy);
     px(p, 28, runY + 1, 2, 2, QColor("#FEF3C7"), ox, oy); // chubby cheek
     px(p, 27, runY + 1, 1, 1, kOutline, ox, oy);          // eye
+  } else if (mascotId == QLatin1String("super_pup")) {
+    // Heroic golden pup wearing a fluttering crimson superhero cape!
+    box(p, 35, 51, 12, 7, QColor("#F59E0B"), ox, oy);
+    box(p, 34, 46, 8, 7, QColor("#F59E0B"), ox, oy);
+    px(p, 34, 44, 2, 3, QColor("#B45309"), ox, oy);
+    px(p, 40, 44, 2, 3, QColor("#B45309"), ox, oy);
+    px(p, 35, 48, 6, 2, QColor("#DC2626"), ox, oy); // hero domino mask
+    px(p, 36, 48, 1, 1, QColor("#FFFFFF"), ox, oy);
+    px(p, 39, 48, 1, 1, QColor("#FFFFFF"), ox, oy);
+    // Fluttering red cape!
+    box(p, 39, 50 - (f % 2), 9, 4, QColor("#DC2626"), ox, oy);
+    px(p, 41, 51 - (f % 2), 2, 2, QColor("#FACC15"), ox, oy);
+  } else if (mascotId == QLatin1String("mini_phoenix")) {
+    // Fiery golden-red baby phoenix chick flapping ember wings
+    const int hop = (f % 2 == 0) ? 0 : -1;
+    box(p, 17, 50 + hop, 10, 8, QColor("#EA580C"), ox, oy);
+    px(p, 19, 53 + hop, 6, 4, QColor("#FACC15"), ox, oy); // golden chest
+    px(p, 18, 47 + hop, 3, 3, QColor("#DC2626"), ox, oy); // crest plume
+    px(p, 18, 52 + hop, 1, 1, kOutline, ox, oy);          // eye
+    px(p, 15, 53 + hop, 2, 2, QColor("#FDE047"), ox, oy); // beak
+    box(p, 24, 49 + hop * 2, 5, 4, QColor("#F97316"), ox, oy); // flame wing
+    px(p, 28, 48 + hop, 2, 2, QColor("#FEF08A"), ox, oy);
+  } else if (mascotId == QLatin1String("spooky_ghost")) {
+    // Bobbing friendly pixel sheet ghost floating under the desk
+    const int bob = (f == 1 || f == 2) ? -2 : 0;
+    box(p, 20, 46 + bob, 11, 11, QColor(248, 250, 252, 230), ox, oy);
+    px(p, 22, 56 + bob, 2, 2, QColor(248, 250, 252, 230), ox, oy); // wavy hem
+    px(p, 26, 56 + bob, 2, 2, QColor(248, 250, 252, 230), ox, oy);
+    px(p, 22, 50 + bob, 2, 2, kOutline, ox, oy); // cute dark eyes
+    px(p, 27, 50 + bob, 2, 2, kOutline, ox, oy);
+    px(p, 24, 53 + bob, 3, 1, QColor("#A855F7"), ox, oy); // tiny "o" mouth
   }
 }
 
@@ -681,6 +757,23 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, 26, torsoTop + 1, 6, torsoH - 2, QColor("#F8FAFC"), ox, oy);
     px(p, 25, torsoTop + 1, 2, torsoH - 2, collarColor, ox, oy); // gold trim
     px(p, 31, torsoTop + 1, 2, torsoH - 2, collarColor, ox, oy);
+  } else if (cfg.outfitId == QLatin1String("hero_suit")) {
+    // Flowing red cape behind shoulders + golden chest shield emblem!
+    box(p, 18, torsoTop, 4, torsoH, QColor("#DC2626"), ox, oy);
+    box(p, 36, torsoTop, 4, torsoH, QColor("#DC2626"), ox, oy);
+    px(p, 26, torsoTop + 2, 6, 4, collarColor, ox, oy); // golden shield
+    px(p, 27, torsoTop + 3, 4, 2, QColor("#DC2626"), ox, oy);
+    px(p, 22, torsoTop + torsoH - 3, 14, 2, collarColor, ox, oy); // utility belt
+  } else if (cfg.outfitId == QLatin1String("elven_tunic")) {
+    px(p, 26, torsoTop + 1, 6, 3, collarColor, ox, oy);
+    px(p, 23, torsoTop + 1, 3, torsoH - 2, QColor("#78350F"), ox, oy); // leather ranger strap
+    px(p, 28, torsoTop + 4, 2, torsoH - 5, collarColor, ox, oy);       // gold filigree
+  } else if (cfg.outfitId == QLatin1String("vampire_cape")) {
+    // High crimson-lined Dracula collar + Victorian vest
+    box(p, 18, torsoTop - 3, 4, torsoH + 2, QColor("#7F1D1D"), ox, oy);
+    box(p, 36, torsoTop - 3, 4, torsoH + 2, QColor("#7F1D1D"), ox, oy);
+    px(p, 26, torsoTop + 1, 6, 5, QColor("#F8FAFC"), ox, oy); // ruffled cravat
+    px(p, 28, torsoTop + 3, 2, 2, QColor("#DC2626"), ox, oy); // ruby broach
   }
 
   // 4. Character Head (Detailed 14x14 heads!)
@@ -835,6 +928,62 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, 27 + hx, 21 + hy, 4, 2, QColor("#18181B"), ox, oy); // nose
     px(p, 22 + hx, 21 + hy, 2, 1, QColor("#F472B6"), ox, oy); // blush
     px(p, 34 + hx, 21 + hy, 2, 1, QColor("#F472B6"), ox, oy);
+  } else if (cfg.characterId == QLatin1String("pixel_hero")) {
+    // Masked superhero with swept comic hair & glowing white domino mask eyes
+    px(p, 27 + hx, 24 + hy, 4, 4, skinShadow, ox, oy);
+    box(p, 22 + hx, 12 + hy, 14, 14, skinColor, ox, oy);
+    box(p, 21 + hx, 7 + hy, 16, 7, QColor("#18181B"), ox, oy);
+    px(p, 23 + hx, 8 + hy, 6, 2, QColor("#3F3F46"), ox, oy);   // heroic hair curl
+    px(p, 22 + hx, 15 + hy, 14, 5, QColor("#DC2626"), ox, oy); // crimson hero mask
+    if (!isBlinking) {
+      px(p, 25 + hx, 17 + hy, 3, 2, QColor("#FFFFFF"), ox, oy); // glowing white hero eyes
+      px(p, 31 + hx, 17 + hy, 3, 2, QColor("#FFFFFF"), ox, oy);
+    }
+    px(p, 27 + hx, 22 + hy, 4, 1, skinShadow.darker(120), ox, oy);
+  } else if (cfg.characterId == QLatin1String("elf_mage")) {
+    // High Elf Archmage with pointed ears, silver hair & golden circlet
+    px(p, 27 + hx, 24 + hy, 4, 4, skinShadow, ox, oy);
+    box(p, 18 + hx, 15 + hy, 5, 3, QColor("#F8E2CC"), ox, oy); // pointed left elf ear
+    box(p, 35 + hx, 15 + hy, 5, 3, QColor("#F8E2CC"), ox, oy); // pointed right elf ear
+    box(p, 22 + hx, 12 + hy, 14, 14, QColor("#F8E2CC"), ox, oy);
+    box(p, 21 + hx, 7 + hy, 16, 7, QColor("#E2E8F0"), ox, oy); // silver hair
+    px(p, 21 + hx, 12 + hy, 3, 10, QColor("#CBD5E1"), ox, oy); // long locks
+    px(p, 34 + hx, 12 + hy, 3, 10, QColor("#CBD5E1"), ox, oy);
+    px(p, 22 + hx, 12 + hy, 14, 2, QColor("#FACC15"), ox, oy); // gold circlet
+    px(p, 28 + hx, 11 + hy, 2, 3, QColor("#38BDF8"), ox, oy);  // sapphire gem
+    if (!isBlinking) {
+      px(p, 26 + hx, 17 + hy, 2, 3, QColor("#10B981"), ox, oy); // emerald elf eyes
+      px(p, 31 + hx, 17 + hy, 2, 3, QColor("#10B981"), ox, oy);
+      px(p, 26 + hx, 17 + hy, 1, 1, QColor("#FFFFFF"), ox, oy);
+      px(p, 31 + hx, 17 + hy, 1, 1, QColor("#FFFFFF"), ox, oy);
+    }
+  } else if (cfg.characterId == QLatin1String("pixel_vampire")) {
+    // Pale aristocratic vampire with widow's peak, red eyes & fangs
+    px(p, 27 + hx, 24 + hy, 4, 4, QColor("#CBD5E1"), ox, oy);
+    box(p, 22 + hx, 12 + hy, 14, 14, QColor("#E2E8F0"), ox, oy);
+    box(p, 21 + hx, 7 + hy, 16, 6, QColor("#09090B"), ox, oy);
+    px(p, 28 + hx, 12 + hy, 2, 3, QColor("#09090B"), ox, oy); // widow's peak
+    if (!isBlinking) {
+      px(p, 25 + hx, 17 + hy, 3, 2, QColor("#DC2626"), ox, oy); // glowing crimson eyes
+      px(p, 31 + hx, 17 + hy, 3, 2, QColor("#DC2626"), ox, oy);
+    }
+    px(p, 26 + hx, 22 + hy, 6, 1, kOutline, ox, oy);
+    px(p, 27 + hx, 23 + hy, 1, 2, QColor("#FFFFFF"), ox, oy); // tiny fangs!
+    px(p, 30 + hx, 23 + hy, 1, 2, QColor("#FFFFFF"), ox, oy);
+  } else if (cfg.characterId == QLatin1String("pixel_skeleton")) {
+    // Spooky white skull with dark hollow eye sockets & glowing green pupils
+    box(p, 22 + hx, 11 + hy, 14, 12, QColor("#F8FAFC"), ox, oy);
+    box(p, 24 + hx, 21 + hy, 10, 5, QColor("#E2E8F0"), ox, oy); // jaw
+    px(p, 25 + hx, 23 + hy, 1, 2, kOutline, ox, oy);            // teeth
+    px(p, 28 + hx, 23 + hy, 1, 2, kOutline, ox, oy);
+    px(p, 31 + hx, 23 + hy, 1, 2, kOutline, ox, oy);
+    px(p, 24 + hx, 15 + hy, 4, 4, kOutline, ox, oy);            // hollow eye sockets
+    px(p, 30 + hx, 15 + hy, 4, 4, kOutline, ox, oy);
+    if (!isBlinking) {
+      px(p, 25 + hx, 16 + hy, 2, 2, QColor("#4ADE80"), ox, oy); // spooky green glow
+      px(p, 31 + hx, 16 + hy, 2, 2, QColor("#4ADE80"), ox, oy);
+    }
+    px(p, 28 + hx, 19 + hy, 2, 2, kOutline, ox, oy);            // nasal cavity
   } else {
     // Humanoid head (office_worker, headphone_dev, pixel_wizard)
     px(p, 27 + hx, 24 + hy, 4, 4, skinShadow, ox, oy); // neck
@@ -1071,6 +1220,40 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
       const QColor sc = (i % 3 == 0) ? QColor("#FFFFFF") : (i % 3 == 1 ? QColor("#7DD3FC") : QColor("#FDE047"));
       px(p, scrX + sx, scrY + sy, isOverdrive ? 2 : 1, 1, sc, ox, oy);
     }
+  } else if (cfg.screenAnimId == QLatin1String("radar_scan")) {
+    // Superhero Tactical Radar Scan
+    px(p, scrX, scrY, scrW, scrH, QColor("#03150C"), ox, oy);
+    const int cx = scrX + scrW / 2;
+    const int cy = scrY + scrH / 2;
+    px(p, cx, scrY + 1, 1, scrH - 2, QColor("#14532D"), ox, oy);
+    px(p, scrX + 1, cy, scrW - 2, 1, QColor("#14532D"), ox, oy);
+    // Rotating sweep line across 4 quadrants
+    if (f == 0) px(p, cx, scrY + 1, 1, cy - scrY, QColor("#4ADE80"), ox, oy);
+    else if (f == 1) px(p, cx, cy, scrX + scrW - 1 - cx, 1, QColor("#4ADE80"), ox, oy);
+    else if (f == 2) px(p, cx, cy, 1, scrY + scrH - 1 - cy, QColor("#4ADE80"), ox, oy);
+    else px(p, scrX + 1, cy, cx - scrX, 1, QColor("#4ADE80"), ox, oy);
+    // Blinking alert target blips
+    px(p, scrX + 3, scrY + 3, 2, 2, (f == 0) ? QColor("#EF4444") : QColor("#22C55E"), ox, oy);
+    px(p, scrX + scrW - 4, scrY + scrH - 4, 2, 2, (f == 2) ? QColor("#FACC15") : QColor("#15803D"), ox, oy);
+  } else if (cfg.screenAnimId == QLatin1String("arcane_runes")) {
+    // Fantasy Floating Arcane Runes
+    px(p, scrX, scrY, scrW, scrH, QColor("#130826"), ox, oy);
+    const QColor glow = (f % 2 == 0) ? QColor("#C084FC") : QColor("#FACC15");
+    px(p, scrX + 2, scrY + 2 + (f % 2), 3, 1, glow, ox, oy);
+    px(p, scrX + 3, scrY + 2 + (f % 2), 1, 4, glow, ox, oy);
+    px(p, scrX + scrW - 5, scrY + 4 - (f % 2), 3, 3, QColor("#38BDF8"), ox, oy);
+    px(p, scrX + scrW - 4, scrY + 5 - (f % 2), 1, 1, QColor("#130826"), ox, oy);
+    px(p, scrX + scrW / 2 - 1, scrY + scrH - 4, 3, 2, QColor("#FACC15"), ox, oy);
+  } else if (cfg.screenAnimId == QLatin1String("haunted_static")) {
+    // Halloween Haunted CRT Glitch & Phantom Eyes
+    px(p, scrX, scrY, scrW, scrH, QColor("#0E0614"), ox, oy);
+    px(p, scrX + 1, scrY + (f * 3) % scrH, scrW - 2, 1, QColor("#7E22CE"), ox, oy);
+    px(p, scrX + 2, scrY + (f * 3 + 5) % scrH, scrW - 4, 1, QColor("#22C55E"), ox, oy);
+    // Glowing spooky eyes peering out of the screen!
+    if (f != 3) {
+      px(p, scrX + scrW / 2 - 3, scrY + scrH / 2 - 1, 2, 2, QColor("#FACC15"), ox, oy);
+      px(p, scrX + scrW / 2 + 1, scrY + scrH / 2 - 1, 2, 2, QColor("#FACC15"), ox, oy);
+    }
   } else {
     // Default: Live Code Editor
     const QColor screenBg = isOverdrive ? QColor("#14263C")
@@ -1113,6 +1296,18 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
   } else if (cfg.desktopId == QLatin1String("marble_white")) {
     px(p, deskX + 8, 40, 7, 1, QColor("#CBD5E1"), ox, oy);
     px(p, deskX + deskW - 16, 42, 9, 1, QColor("#CBD5E1"), ox, oy);
+  } else if (cfg.desktopId == QLatin1String("hero_command")) {
+    px(p, deskX + 4, 42, 12, 1, QColor("#FACC15"), ox, oy);
+    px(p, deskX + deskW - 16, 42, 12, 1, QColor("#38BDF8"), ox, oy);
+  } else if (cfg.desktopId == QLatin1String("enchanted_oak")) {
+    const QColor rune = (f % 2 == 0) ? QColor("#38BDF8") : QColor("#C084FC");
+    px(p, deskX + 8, 44, 3, 2, rune, ox, oy);
+    px(p, deskX + deskW / 2 - 2, 44, 4, 2, rune, ox, oy);
+    px(p, deskX + deskW - 11, 44, 3, 2, rune, ox, oy);
+  } else if (cfg.desktopId == QLatin1String("haunted_coffin")) {
+    px(p, deskX + 2, 43, 5, 3, QColor(226, 232, 240, 120), ox, oy); // cobweb corner
+    px(p, deskX + deskW - 7, 43, 5, 3, QColor(226, 232, 240, 120), ox, oy);
+    px(p, deskX + deskW / 2 - 2, 44, 4, 2, QColor("#A855F7"), ox, oy);
   }
 
   if (has("desk_mat")) {
@@ -1258,6 +1453,29 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     const int spin = f % 3;
     px(p, 46 + spin, 31, 3, 2, QColor("#22C55E"), ox, oy); // rotating continents
     px(p, 49 - spin, 34, 2, 2, QColor("#4ADE80"), ox, oy);
+  }
+
+  if (has("hero_beacon")) {
+    // Superhero mini signal beacon casting an upward golden beam
+    box(p, 8, 36, 6, 4, QColor("#334155"), ox, oy);
+    px(p, 9, 35, 4, 2, QColor("#FACC15"), ox, oy);
+    px(p, 9, 25, 4, 10, QColor(250, 204, 21, (f % 2 == 0) ? 75 : 45), ox, oy);
+  }
+
+  if (has("crystal_ball")) {
+    // Swirling mystic crystal ball on brass stand
+    box(p, 7, 37, 7, 3, QColor("#D97706"), ox, oy);
+    box(p, 7, 30, 7, 7, QColor("#7C3AED"), ox, oy);
+    px(p, 9 + (f % 2), 32, 2, 2, QColor("#38BDF8"), ox, oy);
+    px(p, 8, 31, 1, 1, QColor("#FFFFFF"), ox, oy); // specular shine
+  }
+
+  if (has("bubbling_cauldron")) {
+    // Cast-iron cauldron with bubbling neon-green brew!
+    box(p, 6, 33, 9, 7, QColor("#18181B"), ox, oy);
+    px(p, 7, 33, 7, 2, QColor("#22C55E"), ox, oy); // glowing green potion
+    px(p, 8 + (f % 3), 30 - (f % 2), 2, 2, QColor("#4ADE80"), ox, oy); // rising bubble
+    px(p, 11 - (f % 2), 28 + (f % 2), 1, 1, QColor("#86EFAC"), ox, oy);
   }
 
   // 12. Foreground Holiday Props

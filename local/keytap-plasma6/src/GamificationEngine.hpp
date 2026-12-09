@@ -96,6 +96,7 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(QVariantList holidayAccessoriesModel READ holidayAccessoriesModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList holidayOutfitsModel READ holidayOutfitsModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList colorSwatchesModel READ colorSwatchesModel NOTIFY customizationChanged)
+  Q_PROPERTY(QVariantList packsModel READ packsModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList achievementsModel READ achievementsModel NOTIFY statsChanged)
   Q_PROPERTY(int unlockedAchievementsCount READ unlockedAchievementsCount NOTIFY statsChanged)
 
@@ -216,6 +217,7 @@ public:
   QVariantList everydayAccessoriesModel() const;
   QVariantList holidayAccessoriesModel() const;
   QVariantList colorSwatchesModel() const;
+  QVariantList packsModel() const;
   QVariantList achievementsModel() const;
   int unlockedAchievementsCount() const { return m_unlockedAchievements.size(); }
 
@@ -244,6 +246,7 @@ public:
   Q_INVOKABLE void selectBackground(const QString& id);
   Q_INVOKABLE void toggleAccessory(const QString& id);
   Q_INVOKABLE void selectColor(const QString& hex);
+  Q_INVOKABLE void equipPack(const QString& packId);
   Q_INVOKABLE void randomizeSelection();
 
 public Q_SLOTS:

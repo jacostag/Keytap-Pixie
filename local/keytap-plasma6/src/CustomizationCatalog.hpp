@@ -103,6 +103,24 @@ struct ScreenAnimDef {
   const char* previewColor;
 };
 
+struct ThemePackDef {
+  const char* id;
+  const char* name;
+  const char* themeBadge;
+  const char* description;
+  quint64 minTotalKeys;
+  int holidayMonth;
+  const char* accentColor;
+  const char* characterId;
+  const char* outfitId;
+  const char* desktopId;
+  const char* mascotId;
+  const char* backgroundId;
+  const char* monitorId;
+  const char* screenAnimId;
+  const char* accessoryId;
+};
+
 struct ColorSwatchDef {
   const char* id;
   const char* name;
@@ -131,6 +149,11 @@ inline const std::vector<CharacterDef>& allCharacters() {
     {"pixel_wizard", "Pixel Wizard", "Pointed hat & glowing rune keyboard sparks.", 1800, "#8E44AD"},
     {"cyber_fox", "Cyber Fox", "Sleek crimson fox with glowing cyan cyber visor.", 2200, "#F97316"},
     {"cozy_panda", "Cozy Panda", "Chill giant panda with round ears & calm focus.", 2600, "#E2E8F0"},
+    // Special Pack Characters
+    {"pixel_hero", "Caped Vigilante", "Superhero Pack — masked hero ready for action.", 300, "#DC2626"},
+    {"elf_mage", "High Elf Archmage", "Fantasy Pack — silver-haired elf with gold circlet.", 300, "#10B981"},
+    {"pixel_vampire", "Count Pixel", "Halloween Pack — classic vampire with red eyes & fangs.", 300, "#991B1B"},
+    {"pixel_skeleton", "Spooky Skeleton", "Halloween Pack — rattling pixel skull with glowing eyes.", 300, "#E2E8F0"},
   };
   return kList;
 }
@@ -226,6 +249,19 @@ inline const std::vector<OutfitDef>& allOutfits() {
       "bamboo_vest", "Bamboo Kung-Fu Vest", "Signature Panda jade & gold martial vest.", 2600, 0, "",
       {"#16A34A", "#14532D", "#FACC15", "#18181B", "#3F3F46", "#F8FAFC", "#CBD5E1", "#14532D"}
     },
+    // Special Pack Outfits
+    {
+      "hero_suit", "Crimson & Gold Hero Suit", "Superhero Pack — armored suit with golden emblem & cape.", 300, 0, "",
+      {"#1D4ED8", "#1E3A8A", "#FACC15", "#18181B", "#3F3F46", "#F0C8A8", "#D7A885", "#DC2626"}
+    },
+    {
+      "elven_tunic", "Emerald Ranger Tunic", "Fantasy Pack — forest tunic with gold filigree.", 300, 0, "",
+      {"#047857", "#064E3B", "#FACC15", "#E2E8F0", "#FFFFFF", "#F8E2CC", "#DFC3A6", "#3E2723"}
+    },
+    {
+      "vampire_cape", "Count's Velvet Cape", "Halloween Pack — obsidian waistcoat & crimson Dracula collar.", 300, 10, "Halloween (Oct)",
+      {"#18181B", "#09090B", "#DC2626", "#09090B", "#27272A", "#E2E8F0", "#CBD5E1", "#7F1D1D"}
+    },
     // Seasonal Holiday Outfits
     {
       "newyear_sparkle", "New Year Gold Blazer", "Midnight blazer with gold celebration lapels.", 500, 1, "New Year (Jan)",
@@ -267,6 +303,10 @@ inline const std::vector<DesktopDef>& allDesktops() {
     {"retro_teak", "Vintage Teak", "Mid-century warm amber teak desk.", 950, 0, "", "#B45309", "#D97706", "#78350F", "#451A03", "#F59E0B"},
     {"sakura_wood", "Sakura Birch", "Soft blush-tinted birch wood desk.", 1100, 0, "", "#D4A5A5", "#F2C6C6", "#9E7676", "#6B5B5B", "#F472B6"},
     {"winter_frost", "Winter Frost Desk", "Icy snow-dusted cedar desk.", 1500, 12, "Christmas (Dec)", "#93C5FD", "#EFF6FF", "#60A5FA", "#334155", "#E0F2FE"},
+    // Special Pack Desktops
+    {"hero_command", "Hero Command Console", "Superhero Pack — titanium tactical desk with energy strips.", 300, 0, "", "#334155", "#38BDF8", "#1E293B", "#0F172A", "#FACC15"},
+    {"enchanted_oak", "Enchanted Rune Desk", "Fantasy Pack — carved ancient wood glowing with runes.", 300, 0, "", "#5C4033", "#855830", "#3E2723", "#2D1B12", "#38BDF8"},
+    {"haunted_coffin", "Haunted Manor Desk", "Halloween Pack — gothic ebony desk with cobwebs.", 300, 10, "Halloween (Oct)", "#1C1917", "#44403C", "#0C0A09", "#292524", "#A855F7"},
   };
   return kList;
 }
@@ -288,6 +328,10 @@ inline const std::vector<AccessoryDef>& allAccessories() {
     {"pomodoro_clock", "Mini Desk Timer", "Compact focus timer on the right edge.", 800, 0, 0, "", "#DA4453"},
     {"rgb_strip", "Under-Desk RGB Strip", "Animated ambient LED underglow.", 1000, 0, 0, "", "#A855F7"},
     {"dual_monitor", "Vertical Monitor", "Secondary vertical display for logs.", 1500, 0, 0, "", "#0EA5E9"},
+    // Special Pack Accessories
+    {"hero_beacon", "Hero Signal Beacon", "Superhero Pack — glowing mini sky-signal lamp.", 300, 0, 0, "", "#FACC15"},
+    {"crystal_ball", "Glowing Crystal Ball", "Fantasy Pack — swirling arcane orb on brass stand.", 300, 0, 0, "", "#A855F7"},
+    {"bubbling_cauldron", "Bubbling Cauldron", "Halloween Pack — cast-iron pot with glowing green brew.", 300, 10, 0, "Halloween (Oct)", "#22C55E"},
 
     // Holiday hats & seasonal props
     {"santa_set", "Santa Hat & Mini Tree", "Festive Santa hat + tiny lit pine tree.", 300, 12, 0, "Christmas (Dec)", "#DC2626"},
@@ -314,6 +358,10 @@ inline const std::vector<MascotDef>& allMascots() {
     {"pixel_slime", "Bouncy Pixel Slime", "Translucent emerald slime hopping along the floor.", 700, "#22C55E"},
     {"red_panda", "Sleepy Red Panda", "Fluffy rust-red panda with striped tail.", 950, "#DC2626"},
     {"baby_dragon", "Tiny Pixel Dragon", "Sleepy violet hatchling puffing tiny sparks.", 1200, "#A855F7"},
+    // Special Pack Mascots
+    {"super_pup", "Caped Super Pup", "Superhero Pack — heroic pup in a fluttering red cape.", 300, "#DC2626"},
+    {"mini_phoenix", "Ember Phoenix Chick", "Fantasy Pack — fiery baby phoenix with glowing wings.", 300, "#F97316"},
+    {"spooky_ghost", "Friendly Pixel Ghost", "Halloween Pack — bobbing sheet ghost floating below.", 300, "#E2E8F0"},
   };
   return kList;
 }
@@ -332,6 +380,10 @@ inline const std::vector<BackgroundDef>& allBackgrounds() {
     {"vinyl_corner", "Vinyl Record & Speaker", "Spinning turntable & pulsing hi-fi tower speaker.", 750, "#78350F", "#F59E0B"},
     {"plant_wall", "Indoor Plant Shelf", "Tiered wooden shelves with hanging vines & ferns.", 800, "#15803D", "#84CC16"},
     {"neon_studio", "Neon Accent Wall", "Acoustic studio panels with glowing LED strip.", 850, "#1E1B4B", "#EC4899"},
+    // Special Pack Side Backgrounds
+    {"hero_rooftop", "Hero Rooftop Signal", "Superhero Pack — dramatic night city with sky spotlight.", 300, "#0F172A", "#FACC15"},
+    {"castle_tower", "Wizard Castle Arch", "Fantasy Pack — stone arch with floating magic lanterns.", 300, "#312E81", "#A855F7"},
+    {"haunted_graveyard", "Blood Moon Window", "Halloween Pack — crimson moon, bats & haunted tree.", 300, "#450A0A", "#EF4444"},
   };
   return kList;
 }
@@ -370,6 +422,34 @@ inline const std::vector<ScreenAnimDef>& allScreenAnims() {
     {"terminal", "Retro Green Terminal", "Classic phosphor command prompt with blinking cursor.", 250, "#4ADE80"},
     {"waveform", "KPM Audio Visualizer", "Bouncing neon equalizer bars pulsing with cadence.", 450, "#A855F7"},
     {"starfield", "Pixel Starfield", "Drifting deep-space stars accelerating in Overdrive.", 750, "#FACC15"},
+    // Special Pack Screen Animations
+    {"radar_scan", "Tactical Radar Scan", "Superhero Pack — sweeping green/cyan sonar with blips.", 300, "#22C55E"},
+    {"arcane_runes", "Floating Arcane Runes", "Fantasy Pack — glowing mystic violet & gold sigils.", 300, "#C084FC"},
+    {"haunted_static", "Haunted CRT Glitch", "Halloween Pack — eerie phantom eyes & purple static.", 300, "#A855F7"},
+  };
+  return kList;
+}
+
+inline const std::vector<ThemePackDef>& allThemePacks() {
+  static const std::vector<ThemePackDef> kList = {
+    {
+      "superheroes", "Superheroes Pack", "HERO HQ",
+      "Caped Vigilante, Crimson & Gold Suit, Command Console, Caped Super Pup, Signal Beacon, Rooftop Spotlight & Tactical Radar.",
+      300, 0, "#DC2626",
+      "pixel_hero", "hero_suit", "hero_command", "super_pup", "hero_rooftop", "ultrawide", "radar_scan", "hero_beacon"
+    },
+    {
+      "fantasy", "Fantasy Realm Pack", "ARCANE",
+      "High Elf Archmage, Emerald Ranger Tunic, Enchanted Rune Desk, Ember Phoenix Chick, Crystal Ball, Castle Arch & Arcane Runes.",
+      300, 0, "#10B981",
+      "elf_mage", "elven_tunic", "enchanted_oak", "mini_phoenix", "castle_tower", "black", "arcane_runes", "crystal_ball"
+    },
+    {
+      "halloween", "Halloween Horrors Pack", "SPOOKY",
+      "Count Pixel (plus Spooky Skeleton), Velvet Cape, Haunted Manor Desk, Friendly Ghost, Bubbling Cauldron, Blood Moon & Haunted Glitch.",
+      300, 10, "#A855F7",
+      "pixel_vampire", "vampire_cape", "haunted_coffin", "spooky_ghost", "haunted_graveyard", "crt", "haunted_static", "bubbling_cauldron"
+    },
   };
   return kList;
 }
