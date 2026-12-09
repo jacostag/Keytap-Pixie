@@ -1,6 +1,11 @@
 build/
 dist/
 .antigravity/
+packaging/arch*/pkg/
+packaging/arch*/src/
+*.pkg.tar.zst
+*.rpm
+*.deb
 *.o
 *.user
 CMakeUserPresets.json
