@@ -121,9 +121,14 @@ inline const std::vector<CharacterDef>& allCharacters() {
   static const std::vector<CharacterDef> kList = {
     {"office_worker", "Office Worker", "Classic minimalist typist at the desk.", 0, "#4A6278"},
     {"headphone_dev", "Headphone Dev", "Studio over-ear headphones & focused visor.", 150, "#3DAEE9"},
+    {"shiba_dev", "Shiba Inu Coder", "Cheerful golden Shiba pup tapping at the desk.", 250, "#F59E0B"},
     {"desk_cat", "Desk Cat", "Pixel tabby cat tapping paws on the keys.", 400, "#E67E22"},
+    {"pixel_ninja", "Midnight Ninja", "Stealthy shinobi with flowing crimson headband.", 650, "#EF4444"},
     {"cozy_bot", "Cozy Bot", "Friendly CRT desktop robot with glowing eyes.", 900, "#1ABC9C"},
+    {"astronaut", "Space Astronaut", "Orbiting explorer with reflective gold visor.", 1100, "#F8FAFC"},
+    {"cozy_frog", "Desk Frog", "Chill emerald frog with big eyes & rosy cheeks.", 1400, "#22C55E"},
     {"pixel_wizard", "Pixel Wizard", "Pointed hat & glowing rune keyboard sparks.", 1800, "#8E44AD"},
+    {"cyber_fox", "Cyber Fox", "Sleek crimson fox with glowing cyan cyber visor.", 2200, "#F97316"},
   };
   return kList;
 }
@@ -139,28 +144,65 @@ inline const std::vector<OutfitDef>& allOutfits() {
       {"#D8CFC0", "#B5AA97", "#5B6C7D", "#4A372B", "#694F3E", "#EBC09D", "#CFA07C", "#3A342F"}
     },
     {
+      "denim_jacket", "Vintage Denim Jacket", "Classic indigo denim with brass buttons.", 300, 0, "",
+      {"#2B5B84", "#1D3F5E", "#E2E8F0", "#2B3038", "#47515E", "#F0C8A8", "#D7A885", "#28313B"}
+    },
+    {
       "hoodie", "Charcoal Studio Hoodie", "Low-key monochrome evening hoodie.", 500, 0, "",
       {"#323842", "#20242B", "#64748B", "#1B2028", "#353F4E", "#F2CCA8", "#D9AE88", "#222730"}
+    },
+    {
+      "lab_coat", "Scientist Lab Coat", "Crisp white lab coat over teal shirt.", 600, 0, "",
+      {"#F1F5F9", "#CBD5E1", "#0D9488", "#334155", "#64748B", "#F0C8A8", "#D7A885", "#334155"}
     },
     {
       "cozy_flannel", "Autumn Flannel", "Warm crimson-rust studio shirt.", 800, 0, "",
       {"#A93226", "#78281F", "#F5CBA7", "#3E2723", "#5D4037", "#F0C8A8", "#D7A885", "#3B2F2F"}
     },
     {
+      "varsity_jacket", "Retro Varsity Jacket", "Burgundy jacket with cream sleeves.", 950, 0, "",
+      {"#881337", "#4C0519", "#FEF3C7", "#1F2937", "#374151", "#F0C8A8", "#D7A885", "#292524"}
+    },
+    {
       "breeze", "Breeze Blue Blazer", "Signature KDE Breeze tailored jacket.", 1200, 0, "",
       {"#2980B9", "#1D5E8A", "#F8FAFC", "#2B3038", "#47515E", "#ECC3A2", "#D2A481", "#28313B"}
+    },
+    {
+      "kimono_haori", "Indigo Studio Haori", "Traditional indigo haori with gold cord.", 1350, 0, "",
+      {"#1E3A8A", "#172554", "#FACC15", "#18181B", "#3F3F46", "#F0C8A8", "#D7A885", "#1E293B"}
     },
     {
       "cyber_neon", "Cyber Neon Jacket", "Synthwave dark jacket with cyan trim.", 1600, 0, "",
       {"#1E1B4B", "#110F2E", "#22D3EE", "#0F172A", "#6366F1", "#F0C8A8", "#D7A885", "#1E293B"}
     },
     {
-      "holiday_sweater", "Festive Holiday Sweater", "Cozy red & gold winter knit sweater.", 600, 12, "Christmas (Dec)",
-      {"#C0392B", "#922B21", "#F1C40F", "#2C221E", "#4A3B32", "#F0C8A8", "#D7A885", "#1E4D2B"}
+      "tuxedo", "Midnight Tuxedo", "Formal black tuxedo with crisp bow tie.", 2000, 0, "",
+      {"#111827", "#030712", "#F8FAFC", "#1F2937", "#4B5563", "#F0C8A8", "#D7A885", "#1F2937"}
+    },
+    // Seasonal Holiday Outfits
+    {
+      "newyear_sparkle", "New Year Gold Blazer", "Midnight blazer with gold celebration lapels.", 500, 1, "New Year (Jan)",
+      {"#0F172A", "#020617", "#FACC15", "#1E293B", "#475569", "#F0C8A8", "#D7A885", "#1E293B"}
+    },
+    {
+      "valentine_cardigan", "Valentine Heart Knit", "Soft rose-pink knit with pixel heart.", 500, 2, "Valentine's (Feb)",
+      {"#EC4899", "#BE185D", "#FCE7F3", "#3F2727", "#6B4242", "#F2CCA8", "#D9AE88", "#4A2033"}
+    },
+    {
+      "stpatricks_vest", "Shamrock Emerald Vest", "Festive emerald vest with gold trim.", 500, 3, "St. Patrick's (Mar)",
+      {"#15803D", "#14532D", "#FACC15", "#7C2D12", "#B45309", "#F0C8A8", "#D7A885", "#1E3A2F"}
+    },
+    {
+      "summer_hawaiian", "Tropical Aloha Shirt", "Vibrant turquoise shirt with pixel flowers.", 500, 7, "Summer (Jul)",
+      {"#06B6D4", "#0E7490", "#FEF08A", "#2B3038", "#47515E", "#EBC09D", "#CFA07C", "#164E63"}
     },
     {
       "spooky_cloak", "Spooky Midnight Cloak", "Deep purple & pumpkin-trimmed cloak.", 600, 10, "Halloween (Oct)",
       {"#4A235A", "#2E1437", "#F39C12", "#1C1C24", "#3E3E50", "#EAD7C3", "#CBB39B", "#261C2C"}
+    },
+    {
+      "holiday_sweater", "Festive Holiday Sweater", "Cozy red & gold winter knit sweater.", 600, 12, "Christmas (Dec)",
+      {"#C0392B", "#922B21", "#F1C40F", "#2C221E", "#4A3B32", "#F0C8A8", "#D7A885", "#1E4D2B"}
     },
   };
   return kList;
@@ -212,10 +254,15 @@ inline const std::vector<AccessoryDef>& allAccessories() {
 inline const std::vector<MascotDef>& allMascots() {
   static const std::vector<MascotDef> kList = {
     {"none", "No Floor Mascot", "Keep the floor space clear.", 0, "#64748B"},
-    {"floor_cat", "Floor Tuxedo Cat", "Curled-up cat flicking its tail under the desk.", 50, "#334155"},
+    {"floor_cat", "Tuxedo Floor Cat", "Curled-up tuxedo cat flicking its tail.", 50, "#334155"},
+    {"calico_cat", "Calico Lounge Cat", "Patched white, orange & black cat lounging.", 100, "#F97316"},
+    {"orange_cat", "Orange Tabby Cat", "Chonky ginger cat loafing under the desk.", 150, "#EA580C"},
     {"corgi_pup", "Cozy Corgi Pup", "Happy pixel corgi wagging beside the chair.", 200, "#E67E22"},
+    {"floor_bunny", "Fluffy Desk Bunny", "Soft white bunny with twitching long ears.", 300, "#F8FAFC"},
     {"mini_roomba", "Mini Roomba Bot", "Autonomous floor vacuum scooting back & forth.", 400, "#38BDF8"},
+    {"pixel_penguin", "Waddling Penguin", "Cute tuxedo penguin flapping its flippers.", 550, "#0EA5E9"},
     {"pixel_slime", "Bouncy Pixel Slime", "Translucent emerald slime hopping along the floor.", 700, "#22C55E"},
+    {"red_panda", "Sleepy Red Panda", "Fluffy rust-red panda with striped tail.", 950, "#DC2626"},
     {"baby_dragon", "Tiny Pixel Dragon", "Sleepy violet hatchling puffing tiny sparks.", 1200, "#A855F7"},
   };
   return kList;
@@ -227,8 +274,12 @@ inline const std::vector<BackgroundDef>& allBackgrounds() {
     {"live_window", "Live Day/Night Window", "Syncs sky to your local clock + weather.", 0, "#38BDF8", "#F59E0B"},
     {"city_window", "Night City Window", "Starry moonlit window with distant skyline.", 100, "#0F172A", "#38BDF8"},
     {"day_window", "Sunny Sky Window", "Bright blue sky with drifting pixel clouds.", 200, "#38BDF8", "#FDE047"},
+    {"aquarium", "Glowing Pixel Aquarium", "Illuminated fish tank with swimming fish & bubbles.", 250, "#0284C7", "#F97316"},
     {"bookshelf", "Cozy Bookshelf", "Warm wooden shelves filled with colorful books.", 350, "#78350F", "#F59E0B"},
+    {"fireplace", "Cozy Brick Fireplace", "Warm brick hearth with crackling pixel flames.", 450, "#991B1B", "#F97316"},
     {"string_lights", "Warm Fairy Lights", "Draped golden string lights glowing softly.", 500, "#1E293B", "#FBBF24"},
+    {"arcade_cabinet", "Retro Arcade Cabinet", "Classic standing arcade with animated mini-screen.", 650, "#312E81", "#EC4899"},
+    {"plant_wall", "Indoor Plant Shelf", "Tiered wooden shelves with hanging vines & ferns.", 800, "#15803D", "#84CC16"},
     {"neon_studio", "Neon Accent Wall", "Acoustic studio panels with glowing LED strip.", 850, "#1E1B4B", "#EC4899"},
   };
   return kList;
