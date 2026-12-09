@@ -54,6 +54,8 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(bool widgetLocked READ widgetLocked WRITE setWidgetLocked NOTIFY overlayChanged)
   Q_PROPERTY(double widgetOpacity READ widgetOpacity WRITE setWidgetOpacity NOTIFY overlayChanged)
   Q_PROPERTY(bool hideCardBackground READ hideCardBackground WRITE setHideCardBackground NOTIFY overlayChanged)
+  Q_PROPERTY(bool showKeystrokes READ showKeystrokes WRITE setShowKeystrokes NOTIFY overlayChanged)
+  Q_PROPERTY(bool showStatus READ showStatus WRITE setShowStatus NOTIFY overlayChanged)
   Q_PROPERTY(bool autostartEnabled READ autostartEnabled WRITE setAutostartEnabled NOTIFY configChanged)
   Q_PROPERTY(bool notificationsEnabled READ notificationsEnabled WRITE setNotificationsEnabled NOTIFY configChanged)
 
@@ -178,6 +180,10 @@ public:
   void setWidgetOpacity(double opacity);
   bool hideCardBackground() const noexcept { return m_hideCardBackground; }
   void setHideCardBackground(bool hide);
+  bool showKeystrokes() const noexcept { return m_showKeystrokes; }
+  void setShowKeystrokes(bool show);
+  bool showStatus() const noexcept { return m_showStatus; }
+  void setShowStatus(bool show);
   bool autostartEnabled() const;
   void setAutostartEnabled(bool enabled);
   bool notificationsEnabled() const noexcept { return m_notificationsEnabled; }
@@ -337,6 +343,8 @@ private:
   bool m_widgetLocked = false;
   double m_widgetOpacity = 0.90;
   bool m_hideCardBackground = false;
+  bool m_showKeystrokes = true;
+  bool m_showStatus = true;
   bool m_notificationsEnabled = true;
 
   bool m_mascotHappy = false;

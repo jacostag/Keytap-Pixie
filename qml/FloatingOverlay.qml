@@ -228,8 +228,9 @@ Window {
                 }
             }
 
-            // Always-visible tabular keystroke counter
+            // Always-visible tabular keystroke counter (toggleable in Settings / Tray)
             Text {
+                visible: engine.showKeystrokes
                 Layout.alignment: Qt.AlignHCenter
                 text: engine.todayKeystrokes.toLocaleString(Qt.locale(), 'f', 0)
                 color: Kirigami.Theme.textColor
@@ -240,6 +241,7 @@ Window {
             }
 
             Text {
+                visible: engine.showStatus
                 Layout.alignment: Qt.AlignHCenter
                 text: engine.speedTierLabel + (engine.comboMultiplier > 1.0
                     ? " · " + engine.comboMultiplier.toFixed(1) + "x"
