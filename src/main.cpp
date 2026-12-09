@@ -5,8 +5,10 @@
 #include <KLocalizedQmlContext>
 #include <KLocalizedString>
 #include <KStatusNotifierItem>
+#include <LayerShellQt/Window>
 #include <QAction>
 #include <QApplication>
+#include <QMargins>
 #include <QMenu>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
@@ -42,16 +44,23 @@ int main(int argc, char* argv[]) {
         ? qobject_cast<QQuickWindow*>(qmlEngine.rootObjects().constLast())
         : nullptr;
 
-    auto applyOverlayLock = [overlayWindow, &engine]() {
+    auto applyOverlayState = [overlayWindow, &engine]() {
         if (!overlayWindow) return;
         if (engine.widgetLocked()) {
             overlayWindow->setMask(QRegion(0, 0, 0, 0));
         } else {
             overlayWindow->setMask(QRegion());
         }
+        if (auto* layerWin = LayerShellQt::Window::get(overlayWindow)) {
+            const QMargins targetMargins(0, 0, engine.widgetMarginRight(), engine.widgetMarginBottom());
+            if (layerWin->margins() != targetMargins) {
+                layerWin->setMargins(targetMargins);
+                overlayWindow->requestUpdate();
+            }
+        }
     };
-    applyOverlayLock();
-    QObject::connect(&engine, &GamificationEngine::overlayChanged, &app, applyOverlayLock);
+    applyOverlayState();
+    QObject::connect(&engine, &GamificationEngine::overlayChanged, &app, applyOverlayState);
 
     auto showCompanion = [companionWindow]() {
         if (!companionWindow) {

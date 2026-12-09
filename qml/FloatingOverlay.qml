@@ -55,38 +55,89 @@ Window {
                     0.20
                 ))
 
-        // Double-click anywhere on the widget to open the Companion / Settings window
-        TapHandler {
+        // Smooth frame-synced Wayland LayerShell drag + mascot pet + double-click settings
+        MouseArea {
+            id: dragArea
+            anchors.fill: parent
             enabled: !engine.widgetLocked
-            onDoubleTapped: engine.requestShowCompanion()
-            onSingleTapped: function(eventPoint) {
-                // Clicking the lower floor zone pets the floor mascot!
-                if (eventPoint.position.y >= card.height * 0.55) {
+            acceptedButtons: Qt.LeftButton
+            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+
+            property point pressLocalPos: Qt.point(0, 0)
+            property bool didDrag: false
+            property bool awaitingFrame: false
+
+            Timer {
+                id: frameFallbackTimer
+                interval: 24
+                repeat: false
+                onTriggered: dragArea.awaitingFrame = false
+            }
+
+            Connections {
+                target: overlayRoot
+                function onFrameSwapped() {
+                    if (dragArea.awaitingFrame) {
+                        dragArea.awaitingFrame = false
+                        frameFallbackTimer.stop()
+                    }
+                }
+            }
+
+            onPressed: function(mouse) {
+                pressLocalPos = Qt.point(mouse.x, mouse.y)
+                didDrag = false
+                awaitingFrame = false
+                frameFallbackTimer.stop()
+            }
+
+            onPositionChanged: function(mouse) {
+                if (!pressed || awaitingFrame) {
+                    return
+                }
+                const dx = mouse.x - pressLocalPos.x
+                const dy = mouse.y - pressLocalPos.y
+                if (!didDrag && Math.abs(dx) < 3 && Math.abs(dy) < 3) {
+                    return
+                }
+                didDrag = true
+
+                const screenW = overlayRoot.screen ? overlayRoot.screen.width : Screen.width
+                const screenH = overlayRoot.screen ? overlayRoot.screen.height : Screen.height
+                const maxRight = Math.max(8, screenW - overlayRoot.width - 8)
+                const maxBottom = Math.max(8, screenH - overlayRoot.height - 8)
+
+                const nextRight = Math.max(8, Math.min(maxRight, Math.round(engine.widgetMarginRight - dx)))
+                const nextBottom = Math.max(8, Math.min(maxBottom, Math.round(engine.widgetMarginBottom - dy)))
+
+                if (nextRight !== engine.widgetMarginRight || nextBottom !== engine.widgetMarginBottom) {
+                    awaitingFrame = true
+                    frameFallbackTimer.restart()
+                    engine.setWidgetMargins(nextRight, nextBottom)
+                }
+            }
+
+            onReleased: function(mouse) {
+                awaitingFrame = false
+                frameFallbackTimer.stop()
+                if (didDrag) {
+                    engine.saveWidgetPosition()
+                } else if (mouse.y >= card.height * 0.55) {
+                    // Clicking the lower floor zone pets the floor mascot!
                     engine.petMascot()
                 }
             }
-        }
 
-        // Smooth drag anywhere on the Wayland viewport without stealing keyboard focus
-        DragHandler {
-            id: dragHandler
-            enabled: !engine.widgetLocked
-            target: null
-            property point startMargins
-            onActiveChanged: {
-                if (active) {
-                    startMargins = Qt.point(engine.widgetMarginRight, engine.widgetMarginBottom)
-                } else {
+            onCanceled: {
+                awaitingFrame = false
+                frameFallbackTimer.stop()
+                if (didDrag) {
                     engine.saveWidgetPosition()
                 }
             }
-            onTranslationChanged: {
-                if (active) {
-                    engine.setWidgetMargins(
-                        Math.max(8, Math.round(startMargins.x - translation.x)),
-                        Math.max(8, Math.round(startMargins.y - translation.y))
-                    )
-                }
+
+            onDoubleClicked: {
+                engine.requestShowCompanion()
             }
         }
 
