@@ -86,6 +86,23 @@ struct AchievementDef {
   const char* badgeColor;
 };
 
+struct MonitorDef {
+  const char* id;
+  const char* name;
+  const char* description;
+  quint64 minTotalKeys;
+  const char* bezelColor;
+  const char* standColor;
+};
+
+struct ScreenAnimDef {
+  const char* id;
+  const char* name;
+  const char* description;
+  quint64 minTotalKeys;
+  const char* previewColor;
+};
+
 struct ColorSwatchDef {
   const char* id;
   const char* name;
@@ -229,6 +246,28 @@ inline const std::vector<AchievementDef>& allAchievements() {
     {"goal_crusher", "Goal Crusher", "Complete your daily keystroke target.", "Hit daily goal", "#FACC15"},
     {"pet_lover", "Best Friend", "Pet your floor mascot 5 times.", "5 mascot pets", "#EC4899"},
     {"pomodoro_pro", "Deep Focus", "Complete a Pomodoro focus session.", "1 Pomodoro sprint", "#EF4444"},
+  };
+  return kList;
+}
+
+inline const std::vector<MonitorDef>& allMonitors() {
+  static const std::vector<MonitorDef> kList = {
+    {"black", "Matte Black Display", "Sleek dark obsidian bezel & stand.", 0, "#1E293B", "#334155"},
+    {"silver", "Brushed Silver Display", "Minimalist anodized aluminum studio monitor.", 150, "#CBD5E1", "#94A3B8"},
+    {"white", "Minimal White Display", "Crisp matte white bezel & clean pedestal.", 300, "#F8FAFC", "#E2E8F0"},
+    {"crt", "Retro Beige CRT", "Chunky 90s curved CRT monitor with green LED.", 500, "#D6CFC2", "#B5ACA0"},
+    {"ultrawide", "Curved Ultrawide", "Extra-wide battlestation monitor with accent chin.", 900, "#0F172A", "#38BDF8"},
+  };
+  return kList;
+}
+
+inline const std::vector<ScreenAnimDef>& allScreenAnims() {
+  static const std::vector<ScreenAnimDef> kList = {
+    {"code", "Live Code Editor", "Syntax-highlighted code lines reacting to typing.", 0, "#3DAEE9"},
+    {"matrix", "Matrix Digital Rain", "Cascading emerald green Matrix code columns.", 100, "#22C55E"},
+    {"terminal", "Retro Green Terminal", "Classic phosphor command prompt with blinking cursor.", 250, "#4ADE80"},
+    {"waveform", "KPM Audio Visualizer", "Bouncing neon equalizer bars pulsing with cadence.", 450, "#A855F7"},
+    {"starfield", "Pixel Starfield", "Drifting deep-space stars accelerating in Overdrive.", 750, "#FACC15"},
   };
   return kList;
 }

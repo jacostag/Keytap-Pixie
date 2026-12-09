@@ -21,6 +21,9 @@ struct RenderConfig {
   QString characterId;
   QString outfitId;
   QString desktopId;
+  QString deskSize;
+  QString monitorId;
+  QString screenAnimId;
   QString mascotId;
   QString backgroundId;
   QString windowWeather;
@@ -575,47 +578,139 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     box(p, 55, 36, 4, 4, QColor("#334155"), ox, oy);
   }
 
-  // 6. Main Computer Monitor
-  box(p, 44, 34, 5, 6, QColor("#334155"), ox, oy);
-  box(p, 40, 38, 13, 2, QColor("#475569"), ox, oy);
-  box(p, 38, 17, 17, 18, QColor("#1E293B"), ox, oy);
-  px(p, 39, 18, 15, 1, QColor("#475569"), ox, oy);
-  const QColor screenBg = isSnoozing ? QColor("#080D17")
-    : (isOverdrive ? QColor("#14263C") : (isFlow ? QColor("#122234") : QColor("#0F1B29")));
-  px(p, 40, 20, 13, 12, screenBg, ox, oy);
-  if (!isSnoozing) {
-    const QColor lineGlow = isOverdrive ? QColor("#F67400")
-      : (isFlow ? QColor("#3FB950") : QColor("#3DAEE9"));
-    px(p, 42, 22, 6 + (f % 2) * 2, 1, lineGlow, ox, oy);
-    px(p, 42, 25, 5 + ((f + 1) % 3) * 2, 1, QColor("#7DD3FC"), ox, oy);
-    px(p, 42, 28, 4 + (f % 3) * 2, 1, isTyping ? QColor("#C084FC") : QColor("#64748B"), ox, oy);
+  // 6. Main Computer Monitor (Black, Silver, White, Retro CRT, Curved Ultrawide)
+  int scrX = 40;
+  int scrY = 20;
+  int scrW = 13;
+  int scrH = 12;
+
+  if (cfg.monitorId == QLatin1String("crt")) {
+    // Chunky 90s beige CRT with rear housing, swivel base, and green LED
+    box(p, 41, 35, 11, 5, QColor("#B5ACA0"), ox, oy);          // swivel pedestal
+    box(p, 52, 18, 5, 14, QColor("#B5ACA0"), ox, oy);          // deep CRT back shell
+    box(p, 37, 16, 17, 20, QColor("#D6CFC2"), ox, oy);         // chunky beige bezel
+    px(p, 38, 17, 15, 2, QColor("#EAE4D9"), ox, oy);           // top highlight
+    px(p, 39, 19, 13, 13, QColor("#1E293B"), ox, oy);          // inset glass recess
+    px(p, 50, 33, 2, 1, isSnoozing ? QColor("#F59E0B") : QColor("#22C55E"), ox, oy); // LED
+    scrX = 40;
+    scrY = 20;
+    scrW = 11;
+    scrH = 11;
+  } else if (cfg.monitorId == QLatin1String("ultrawide")) {
+    box(p, 44, 34, 6, 6, QColor("#334155"), ox, oy);
+    box(p, 40, 38, 14, 2, QColor("#475569"), ox, oy);
+    box(p, 35, 18, 24, 17, QColor("#0F172A"), ox, oy);
+    px(p, 36, 19, 22, 1, QColor("#334155"), ox, oy);
+    px(p, 36, 33, 22, 1, QColor("#38BDF8"), ox, oy); // accent chin
+    scrX = 37;
+    scrY = 20;
+    scrW = 20;
+    scrH = 12;
   } else {
-    px(p, 43 + (f % 4) * 2, 24 + (f % 2) * 2, 2, 2, QColor("#475569"), ox, oy);
+    const bool isWhite = (cfg.monitorId == QLatin1String("white"));
+    const bool isSilver = (cfg.monitorId == QLatin1String("silver"));
+    const QColor bezel = isWhite ? QColor("#F8FAFC") : (isSilver ? QColor("#CBD5E1") : QColor("#1E293B"));
+    const QColor topEdge = isWhite ? QColor("#FFFFFF") : (isSilver ? QColor("#F1F5F9") : QColor("#475569"));
+    const QColor standCol = isWhite ? QColor("#E2E8F0") : (isSilver ? QColor("#94A3B8") : QColor("#334155"));
+    const QColor baseCol = isWhite ? QColor("#CBD5E1") : (isSilver ? QColor("#CBD5E1") : QColor("#475569"));
+
+    box(p, 44, 34, 5, 6, standCol, ox, oy);
+    box(p, 40, 38, 13, 2, baseCol, ox, oy);
+    box(p, 38, 17, 17, 18, bezel, ox, oy);
+    px(p, 39, 18, 15, 1, topEdge, ox, oy);
+    scrX = 40;
+    scrY = 20;
+    scrW = 13;
+    scrH = 12;
   }
 
-  // 7. Selected Desktop Surface & Legs
-  box(p, 3, 39, 58, 5, QColor(desk.topColor), ox, oy);
-  px(p, 4, 40, 56, 2, QColor(desk.lipColor), ox, oy);
-  box(p, 5, 43, 54, 4, QColor(desk.apronColor), ox, oy);
-  box(p, 7, 46, 4, 13, QColor(desk.legColor), ox, oy);
-  box(p, 53, 46, 4, 13, QColor(desk.legColor), ox, oy);
-  px(p, 6, 58, 52, 2, QColor(15, 23, 42, 85), ox, oy);
+  // 6b. Screen Interior & Animations (Code, Matrix Rain, Terminal, Waveform, Starfield)
+  if (isSnoozing) {
+    px(p, scrX, scrY, scrW, scrH, QColor("#060A12"), ox, oy);
+    px(p, scrX + 2 + (f % qMax(1, scrW - 4)), scrY + 3 + (f % 3) * 2, 2, 2, QColor("#475569"), ox, oy);
+  } else if (cfg.screenAnimId == QLatin1String("matrix")) {
+    // Matrix Digital Rain!
+    px(p, scrX, scrY, scrW, scrH, QColor("#020804"), ox, oy);
+    for (int col = 0; col < scrW; col += 2) {
+      const int headY = (f * 3 + col * 2) % scrH;
+      for (int t = 0; t < 4; ++t) {
+        const int ry = (headY - t + scrH) % scrH;
+        const QColor c = (t == 0) ? QColor("#BBF7D0")
+          : (t == 1 ? QColor("#4ADE80") : (t == 2 ? QColor("#16A34A") : QColor("#14532D")));
+        px(p, scrX + col, scrY + ry, 1, 1, c, ox, oy);
+      }
+    }
+  } else if (cfg.screenAnimId == QLatin1String("terminal")) {
+    // Retro Green Phosphor Terminal
+    px(p, scrX, scrY, scrW, scrH, QColor("#041408"), ox, oy);
+    px(p, scrX + 1, scrY + 2, 1, 1, QColor("#4ADE80"), ox, oy);
+    px(p, scrX + 3, scrY + 2, qMin(scrW - 4, 5 + (f % 2)), 1, QColor("#22C55E"), ox, oy);
+    px(p, scrX + 1, scrY + 5, 1, 1, QColor("#4ADE80"), ox, oy);
+    px(p, scrX + 3, scrY + 5, qMin(scrW - 4, 3 + ((f + 1) % 3)), 1, QColor("#22C55E"), ox, oy);
+    px(p, scrX + 1, scrY + 8, 1, 1, QColor("#4ADE80"), ox, oy);
+    if (f % 2 == 0) {
+      px(p, scrX + 3, scrY + 8, 2, 2, QColor("#86EFAC"), ox, oy); // blinking block cursor
+    }
+  } else if (cfg.screenAnimId == QLatin1String("waveform")) {
+    // Bouncing KPM Audio Visualizer
+    px(p, scrX, scrY, scrW, scrH, QColor("#0B1020"), ox, oy);
+    static const QColor kBarCols[] = {QColor("#38BDF8"), QColor("#818CF8"), QColor("#A855F7"), QColor("#EC4899")};
+    for (int col = 1; col < scrW - 1; col += 2) {
+      const int baseH = isOverdrive ? 8 : (isFlow ? 6 : (isTyping ? 4 : 2));
+      const int h = qBound(2, baseH + ((col + f * 2) % 4) - 1, scrH - 2);
+      px(p, scrX + col, scrY + scrH - 1 - h, 1, h, kBarCols[(col / 2) % 4], ox, oy);
+    }
+  } else if (cfg.screenAnimId == QLatin1String("starfield")) {
+    // Deep Space Pixel Starfield
+    px(p, scrX, scrY, scrW, scrH, QColor("#050816"), ox, oy);
+    for (int i = 0; i < 6; ++i) {
+      const int sx = (i * 3 + f * (isOverdrive ? 3 : 1)) % scrW;
+      const int sy = (i * 2 + 1) % scrH;
+      const QColor sc = (i % 3 == 0) ? QColor("#FFFFFF") : (i % 3 == 1 ? QColor("#7DD3FC") : QColor("#FDE047"));
+      px(p, scrX + sx, scrY + sy, isOverdrive ? 2 : 1, 1, sc, ox, oy);
+    }
+  } else {
+    // Default: Live Code Editor
+    const QColor screenBg = isOverdrive ? QColor("#14263C")
+      : (isFlow ? QColor("#122234") : QColor("#0F1B29"));
+    px(p, scrX, scrY, scrW, scrH, screenBg, ox, oy);
+    const QColor lineGlow = isOverdrive ? QColor("#F67400")
+      : (isFlow ? QColor("#3FB950") : QColor("#3DAEE9"));
+    px(p, scrX + 2, scrY + 2, qMin(scrW - 3, 6 + (f % 2) * 2), 1, lineGlow, ox, oy);
+    px(p, scrX + 2, scrY + 5, qMin(scrW - 3, 5 + ((f + 1) % 3) * 2), 1, QColor("#7DD3FC"), ox, oy);
+    px(p, scrX + 2, scrY + 8, qMin(scrW - 3, 4 + (f % 3) * 2), 1, isTyping ? QColor("#C084FC") : QColor("#64748B"), ox, oy);
+  }
+
+  // 7. Selected Desktop Surface & Legs (Short, Normal, or Long!)
+  const bool isShortDesk = (cfg.deskSize == QLatin1String("short"));
+  const bool isLongDesk = (cfg.deskSize == QLatin1String("long"));
+  const int deskX = isShortDesk ? 11 : (isLongDesk ? 0 : 3);
+  const int deskW = isShortDesk ? 42 : (isLongDesk ? 64 : 58);
+  const int legLeftX = isShortDesk ? 14 : (isLongDesk ? 2 : 7);
+  const int legRightX = isShortDesk ? 46 : (isLongDesk ? 58 : 53);
+
+  box(p, deskX, 39, deskW, 5, QColor(desk.topColor), ox, oy);
+  px(p, deskX + 1, 40, deskW - 2, 2, QColor(desk.lipColor), ox, oy);
+  box(p, deskX + 2, 43, deskW - 4, 4, QColor(desk.apronColor), ox, oy);
+  box(p, legLeftX, 46, 4, 13, QColor(desk.legColor), ox, oy);
+  box(p, legRightX, 46, 4, 13, QColor(desk.legColor), ox, oy);
+  px(p, legLeftX - 1, 58, (legRightX - legLeftX) + 6, 2, QColor(15, 23, 42, 85), ox, oy);
 
   if (cfg.desktopId == QLatin1String("rgb_cyber")) {
     static const QColor kRgbCycle[] = {
       QColor("#38BDF8"), QColor("#A855F7"), QColor("#EC4899"), QColor("#22C55E")
     };
-    px(p, 4, 42, 56, 2, kRgbCycle[f], ox, oy);
+    px(p, deskX + 1, 42, deskW - 2, 2, kRgbCycle[f], ox, oy);
   } else if (cfg.desktopId == QLatin1String("winter_frost")) {
-    px(p, 5, 40, 9, 2, QColor("#FFFFFF"), ox, oy);
-    px(p, 22, 40, 11, 2, QColor("#FFFFFF"), ox, oy);
-    px(p, 45, 40, 11, 2, QColor("#FFFFFF"), ox, oy);
+    px(p, deskX + 2, 40, 8, 2, QColor("#FFFFFF"), ox, oy);
+    px(p, deskX + deskW / 2 - 5, 40, 10, 2, QColor("#FFFFFF"), ox, oy);
+    px(p, deskX + deskW - 10, 40, 8, 2, QColor("#FFFFFF"), ox, oy);
   } else if (cfg.desktopId == QLatin1String("sakura_wood")) {
-    px(p, 10, 40, 2, 2, QColor("#F472B6"), ox, oy);
-    px(p, 49, 40, 2, 2, QColor("#F472B6"), ox, oy);
+    px(p, deskX + 5, 40, 2, 2, QColor("#F472B6"), ox, oy);
+    px(p, deskX + deskW - 7, 40, 2, 2, QColor("#F472B6"), ox, oy);
   } else if (cfg.desktopId == QLatin1String("marble_white")) {
-    px(p, 14, 40, 7, 1, QColor("#CBD5E1"), ox, oy);
-    px(p, 35, 42, 9, 1, QColor("#CBD5E1"), ox, oy);
+    px(p, deskX + 8, 40, 7, 1, QColor("#CBD5E1"), ox, oy);
+    px(p, deskX + deskW - 16, 42, 9, 1, QColor("#CBD5E1"), ox, oy);
   }
 
   if (has("desk_mat")) {
@@ -628,8 +723,10 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
       QColor(168, 85, 247, 200), QColor(56, 189, 248, 200),
       QColor(236, 72, 153, 200), QColor(34, 197, 94, 200)
     };
-    px(p, 11, 47, 42, 2, kStripColors[f], ox, oy);
-    px(p, 11, 49, 42, 2, QColor(kStripColors[f].red(), kStripColors[f].green(), kStripColors[f].blue(), 75), ox, oy);
+    const int stripX = legLeftX + 4;
+    const int stripW = qMax(8, legRightX - stripX);
+    px(p, stripX, 47, stripW, 2, kStripColors[f], ox, oy);
+    px(p, stripX, 49, stripW, 2, QColor(kStripColors[f].red(), kStripColors[f].green(), kStripColors[f].blue(), 75), ox, oy);
   }
 
   // 7b. Floor Mascot
@@ -840,6 +937,9 @@ QImage SpriteSheetProvider::requestImage(const QString& /*id*/, QSize* size, con
     cfg.characterId = m_engine->equippedCharacterId();
     cfg.outfitId = m_engine->equippedOutfitId();
     cfg.desktopId = m_engine->equippedDesktopId();
+    cfg.deskSize = m_engine->deskSize();
+    cfg.monitorId = m_engine->equippedMonitorId();
+    cfg.screenAnimId = m_engine->equippedScreenAnimId();
     cfg.mascotId = m_engine->equippedMascotId();
     cfg.backgroundId = m_engine->equippedBackgroundId();
     cfg.windowWeather = m_engine->windowWeather();

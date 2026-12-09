@@ -814,6 +814,8 @@ int GamificationEngine::countUnlockedItems() const {
   for (const auto& c : keytap::allCharacters()) if (isItemUnlocked(c.minTotalKeys)) ++count;
   for (const auto& o : keytap::allOutfits()) if (isItemUnlocked(o.minTotalKeys, o.holidayMonth)) ++count;
   for (const auto& d : keytap::allDesktops()) if (isItemUnlocked(d.minTotalKeys, d.holidayMonth)) ++count;
+  for (const auto& mon : keytap::allMonitors()) if (isItemUnlocked(mon.minTotalKeys)) ++count;
+  for (const auto& sa : keytap::allScreenAnims()) if (isItemUnlocked(sa.minTotalKeys)) ++count;
   for (const auto& m : keytap::allMascots()) if (isItemUnlocked(m.minTotalKeys)) ++count;
   for (const auto& b : keytap::allBackgrounds()) if (isItemUnlocked(b.minTotalKeys)) ++count;
   for (const auto& a : keytap::allAccessories()) if (isItemUnlocked(a.minTotalKeys, a.holidayMonth1, a.holidayMonth2)) ++count;
@@ -872,6 +874,43 @@ void GamificationEngine::selectDesktop(const QString& id) {
     if (id == QLatin1String(d.id)) {
       if (!isItemUnlocked(d.minTotalKeys, d.holidayMonth) || m_equippedDesktopId == id) return;
       m_equippedDesktopId = id;
+      persistCustomization();
+      Q_EMIT customizationChanged();
+      bumpSpriteRevision();
+      return;
+    }
+  }
+}
+
+void GamificationEngine::setDeskSize(const QString& size) {
+  if (size != QLatin1String("short") && size != QLatin1String("normal") && size != QLatin1String("long")) {
+    return;
+  }
+  if (m_deskSize == size) return;
+  m_deskSize = size;
+  persistCustomization();
+  Q_EMIT customizationChanged();
+  bumpSpriteRevision();
+}
+
+void GamificationEngine::selectMonitor(const QString& id) {
+  for (const auto& m : keytap::allMonitors()) {
+    if (id == QLatin1String(m.id)) {
+      if (!isItemUnlocked(m.minTotalKeys) || m_equippedMonitorId == id) return;
+      m_equippedMonitorId = id;
+      persistCustomization();
+      Q_EMIT customizationChanged();
+      bumpSpriteRevision();
+      return;
+    }
+  }
+}
+
+void GamificationEngine::selectScreenAnim(const QString& id) {
+  for (const auto& s : keytap::allScreenAnims()) {
+    if (id == QLatin1String(s.id)) {
+      if (!isItemUnlocked(s.minTotalKeys) || m_equippedScreenAnimId == id) return;
+      m_equippedScreenAnimId = id;
       persistCustomization();
       Q_EMIT customizationChanged();
       bumpSpriteRevision();
@@ -1019,6 +1058,41 @@ QVariantList GamificationEngine::desktopsModel() const {
   return list;
 }
 
+QVariantList GamificationEngine::monitorsModel() const {
+  QVariantList list;
+  for (const auto& m : keytap::allMonitors()) {
+    const QString id = QString::fromLatin1(m.id);
+    QVariantMap item;
+    item.insert(QStringLiteral("id"), id);
+    item.insert(QStringLiteral("name"), QString::fromUtf8(m.name));
+    item.insert(QStringLiteral("description"), QString::fromUtf8(m.description));
+    item.insert(QStringLiteral("unlockLabel"), formatUnlockRequirement(m.minTotalKeys, ""));
+    item.insert(QStringLiteral("unlocked"), isItemUnlocked(m.minTotalKeys));
+    item.insert(QStringLiteral("equipped"), m_equippedMonitorId == id);
+    item.insert(QStringLiteral("previewColor"), QString::fromLatin1(m.bezelColor));
+    item.insert(QStringLiteral("accentColor"), QString::fromLatin1(m.standColor));
+    list.append(item);
+  }
+  return list;
+}
+
+QVariantList GamificationEngine::screenAnimsModel() const {
+  QVariantList list;
+  for (const auto& s : keytap::allScreenAnims()) {
+    const QString id = QString::fromLatin1(s.id);
+    QVariantMap item;
+    item.insert(QStringLiteral("id"), id);
+    item.insert(QStringLiteral("name"), QString::fromUtf8(s.name));
+    item.insert(QStringLiteral("description"), QString::fromUtf8(s.description));
+    item.insert(QStringLiteral("unlockLabel"), formatUnlockRequirement(s.minTotalKeys, ""));
+    item.insert(QStringLiteral("unlocked"), isItemUnlocked(s.minTotalKeys));
+    item.insert(QStringLiteral("equipped"), m_equippedScreenAnimId == id);
+    item.insert(QStringLiteral("previewColor"), QString::fromLatin1(s.previewColor));
+    list.append(item);
+  }
+  return list;
+}
+
 QVariantList GamificationEngine::mascotsModel() const {
   QVariantList list;
   for (const auto& m : keytap::allMascots()) {
@@ -1135,6 +1209,9 @@ void GamificationEngine::loadFromKConfig() {
   m_equippedCharacterId = customGroup.readEntry("Character", QStringLiteral("office_worker"));
   m_equippedOutfitId = customGroup.readEntry("Outfit", QStringLiteral("slate"));
   m_equippedDesktopId = customGroup.readEntry("Desktop", QStringLiteral("warm_oak"));
+  m_deskSize = customGroup.readEntry("DeskSize", QStringLiteral("normal"));
+  m_equippedMonitorId = customGroup.readEntry("Monitor", QStringLiteral("black"));
+  m_equippedScreenAnimId = customGroup.readEntry("ScreenAnim", QStringLiteral("code"));
   m_equippedMascotId = customGroup.readEntry("Mascot", QStringLiteral("none"));
   m_equippedBackgroundId = customGroup.readEntry("Background", QStringLiteral("live_window"));
   m_windowWeather = customGroup.readEntry("WindowWeather", QStringLiteral("auto"));
@@ -1221,6 +1298,9 @@ void GamificationEngine::persistCustomization() {
   customGroup.writeEntry("Character", m_equippedCharacterId);
   customGroup.writeEntry("Outfit", m_equippedOutfitId);
   customGroup.writeEntry("Desktop", m_equippedDesktopId);
+  customGroup.writeEntry("DeskSize", m_deskSize);
+  customGroup.writeEntry("Monitor", m_equippedMonitorId);
+  customGroup.writeEntry("ScreenAnim", m_equippedScreenAnimId);
   customGroup.writeEntry("Mascot", m_equippedMascotId);
   customGroup.writeEntry("Background", m_equippedBackgroundId);
   customGroup.writeEntry("WindowWeather", m_windowWeather);
