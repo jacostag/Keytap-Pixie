@@ -1,0 +1,13 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Id": "org.kde.keytap.applet",
+    "Name": "Keytap Desk Worker",
+    "Description": "Minimalist pixel-art office worker widget reacting to privacy-counted keystrokes.",
+    "Category": "Fun and Games",
+    "Icon": "input-keyboard",
+    "Version": "0.1.0",
+    "License": "GPL-3.0-or-later"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}
