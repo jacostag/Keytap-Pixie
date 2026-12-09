@@ -987,15 +987,59 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, scrX, scrY, scrW, scrH, QColor("#060A12"), ox, oy);
     px(p, scrX + 2 + (f % qMax(1, scrW - 4)), scrY + 3 + (f % 3) * 2, 2, 2, QColor("#475569"), ox, oy);
   } else if (cfg.screenAnimId == QLatin1String("matrix")) {
-    // Matrix Digital Rain!
-    px(p, scrX, scrY, scrW, scrH, QColor("#020804"), ox, oy);
+    // Authentic Matrix Digital Rain with staggered column speeds, glowing heads, and phosphor trails
+    px(p, scrX, scrY, scrW, scrH, QColor("#010703"), ox, oy);
+    if (scrW > 2 && scrH > 2) {
+      px(p, scrX + 1, scrY + 1, scrW - 2, scrH - 2, QColor("#031208"), ox, oy);
+    }
+
+    static constexpr int kColOffsets[] = {1, 7, 3, 10, 5, 0, 8, 2, 11, 6, 4, 9};
+    static constexpr int kColSpeeds[]  = {2, 3, 1, 2,  3, 2, 1, 3, 2,  1, 3, 2};
+    static constexpr int kTrailLens[]  = {6, 8, 5, 7,  8, 6, 5, 7, 6,  8, 5, 7};
+
+    const int speedBoost = isOverdrive ? 2 : (isFlow ? 1 : 0);
     for (int col = 0; col < scrW; col += 2) {
-      const int headY = (f * 3 + col * 2) % scrH;
-      for (int t = 0; t < 4; ++t) {
-        const int ry = (headY - t + scrH) % scrH;
-        const QColor c = (t == 0) ? QColor("#BBF7D0")
-          : (t == 1 ? QColor("#4ADE80") : (t == 2 ? QColor("#16A34A") : QColor("#14532D")));
+      const int idx = (col / 2) % 12;
+      const int speed = kColSpeeds[idx] + speedBoost;
+      const int trail = kTrailLens[idx];
+      const int headY = (kColOffsets[idx] + f * speed) % (scrH + 3);
+
+      for (int t = 0; t < trail; ++t) {
+        const int ry = headY - t;
+        if (ry < 0 || ry >= scrH) {
+          continue;
+        }
+        // Subtle shimmering glyph flicker inside the tail
+        if (t > 1 && t < trail - 1 && ((ry + f + idx) % 5 == 0)) {
+          px(p, scrX + col, scrY + ry, 1, 1, QColor("#0B3B1E"), ox, oy);
+          continue;
+        }
+        QColor c;
+        if (t == 0) {
+          c = QColor("#ECFEF2");      // glowing white-green leading glyph
+        } else if (t == 1) {
+          c = QColor("#86EFAC");      // bright neon mint
+        } else if (t == 2) {
+          c = QColor("#22C55E");      // vivid matrix green
+        } else if (t == 3) {
+          c = QColor("#16A34A");
+        } else if (t == 4) {
+          c = QColor("#15803D");
+        } else if (t == 5) {
+          c = QColor("#14532D");
+        } else {
+          c = QColor("#062E17");      // faint phosphor fade
+        }
         px(p, scrX + col, scrY + ry, 1, 1, c, ox, oy);
+      }
+
+      // Secondary fainter background raindrop on odd columns for depth
+      if (col + 1 < scrW && (isTyping || idx % 2 == 0)) {
+        const int bgY = (kColOffsets[(idx + 5) % 12] + f * 2) % scrH;
+        px(p, scrX + col + 1, scrY + bgY, 1, 1, QColor("#15803D"), ox, oy);
+        if (bgY > 0) {
+          px(p, scrX + col + 1, scrY + bgY - 1, 1, 1, QColor("#0A381D"), ox, oy);
+        }
       }
     }
   } else if (cfg.screenAnimId == QLatin1String("terminal")) {
