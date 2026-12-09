@@ -169,6 +169,7 @@ Kirigami.ApplicationWindow {
         id: customTabs
         Layout.fillWidth: true
 
+        QQC2.TabButton { text: i18n("Special Packs") }
         QQC2.TabButton { text: i18n("Characters") }
         QQC2.TabButton { text: i18n("Desktops") }
         QQC2.TabButton { text: i18n("Outfits & Colors") }
@@ -184,6 +185,93 @@ Kirigami.ApplicationWindow {
       StackLayout {
         Layout.fillWidth: true
         currentIndex: customTabs.currentIndex
+
+        // 0. Special Theme Packs Tab (One-click full themed bundles)
+        ColumnLayout {
+          spacing: Kirigami.Units.mediumSpacing
+
+          QQC2.Label {
+            text: i18n("Equip a full themed bundle (character, outfit, desktop, mascot, accessory, background & monitor animation) in one click, or mix & match pieces in the other tabs.")
+            opacity: 0.75
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+          }
+
+          Repeater {
+            model: engine.packsModel
+            delegate: Rectangle {
+              required property var modelData
+              Layout.fillWidth: true
+              implicitHeight: packRow.implicitHeight + 24
+              radius: 10
+              color: modelData.equipped
+                ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.16)
+                : Kirigami.Theme.alternateBackgroundColor
+              border.width: modelData.equipped ? 2 : 1
+              border.color: modelData.equipped ? modelData.accentColor : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.18)
+              opacity: modelData.unlocked ? 1.0 : 0.65
+
+              RowLayout {
+                id: packRow
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 12
+
+                Rectangle {
+                  width: 10
+                  Layout.fillHeight: true
+                  radius: 5
+                  color: modelData.accentColor
+                }
+
+                ColumnLayout {
+                  Layout.fillWidth: true
+                  spacing: 4
+
+                  RowLayout {
+                    spacing: 8
+                    QQC2.Label { text: modelData.name; font.bold: true; font.pointSize: 12 }
+                    Rectangle {
+                      implicitWidth: badgeLbl.implicitWidth + 10
+                      implicitHeight: badgeLbl.implicitHeight + 4
+                      radius: 4
+                      color: modelData.accentColor
+                      QQC2.Label {
+                        id: badgeLbl
+                        anchors.centerIn: parent
+                        text: modelData.themeBadge
+                        color: "#FFFFFF"
+                        font.pointSize: 8
+                        font.bold: true
+                      }
+                    }
+                  }
+
+                  QQC2.Label {
+                    text: modelData.description
+                    opacity: 0.8
+                    font.pointSize: 9
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                  }
+
+                  QQC2.Label {
+                    text: modelData.unlocked ? i18n("Unlocked") : i18n("Unlock: %1", modelData.unlockLabel)
+                    font.pointSize: 8
+                    opacity: 0.7
+                  }
+                }
+
+                QQC2.Button {
+                  text: modelData.equipped ? i18n("Equipped") : (modelData.unlocked ? i18n("Equip Full Pack") : i18n("Locked"))
+                  icon.name: modelData.equipped ? "checkmark" : "starred-symbolic"
+                  enabled: modelData.unlocked
+                  onClicked: engine.equipPack(modelData.id)
+                }
+              }
+            }
+          }
+        }
 
         // 1. Characters Tab
         GridLayout {

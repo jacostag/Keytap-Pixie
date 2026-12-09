@@ -1040,6 +1040,29 @@ void GamificationEngine::selectColor(const QString& hex) {
   bumpSpriteRevision();
 }
 
+void GamificationEngine::equipPack(const QString& packId) {
+  for (const auto& pack : keytap::allThemePacks()) {
+    if (packId == QLatin1String(pack.id)) {
+      if (!isItemUnlocked(pack.minTotalKeys, pack.holidayMonth)) return;
+      m_equippedCharacterId = QString::fromLatin1(pack.characterId);
+      m_equippedOutfitId = QString::fromLatin1(pack.outfitId);
+      m_equippedDesktopId = QString::fromLatin1(pack.desktopId);
+      m_equippedMascotId = QString::fromLatin1(pack.mascotId);
+      m_equippedBackgroundId = QString::fromLatin1(pack.backgroundId);
+      m_equippedMonitorId = QString::fromLatin1(pack.monitorId);
+      m_equippedScreenAnimId = QString::fromLatin1(pack.screenAnimId);
+      m_customColorHex.clear();
+
+      const QString packAcc = QString::fromLatin1(pack.accessoryId);
+      m_equippedAccessories = {QStringLiteral("coffee_mug"), QStringLiteral("mech_keyboard"), packAcc};
+      persistCustomization();
+      Q_EMIT customizationChanged();
+      bumpSpriteRevision();
+      return;
+    }
+  }
+}
+
 QVariantList GamificationEngine::achievementsModel() const {
   QVariantList list;
   for (const auto& a : keytap::allAchievements()) {
@@ -1247,6 +1270,28 @@ QVariantList GamificationEngine::colorSwatchesModel() const {
     item.insert(QStringLiteral("name"), QString::fromUtf8(s.name));
     item.insert(QStringLiteral("hex"), hex);
     item.insert(QStringLiteral("equipped"), m_customColorHex == hex);
+    list.append(item);
+  }
+  return list;
+}
+
+QVariantList GamificationEngine::packsModel() const {
+  QVariantList list;
+  for (const auto& pack : keytap::allThemePacks()) {
+    const QString id = QString::fromLatin1(pack.id);
+    const bool equipped = (m_equippedCharacterId == QLatin1String(pack.characterId)
+      && m_equippedOutfitId == QLatin1String(pack.outfitId)
+      && m_equippedDesktopId == QLatin1String(pack.desktopId)
+      && m_equippedBackgroundId == QLatin1String(pack.backgroundId));
+    QVariantMap item;
+    item.insert(QStringLiteral("id"), id);
+    item.insert(QStringLiteral("name"), QString::fromUtf8(pack.name));
+    item.insert(QStringLiteral("themeBadge"), QString::fromUtf8(pack.themeBadge));
+    item.insert(QStringLiteral("description"), QString::fromUtf8(pack.description));
+    item.insert(QStringLiteral("unlockLabel"), formatUnlockRequirement(pack.minTotalKeys, pack.holidayMonth == 10 ? "Halloween (Oct)" : ""));
+    item.insert(QStringLiteral("unlocked"), isItemUnlocked(pack.minTotalKeys, pack.holidayMonth));
+    item.insert(QStringLiteral("equipped"), equipped);
+    item.insert(QStringLiteral("accentColor"), QString::fromLatin1(pack.accentColor));
     list.append(item);
   }
   return list;
