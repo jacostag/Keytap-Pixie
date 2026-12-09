@@ -127,8 +127,10 @@ inline const std::vector<CharacterDef>& allCharacters() {
     {"cozy_bot", "Cozy Bot", "Friendly CRT desktop robot with glowing eyes.", 900, "#1ABC9C"},
     {"astronaut", "Space Astronaut", "Orbiting explorer with reflective gold visor.", 1100, "#F8FAFC"},
     {"cozy_frog", "Desk Frog", "Chill emerald frog with big eyes & rosy cheeks.", 1400, "#22C55E"},
+    {"pixel_knight", "Pixel Knight", "Valiant steel-helmed knight with crimson plume.", 1600, "#94A3B8"},
     {"pixel_wizard", "Pixel Wizard", "Pointed hat & glowing rune keyboard sparks.", 1800, "#8E44AD"},
     {"cyber_fox", "Cyber Fox", "Sleek crimson fox with glowing cyan cyber visor.", 2200, "#F97316"},
+    {"cozy_panda", "Cozy Panda", "Chill giant panda with round ears & calm focus.", 2600, "#E2E8F0"},
   };
   return kList;
 }
@@ -178,6 +180,51 @@ inline const std::vector<OutfitDef>& allOutfits() {
     {
       "tuxedo", "Midnight Tuxedo", "Formal black tuxedo with crisp bow tie.", 2000, 0, "",
       {"#111827", "#030712", "#F8FAFC", "#1F2937", "#4B5563", "#F0C8A8", "#D7A885", "#1F2937"}
+    },
+    // Unique Signature Character Outfits
+    {
+      "dev_bomber", "Studio Bomber (Dev)", "Signature Headphone Dev techwear bomber.", 150, 0, "",
+      {"#334155", "#1E293B", "#38BDF8", "#1E293B", "#475569", "#F0C8A8", "#D7A885", "#1E293B"}
+    },
+    {
+      "shiba_bandana", "Shiba Bandana Hoodie", "Signature Shiba Inu hoodie with red bandana.", 250, 0, "",
+      {"#EA580C", "#9A3412", "#DC2626", "#F59E0B", "#FBBF24", "#FEF3C7", "#FDE68A", "#451A03"}
+    },
+    {
+      "cat_bell_sweater", "Cat Bell Knit", "Signature Desk Cat mint sweater with gold bell.", 400, 0, "",
+      {"#2DD4BF", "#0F766E", "#FACC15", "#E67E22", "#F59E0B", "#FDEBD0", "#F5CBA7", "#134E4A"}
+    },
+    {
+      "shinobi_gi", "Shinobi Battle Gi", "Signature Ninja dark tunic with crimson sash.", 650, 0, "",
+      {"#18181B", "#09090B", "#DC2626", "#18181B", "#3F3F46", "#F0C8A8", "#D7A885", "#27272A"}
+    },
+    {
+      "mech_chassis", "Titanium Mech Plating", "Signature Cozy Bot chestplate with cyan core.", 900, 0, "",
+      {"#94A3B8", "#475569", "#22D3EE", "#64748B", "#CBD5E1", "#CBD5E1", "#94A3B8", "#334155"}
+    },
+    {
+      "eva_spacesuit", "EVA Mission Suit", "Signature Astronaut white suit with chest pack.", 1100, 0, "",
+      {"#F8FAFC", "#CBD5E1", "#3B82F6", "#F8FAFC", "#FFFFFF", "#F0C8A8", "#D7A885", "#475569"}
+    },
+    {
+      "frog_overalls", "Garden Overalls", "Signature Desk Frog denim overalls & sunny tee.", 1400, 0, "",
+      {"#2563EB", "#1D4ED8", "#FACC15", "#22C55E", "#4ADE80", "#BBF7D0", "#86EFAC", "#1E3A8A"}
+    },
+    {
+      "plate_armor", "Silver Plate Armor", "Signature Knight steel cuirass with gold crest.", 1600, 0, "",
+      {"#CBD5E1", "#64748B", "#FACC15", "#94A3B8", "#F1F5F9", "#F0C8A8", "#D7A885", "#334155"}
+    },
+    {
+      "arcane_robe", "Starlit Arcane Robe", "Signature Wizard indigo robe with gold runes.", 1800, 0, "",
+      {"#4C1D95", "#2E1065", "#FACC15", "#E2E8F0", "#FFFFFF", "#F0C8A8", "#D7A885", "#3B0764"}
+    },
+    {
+      "cyber_trench", "Neon Street Trench", "Signature Cyber Fox trench with glowing trim.", 2200, 0, "",
+      {"#1E293B", "#0F172A", "#06B6D4", "#DC2626", "#F97316", "#F8FAFC", "#CBD5E1", "#0F172A"}
+    },
+    {
+      "bamboo_vest", "Bamboo Kung-Fu Vest", "Signature Panda jade & gold martial vest.", 2600, 0, "",
+      {"#16A34A", "#14532D", "#FACC15", "#18181B", "#3F3F46", "#F8FAFC", "#CBD5E1", "#14532D"}
     },
     // Seasonal Holiday Outfits
     {
@@ -235,6 +282,7 @@ inline const std::vector<AccessoryDef>& allAccessories() {
     {"snack_bowl", "Desk Snack Bowl", "Tiny ceramic bowl of focus snacks.", 250, 0, 0, "", "#F59E0B"},
     {"headphones_stand", "Headphone Stand", "Minimalist desk stand with studio cans.", 300, 0, 0, "", "#64748B"},
     {"desk_mat", "Stitched Desk Mat", "Wide dark felt pad under keyboard & mouse.", 350, 0, 0, "", "#1E293B"},
+    {"mini_globe", "Spinning Desk Globe", "Brass-mounted pixel Earth globe spinning gently.", 400, 0, 0, "", "#0EA5E9"},
     {"desk_lamp", "Warm Architect Lamp", "Cantilevered lamp casting amber glow.", 450, 0, 0, "", "#FBBF24"},
     {"rubber_duck", "Rubber Duck", "Classic yellow debugging companion.", 600, 0, 0, "", "#FACC15"},
     {"pomodoro_clock", "Mini Desk Timer", "Compact focus timer on the right edge.", 800, 0, 0, "", "#DA4453"},
@@ -246,6 +294,7 @@ inline const std::vector<AccessoryDef>& allAccessories() {
     {"witch_set", "Witch Hat & Pumpkin", "Pointed witch hat + glowing jack-o'-lantern.", 300, 10, 0, "Halloween (Oct)", "#F97316"},
     {"party_set", "Party Hat & Confetti", "Celebration cone hat + floating confetti.", 300, 1, 0, "New Year (Jan)", "#F59E0B"},
     {"valentine_set", "Heart Mug & Rose", "Pink heart cup + desk rose vase.", 300, 2, 0, "Valentine's (Feb)", "#EC4899"},
+    {"easter_set", "Bunny Ears & Basket", "Pastel bunny ears + colorful Easter egg basket.", 300, 4, 0, "Easter (Apr)", "#C084FC"},
     {"summer_set", "Shades & Iced Drink", "Cool pixel sunglasses + iced citrus drink.", 300, 7, 8, "Summer (Jul-Aug)", "#06B6D4"},
   };
   return kList;
@@ -258,6 +307,7 @@ inline const std::vector<MascotDef>& allMascots() {
     {"calico_cat", "Calico Lounge Cat", "Patched white, orange & black cat lounging.", 100, "#F97316"},
     {"orange_cat", "Orange Tabby Cat", "Chonky ginger cat loafing under the desk.", 150, "#EA580C"},
     {"corgi_pup", "Cozy Corgi Pup", "Happy pixel corgi wagging beside the chair.", 200, "#E67E22"},
+    {"pixel_hamster", "Hamster in Wheel", "Energetic golden hamster running in its wheel.", 250, "#FBBF24"},
     {"floor_bunny", "Fluffy Desk Bunny", "Soft white bunny with twitching long ears.", 300, "#F8FAFC"},
     {"mini_roomba", "Mini Roomba Bot", "Autonomous floor vacuum scooting back & forth.", 400, "#38BDF8"},
     {"pixel_penguin", "Waddling Penguin", "Cute tuxedo penguin flapping its flippers.", 550, "#0EA5E9"},
@@ -279,6 +329,7 @@ inline const std::vector<BackgroundDef>& allBackgrounds() {
     {"fireplace", "Cozy Brick Fireplace", "Warm brick hearth with crackling pixel flames.", 450, "#991B1B", "#F97316"},
     {"string_lights", "Warm Fairy Lights", "Draped golden string lights glowing softly.", 500, "#1E293B", "#FBBF24"},
     {"arcade_cabinet", "Retro Arcade Cabinet", "Classic standing arcade with animated mini-screen.", 650, "#312E81", "#EC4899"},
+    {"vinyl_corner", "Vinyl Record & Speaker", "Spinning turntable & pulsing hi-fi tower speaker.", 750, "#78350F", "#F59E0B"},
     {"plant_wall", "Indoor Plant Shelf", "Tiered wooden shelves with hanging vines & ferns.", 800, "#15803D", "#84CC16"},
     {"neon_studio", "Neon Accent Wall", "Acoustic studio panels with glowing LED strip.", 850, "#1E1B4B", "#EC4899"},
   };
