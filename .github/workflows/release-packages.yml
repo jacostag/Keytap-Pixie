@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - main
-    tags:
-      - "v*"
   workflow_dispatch:
+
+concurrency:
+  group: release-packages
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -18,7 +20,7 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install build dependencies
         run: |
@@ -47,7 +49,7 @@ jobs:
           ./scripts/build-bin-tarball.sh
 
       - name: Upload tarball artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: keytap-tarball
           path: dist/keytap-*.tar.gz
@@ -59,7 +61,7 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install build dependencies
         run: |
@@ -93,7 +95,7 @@ jobs:
           cp /tmp/arch-build/packaging/arch/*.pkg.tar.zst dist-arch/
 
       - name: Upload Arch package artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: keytap-arch
           path: dist-arch/*.pkg.tar.zst
@@ -107,10 +109,10 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Download precompiled -bin tarball
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: keytap-tarball
           path: dist
@@ -138,7 +140,7 @@ jobs:
           cp /tmp/arch-bin-build/packaging/arch-bin/keytap-bin-*.pkg.tar.zst dist-arch-bin/
 
       - name: Upload Arch keytap-bin artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: keytap-arch-bin
           path: dist-arch-bin/keytap-bin-*.pkg.tar.zst
@@ -150,7 +152,7 @@ jobs:
     container: fedora:latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install build dependencies
         run: |
@@ -189,7 +191,7 @@ jobs:
           cp "${HOME}"/rpmbuild/RPMS/*/*.rpm dist-fedora/
 
       - name: Upload Fedora RPM artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: keytap-fedora
           path: dist-fedora/*.rpm
@@ -201,7 +203,7 @@ jobs:
     container: debian:trixie
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install build dependencies
         env:
@@ -237,7 +239,7 @@ jobs:
           cp "${DEB_FILE}" "dist-debian/keytap-${VERSION}-debian-trixie-amd64.deb"
 
       - name: Upload Debian DEB artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: keytap-debian
           path: dist-debian/keytap-*-debian-trixie-amd64.deb
@@ -249,7 +251,7 @@ jobs:
     container: ubuntu:25.04
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install build dependencies
         env:
@@ -285,7 +287,7 @@ jobs:
           cp "${DEB_FILE}" "dist-ubuntu/keytap-${VERSION}-ubuntu-25.04-amd64.deb"
 
       - name: Upload Ubuntu DEB artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: keytap-ubuntu
           path: dist-ubuntu/keytap-*-ubuntu-25.04-amd64.deb
@@ -302,8 +304,11 @@ jobs:
       - build-ubuntu
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
       - name: Download all package artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: release-packages
           merge-multiple: true
@@ -312,50 +317,51 @@ jobs:
         run: ls -lh release-packages/
 
       - name: Upload combined release-packages artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-packages
           path: release-packages/*
           if-no-files-found: error
 
-      - name: Create versioned GitHub Release (on v* tag)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.ref_name }}
-          name: Keytap ${{ github.ref_name }}
-          body: |
-            Precompiled Linux release packages for **Keytap ${{ github.ref_name }}** (KDE Plasma 6 Typing Companion).
+      - name: Publish versioned GitHub Release as Latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n 's/^project(keytap VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          TAG="v${VERSION}"
 
-            ### Included Precompiled Packages (No Build Required)
-            - **Precompiled Binary Bundle**: `keytap-*-linux-x86_64-bin.tar.gz`
-            - **Universal Linux Tarball**: `keytap-*-linux-x86_64.tar.gz`
-            - **Arch Linux (`keytap` & `keytap-bin`)**: `*.pkg.tar.zst`
-            - **Fedora**: `*.rpm`
-            - **Debian Trixie**: `keytap-*-debian-trixie-amd64.deb`
-            - **Ubuntu 25.04**: `keytap-*-ubuntu-25.04-amd64.deb`
-          draft: false
-          prerelease: false
-          make_latest: true
-          files: release-packages/*
+          cat <<EOF > release-notes.md
+          Precompiled Linux release packages for **Keytap ${TAG}** (KDE Plasma 6 Typing Companion).
 
-      - name: Create or update rolling latest GitHub Release
-        if: "!startsWith(github.ref, 'refs/tags/v')"
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest
-          name: Keytap Latest Release
-          body: |
-            Automated rolling precompiled release packages for **Keytap** (KDE Plasma 6 Typing Companion).
+          ### Included Precompiled Packages (No Build Required)
+          - **Precompiled Binary Bundle**: \`keytap-${VERSION}-linux-x86_64-bin.tar.gz\`
+          - **Universal Linux Tarball**: \`keytap-${VERSION}-linux-x86_64.tar.gz\`
+          - **Arch Linux (\`keytap\` & \`keytap-bin\`)**: \`*.pkg.tar.zst\`
+          - **Fedora**: \`*.rpm\`
+          - **Debian Trixie**: \`keytap-${VERSION}-debian-trixie-amd64.deb\`
+          - **Ubuntu 25.04**: \`keytap-${VERSION}-ubuntu-25.04-amd64.deb\`
+          EOF
 
-            ### Included Precompiled Packages (No Build Required)
-            - **Precompiled Binary Bundle**: `keytap-*-linux-x86_64-bin.tar.gz`
-            - **Universal Linux Tarball**: `keytap-*-linux-x86_64.tar.gz`
-            - **Arch Linux (`keytap` & `keytap-bin`)**: `*.pkg.tar.zst`
-            - **Fedora**: `*.rpm`
-            - **Debian Trixie**: `keytap-*-debian-trixie-amd64.deb`
-            - **Ubuntu 25.04**: `keytap-*-ubuntu-25.04-amd64.deb`
-          draft: false
-          prerelease: false
-          make_latest: true
-          files: release-packages/*
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "Updating existing release ${TAG} and pruning stale assets..."
+            EXISTING_ASSETS=$(gh release view "${TAG}" --json assets --jq '.assets[].name')
+            for asset in ${EXISTING_ASSETS}; do
+              if [ ! -f "release-packages/${asset}" ]; then
+                echo "Deleting stale asset: ${asset}"
+                gh release delete-asset "${TAG}" "${asset}" --yes
+              fi
+            done
+            gh release upload "${TAG}" release-packages/* --clobber
+            gh release edit "${TAG}" \
+              --title "Keytap ${TAG}" \
+              --notes-file release-notes.md \
+              --latest
+          else
+            echo "Creating new release ${TAG} as Latest..."
+            gh release create "${TAG}" release-packages/* \
+              --target "${GITHUB_SHA}" \
+              --title "Keytap ${TAG}" \
+              --notes-file release-notes.md \
+              --latest
+          fi

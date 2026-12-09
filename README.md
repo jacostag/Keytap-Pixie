@@ -2,6 +2,16 @@
 
 Lightweight, privacy-first gamified keystroke companion for **Linux Wayland** and **KDE Plasma 6** built with **Qt6**, **Kirigami 6**, **LayerShellQt**, and **libevdev**.
 
+## Screenshots
+
+<p align="center">
+  <img src="assets/screenshots/showcase.png" alt="Keytap-Pixie Floating Widget Showcase" width="760" />
+</p>
+
+| Cozy Workspace | Superheroes Pack | Fantasy Realm Pack | Halloween Horrors Pack |
+| :---: | :---: | :---: | :---: |
+| ![Cozy Workspace](assets/screenshots/widget-default.png) | ![Superheroes Pack](assets/screenshots/widget-superheroes.png) | ![Fantasy Realm Pack](assets/screenshots/widget-fantasy.png) | ![Halloween Horrors Pack](assets/screenshots/widget-halloween.png) |
+
 ## Privacy Guarantee
 `keytap-daemon` reads kernel `EV_KEY` press events (`value == 1`) and **immediately discards `ev.code`**. No characters, keycodes, or window titles are ever stored, logged, or sent over D-Bus.
 
@@ -16,22 +26,22 @@ Lightweight, privacy-first gamified keystroke companion for **Linux Wayland** an
 
 ### Download Precompiled Releases (No Build Required)
 
-Ready-to-install precompiled Linux packages are published automatically on the **Keytap-Pixie** GitHub Releases page under both versioned tags (e.g., `v1.1.0`) and the rolling `latest` release:
+Ready-to-install precompiled Linux packages are published automatically on the **[Keytap-Pixie Latest Release](https://github.com/jacostag/Keytap-Pixie/releases/latest)** page:
 
-- **Precompiled Binary Bundle**: `keytap-1.1.0-linux-x86_64-bin.tar.gz`
-- **Universal Tarball**: `keytap-1.1.0-linux-x86_64.tar.gz`
-- **Arch Linux (`keytap` & `keytap-bin`)**: `keytap-1.1.0-1-x86_64.pkg.tar.zst` / `keytap-bin-1.1.0-1-x86_64.pkg.tar.zst`
-- **Fedora**: `keytap-1.1.0-1.*.x86_64.rpm`
-- **Debian Trixie**: `keytap-1.1.0-debian-trixie-amd64.deb`
-- **Ubuntu 25.04**: `keytap-1.1.0-ubuntu-25.04-amd64.deb`
+- **Precompiled Binary Bundle**: `keytap-1.1.1-linux-x86_64-bin.tar.gz`
+- **Universal Tarball**: `keytap-1.1.1-linux-x86_64.tar.gz`
+- **Arch Linux (`keytap` & `keytap-bin`)**: `keytap-1.1.1-1-x86_64.pkg.tar.zst` / `keytap-bin-1.1.1-1-x86_64.pkg.tar.zst`
+- **Fedora**: `keytap-1.1.1-1.*.x86_64.rpm`
+- **Debian Trixie**: `keytap-1.1.1-debian-trixie-amd64.deb`
+- **Ubuntu 25.04**: `keytap-1.1.1-ubuntu-25.04-amd64.deb`
 
-Visit the **Releases** tab of the `Keytap-Pixie` repository to download the package for your distribution.
+Visit the **[Releases](https://github.com/jacostag/Keytap-Pixie/releases/latest)** tab of the `Keytap-Pixie` repository to download the package for your distribution.
 
 ### Precompiled Binary Bundle / Universal Tarball (`.tar.gz`)
 
 ```bash
-tar -xzf keytap-1.1.0-linux-x86_64-bin.tar.gz
-cd keytap-1.1.0-linux-x86_64-bin
+tar -xzf keytap-1.1.1-linux-x86_64-bin.tar.gz
+cd keytap-1.1.1-linux-x86_64-bin
 sudo ./install.sh
 ```
 
@@ -48,7 +58,7 @@ To uninstall later, run `sudo ./uninstall.sh` from the extracted directory.
 Install the prebuilt package from GitHub Releases (no compilation needed):
 
 ```bash
-sudo pacman -U keytap-bin-1.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U keytap-bin-1.1.1-1-x86_64.pkg.tar.zst
 ```
 
 Or package locally without compiling using `packaging/arch-bin/PKGBUILD` (or build from source via `packaging/arch/PKGBUILD`):
@@ -63,7 +73,7 @@ makepkg -si
 Install the prebuilt RPM from GitHub Releases:
 
 ```bash
-sudo dnf install ./keytap-1.1.0-*.x86_64.rpm
+sudo dnf install ./keytap-1.1.1-*.x86_64.rpm
 ```
 
 ### Debian / Ubuntu (`.deb`)
@@ -72,10 +82,10 @@ Install the prebuilt `.deb` package for your release from GitHub Releases:
 
 ```bash
 # Debian Trixie
-sudo apt install ./keytap-1.1.0-debian-trixie-amd64.deb
+sudo apt install ./keytap-1.1.1-debian-trixie-amd64.deb
 
 # Ubuntu 25.04
-sudo apt install ./keytap-1.1.0-ubuntu-25.04-amd64.deb
+sudo apt install ./keytap-1.1.1-ubuntu-25.04-amd64.deb
 ```
 
 ## Build from Source
