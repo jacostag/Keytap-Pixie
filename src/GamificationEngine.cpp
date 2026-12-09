@@ -898,10 +898,12 @@ void GamificationEngine::randomizeSelection() {
     if (isItemUnlocked(wc.minTotalKeys)) clocks.append(QString::fromLatin1(wc.id));
   }
   for (const auto& w : keytap::allWalls()) {
-    if (isItemUnlocked(w.minTotalKeys)) walls.append(QString::fromLatin1(w.id));
+    const QString wid = QString::fromLatin1(w.id);
+    if (wid != QLatin1String("none") && isItemUnlocked(w.minTotalKeys)) walls.append(wid);
   }
   for (const auto& fl : keytap::allFloors()) {
-    if (isItemUnlocked(fl.minTotalKeys)) floors.append(QString::fromLatin1(fl.id));
+    const QString fid = QString::fromLatin1(fl.id);
+    if (fid != QLatin1String("none") && isItemUnlocked(fl.minTotalKeys)) floors.append(fid);
   }
   for (const auto& a : keytap::allAccessories()) {
     if (isItemUnlocked(a.minTotalKeys, a.holidayMonth1, a.holidayMonth2)) accs.append(QString::fromLatin1(a.id));
@@ -1113,6 +1115,9 @@ void GamificationEngine::equipPack(const QString& packId) {
       m_equippedBackgroundId = QString::fromLatin1(pack.backgroundId);
       m_equippedMonitorId = QString::fromLatin1(pack.monitorId);
       m_equippedScreenAnimId = QString::fromLatin1(pack.screenAnimId);
+      m_equippedWallClockId = QString::fromLatin1(pack.wallClockId);
+      m_equippedWallId = QString::fromLatin1(pack.wallId);
+      m_equippedFloorId = QString::fromLatin1(pack.floorId);
       m_customColorHex.clear();
 
       const QString packAcc = QString::fromLatin1(pack.accessoryId);
@@ -1485,7 +1490,10 @@ QVariantList GamificationEngine::packsModel() const {
     const bool equipped = (m_equippedCharacterId == QLatin1String(pack.characterId)
       && m_equippedOutfitId == QLatin1String(pack.outfitId)
       && m_equippedDesktopId == QLatin1String(pack.desktopId)
-      && m_equippedBackgroundId == QLatin1String(pack.backgroundId));
+      && m_equippedBackgroundId == QLatin1String(pack.backgroundId)
+      && m_equippedWallClockId == QLatin1String(pack.wallClockId)
+      && m_equippedWallId == QLatin1String(pack.wallId)
+      && m_equippedFloorId == QLatin1String(pack.floorId));
     QVariantMap item;
     item.insert(QStringLiteral("id"), id);
     item.insert(QStringLiteral("name"), QString::fromUtf8(pack.name));

@@ -137,6 +137,9 @@ struct ThemePackDef {
   const char* monitorId;
   const char* screenAnimId;
   const char* accessoryId;
+  const char* wallClockId;
+  const char* wallId;
+  const char* floorId;
 };
 
 struct ColorSwatchDef {
@@ -290,6 +293,10 @@ inline const std::vector<OutfitDef>& allOutfits() {
       {"#EC4899", "#BE185D", "#FCE7F3", "#3F2727", "#6B4242", "#F2CCA8", "#D9AE88", "#4A2033"}
     },
     {
+      "lunar_silk", "Lunar New Year Silk Tunic", "Festive crimson silk tunic with gold frog-knot trim.", 500, 2, "Lunar New Year (Feb)",
+      {"#B91C1C", "#7F1D1D", "#FACC15", "#18181B", "#3F3F46", "#F0C8A8", "#D7A885", "#450A0A"}
+    },
+    {
       "stpatricks_vest", "Shamrock Emerald Vest", "Festive emerald vest with gold trim.", 500, 3, "St. Patrick's (Mar)",
       {"#15803D", "#14532D", "#FACC15", "#7C2D12", "#B45309", "#F0C8A8", "#D7A885", "#1E3A2F"}
     },
@@ -318,6 +325,7 @@ inline const std::vector<DesktopDef>& allDesktops() {
     {"marble_white", "Carrara Marble", "Polished white marble top with gold legs.", 500, 0, "", "#E2E8F0", "#F8FAFC", "#CBD5E1", "#D4AF37", "#F1F5F9"},
     {"bamboo_zen", "Bamboo Zen", "Light eco bamboo desk with calm grain.", 650, 0, "", "#C8A96A", "#DFC48C", "#9A7E48", "#4A5568", "#84CC16"},
     {"rgb_cyber", "RGB Cyber Desk", "Carbon black battlestation with neon trim.", 700, 0, "", "#1E293B", "#38BDF8", "#0F172A", "#111827", "#A855F7"},
+    {"copper_industrial", "Copper Industrial", "Hammered warm copper top with riveted iron legs.", 800, 0, "", "#B86B43", "#D98A5C", "#7C3F23", "#27272A", "#F59E0B"},
     {"retro_teak", "Vintage Teak", "Mid-century warm amber teak desk.", 950, 0, "", "#B45309", "#D97706", "#78350F", "#451A03", "#F59E0B"},
     {"sakura_wood", "Sakura Birch", "Soft blush-tinted birch wood desk.", 1100, 0, "", "#D4A5A5", "#F2C6C6", "#9E7676", "#6B5B5B", "#F472B6"},
     {"winter_frost", "Winter Frost Desk", "Icy snow-dusted cedar desk.", 1500, 12, "Christmas (Dec)", "#93C5FD", "#EFF6FF", "#60A5FA", "#334155", "#E0F2FE"},
@@ -356,6 +364,7 @@ inline const std::vector<AccessoryDef>& allAccessories() {
     {"witch_set", "Witch Hat & Pumpkin", "Pointed witch hat + glowing jack-o'-lantern.", 300, 10, 0, "Halloween (Oct)", "#F97316"},
     {"party_set", "Party Hat & Confetti", "Celebration cone hat + floating confetti.", 300, 1, 0, "New Year (Jan)", "#F59E0B"},
     {"valentine_set", "Heart Mug & Rose", "Pink heart cup + desk rose vase.", 300, 2, 0, "Valentine's (Feb)", "#EC4899"},
+    {"stpatricks_set", "Leprechaun Hat & Clover Pot", "Emerald buckled top hat + lucky shamrock desk pot.", 300, 3, 0, "St. Patrick's (Mar)", "#16A34A"},
     {"easter_set", "Bunny Ears & Basket", "Pastel bunny ears + colorful Easter egg basket.", 300, 4, 0, "Easter (Apr)", "#C084FC"},
     {"summer_set", "Shades & Iced Drink", "Cool pixel sunglasses + iced citrus drink.", 300, 7, 8, "Summer (Jul-Aug)", "#06B6D4"},
   };
@@ -371,6 +380,7 @@ inline const std::vector<MascotDef>& allMascots() {
     {"corgi_pup", "Cozy Corgi Pup", "Happy pixel corgi wagging beside the chair.", 200, "#E67E22"},
     {"pixel_hamster", "Hamster in Wheel", "Energetic golden hamster running in its wheel.", 250, "#FBBF24"},
     {"floor_bunny", "Fluffy Desk Bunny", "Soft white bunny with twitching long ears.", 300, "#F8FAFC"},
+    {"baby_otter", "Playful Baby Otter", "Cozy river otter lounging with its favorite pebble.", 350, "#92400E"},
     {"mini_roomba", "Mini Roomba Bot", "Autonomous floor vacuum scooting back & forth.", 400, "#38BDF8"},
     {"pixel_penguin", "Waddling Penguin", "Cute tuxedo penguin flapping its flippers.", 550, "#0EA5E9"},
     {"pixel_slime", "Bouncy Pixel Slime", "Translucent emerald slime hopping along the floor.", 700, "#22C55E"},
@@ -391,6 +401,7 @@ inline const std::vector<BackgroundDef>& allBackgrounds() {
     {"city_window", "Night City Window", "Starry moonlit window with distant skyline.", 100, "#0F172A", "#38BDF8"},
     {"day_window", "Sunny Sky Window", "Bright blue sky with drifting pixel clouds.", 200, "#38BDF8", "#FDE047"},
     {"aquarium", "Glowing Pixel Aquarium", "Illuminated fish tank with swimming fish & bubbles.", 250, "#0284C7", "#F97316"},
+    {"rainy_mountain", "Rainy Mountain Window", "Misty alpine peaks framed in wood with gentle rain.", 300, "#334155", "#38BDF8"},
     {"bookshelf", "Cozy Bookshelf", "Warm wooden shelves filled with colorful books.", 350, "#78350F", "#F59E0B"},
     {"fireplace", "Cozy Brick Fireplace", "Warm brick hearth with crackling pixel flames.", 450, "#991B1B", "#F97316"},
     {"string_lights", "Warm Fairy Lights", "Draped golden string lights glowing softly.", 500, "#1E293B", "#FBBF24"},
@@ -425,6 +436,7 @@ inline const std::vector<RoomSurfaceDef>& allWalls() {
     {"slate_studio", "Matte Slate Wall", "Modern dark blue-gray studio backdrop.", 50, "#263040", "#1E293B"},
     {"red_brick", "Exposed Red Brick", "Classic loft red brickwork with mortar lines.", 150, "#8B3A2B", "#5C241B"},
     {"sage_wainscot", "Sage Wainscoting", "Calming sage green wall with cream paneling.", 250, "#6B8E78", "#E5DFD3"},
+    {"shoji_wall", "Japanese Shoji Wall", "Warm rice-paper lattice panels framed in cedar.", 300, "#F5EFE0", "#784421"},
     {"wood_slats", "Acoustic Wood Slats", "Vertical walnut slats over dark acoustic felt.", 400, "#6B4423", "#1E293B"},
     {"pastel_stripes", "Pastel Wallpaper", "Soft cream & dusty-blue vertical stripes.", 550, "#DCE7F2", "#C0D2E4"},
     {"concrete_loft", "Industrial Concrete", "Architectural textured gray concrete panels.", 700, "#64748B", "#475569"},
@@ -442,6 +454,7 @@ inline const std::vector<RoomSurfaceDef>& allFloors() {
     {"dark_walnut_floor", "Dark Espresso Parquet", "Rich dark walnut studio wood flooring.", 50, "#4A3224", "#332117"},
     {"checker_tile", "Retro Checkerboard", "Classic cream & charcoal tiled studio floor.", 150, "#E2E8F0", "#334155"},
     {"cozy_rug", "Woven Studio Rug", "Oak flooring topped with a cozy rust-cream rug.", 250, "#B45309", "#FEF3C7"},
+    {"herringbone_parquet", "Herringbone Parquet", "Classic diagonal warm honey-oak wood parquet.", 300, "#B08253", "#855D37"},
     {"slate_tile", "Modern Slate Tiles", "Cool architectural charcoal stone tiles.", 400, "#475569", "#334155"},
     {"tatami_mat", "Japanese Tatami Mats", "Woven straw tatami with dark green borders.", 550, "#C7B98B", "#14532D"},
     {"terracotta_tile", "Terracotta Tiles", "Warm Mediterranean clay square tiles.", 700, "#C26D4A", "#9A4E31"},
@@ -474,6 +487,7 @@ inline const std::vector<MonitorDef>& allMonitors() {
     {"silver", "Brushed Silver Display", "Minimalist anodized aluminum studio monitor.", 150, "#CBD5E1", "#94A3B8"},
     {"white", "Minimal White Display", "Crisp matte white bezel & clean pedestal.", 300, "#F8FAFC", "#E2E8F0"},
     {"crt", "Retro Beige CRT", "Chunky 90s curved CRT monitor with green LED.", 500, "#D6CFC2", "#B5ACA0"},
+    {"holo_glass", "Holographic Glass Display", "Translucent cyan frameless display with glowing base.", 700, "#38BDF8", "#0EA5E9"},
     {"ultrawide", "Curved Ultrawide", "Extra-wide battlestation monitor with accent chin.", 900, "#0F172A", "#38BDF8"},
   };
   return kList;
@@ -498,21 +512,24 @@ inline const std::vector<ThemePackDef>& allThemePacks() {
   static const std::vector<ThemePackDef> kList = {
     {
       "superheroes", "Superheroes Pack", "HERO HQ",
-      "Caped Vigilante, Crimson & Gold Suit, Command Console, Caped Super Pup, Signal Beacon, Rooftop Spotlight & Tactical Radar.",
+      "Caped Vigilante, Crimson & Gold Suit, Command Console, Super Pup, Signal Beacon, Rooftop Spotlight, Tactical Radar, Neon Clock & Cyber Room.",
       300, 0, "#DC2626",
-      "pixel_hero", "hero_suit", "hero_command", "super_pup", "hero_rooftop", "ultrawide", "radar_scan", "hero_beacon"
+      "pixel_hero", "hero_suit", "hero_command", "super_pup", "hero_rooftop", "ultrawide", "radar_scan", "hero_beacon",
+      "neon_ring", "cyber_grid", "cyber_floor"
     },
     {
       "fantasy", "Fantasy Realm Pack", "ARCANE",
-      "High Elf Archmage, Emerald Ranger Tunic, Enchanted Rune Desk, Ember Phoenix Chick, Crystal Ball, Castle Arch & Arcane Runes.",
+      "High Elf Archmage, Emerald Tunic, Enchanted Rune Desk, Ember Phoenix, Crystal Ball, Castle Arch, Arcane Runes, Cuckoo Clock & Stone Room.",
       300, 0, "#10B981",
-      "elf_mage", "elven_tunic", "enchanted_oak", "mini_phoenix", "castle_tower", "black", "arcane_runes", "crystal_ball"
+      "elf_mage", "elven_tunic", "enchanted_oak", "mini_phoenix", "castle_tower", "black", "arcane_runes", "crystal_ball",
+      "cuckoo_clock", "gothic_stone", "cobblestone"
     },
     {
       "halloween", "Halloween Horrors Pack", "SPOOKY",
-      "Count Pixel (plus Spooky Skeleton), Velvet Cape, Haunted Manor Desk, Friendly Ghost, Bubbling Cauldron, Blood Moon & Haunted Glitch.",
+      "Count Pixel (plus Spooky Skeleton), Velvet Cape, Haunted Manor Desk, Friendly Ghost, Cauldron, Blood Moon, Glitch, Kit-Cat Clock & Gothic Room.",
       300, 10, "#A855F7",
-      "pixel_vampire", "vampire_cape", "haunted_coffin", "spooky_ghost", "haunted_graveyard", "crt", "haunted_static", "bubbling_cauldron"
+      "pixel_vampire", "vampire_cape", "haunted_coffin", "spooky_ghost", "haunted_graveyard", "crt", "haunted_static", "bubbling_cauldron",
+      "cat_pendulum", "gothic_stone", "dark_walnut_floor"
     },
   };
   return kList;
