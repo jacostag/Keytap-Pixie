@@ -822,6 +822,9 @@ int GamificationEngine::countUnlockedItems() const {
   for (const auto& sa : keytap::allScreenAnims()) if (isItemUnlocked(sa.minTotalKeys)) ++count;
   for (const auto& m : keytap::allMascots()) if (isItemUnlocked(m.minTotalKeys)) ++count;
   for (const auto& b : keytap::allBackgrounds()) if (isItemUnlocked(b.minTotalKeys)) ++count;
+  for (const auto& wc : keytap::allWallClocks()) if (isItemUnlocked(wc.minTotalKeys)) ++count;
+  for (const auto& w : keytap::allWalls()) if (isItemUnlocked(w.minTotalKeys)) ++count;
+  for (const auto& fl : keytap::allFloors()) if (isItemUnlocked(fl.minTotalKeys)) ++count;
   for (const auto& a : keytap::allAccessories()) if (isItemUnlocked(a.minTotalKeys, a.holidayMonth1, a.holidayMonth2)) ++count;
   return count;
 }
@@ -861,7 +864,7 @@ void GamificationEngine::randomizeSelection() {
     return pool.at(rng->bounded(pool.size()));
   };
 
-  QStringList chars, outfits, desktops, monitors, anims, mascots, bgs, accs, colors;
+  QStringList chars, outfits, desktops, monitors, anims, mascots, bgs, clocks, walls, floors, accs, colors;
   for (const auto& c : keytap::allCharacters()) {
     if (isItemUnlocked(c.minTotalKeys)) chars.append(QString::fromLatin1(c.id));
   }
@@ -883,6 +886,15 @@ void GamificationEngine::randomizeSelection() {
   for (const auto& b : keytap::allBackgrounds()) {
     if (isItemUnlocked(b.minTotalKeys)) bgs.append(QString::fromLatin1(b.id));
   }
+  for (const auto& wc : keytap::allWallClocks()) {
+    if (isItemUnlocked(wc.minTotalKeys)) clocks.append(QString::fromLatin1(wc.id));
+  }
+  for (const auto& w : keytap::allWalls()) {
+    if (isItemUnlocked(w.minTotalKeys)) walls.append(QString::fromLatin1(w.id));
+  }
+  for (const auto& fl : keytap::allFloors()) {
+    if (isItemUnlocked(fl.minTotalKeys)) floors.append(QString::fromLatin1(fl.id));
+  }
   for (const auto& a : keytap::allAccessories()) {
     if (isItemUnlocked(a.minTotalKeys, a.holidayMonth1, a.holidayMonth2)) accs.append(QString::fromLatin1(a.id));
   }
@@ -899,6 +911,9 @@ void GamificationEngine::randomizeSelection() {
   m_equippedScreenAnimId = pickOne(anims, m_equippedScreenAnimId);
   m_equippedMascotId = pickOne(mascots, m_equippedMascotId);
   m_equippedBackgroundId = pickOne(bgs, m_equippedBackgroundId);
+  m_equippedWallClockId = pickOne(clocks, m_equippedWallClockId);
+  m_equippedWallId = pickOne(walls, m_equippedWallId);
+  m_equippedFloorId = pickOne(floors, m_equippedFloorId);
   m_customColorHex = pickOne(colors, QString());
 
   // Pick 2 to 4 random unlocked accessories
@@ -1010,6 +1025,45 @@ void GamificationEngine::selectBackground(const QString& id) {
     if (id == QLatin1String(b.id)) {
       if (!isItemUnlocked(b.minTotalKeys) || m_equippedBackgroundId == id) return;
       m_equippedBackgroundId = id;
+      persistCustomization();
+      Q_EMIT customizationChanged();
+      bumpSpriteRevision();
+      return;
+    }
+  }
+}
+
+void GamificationEngine::selectWallClock(const QString& id) {
+  for (const auto& wc : keytap::allWallClocks()) {
+    if (id == QLatin1String(wc.id)) {
+      if (!isItemUnlocked(wc.minTotalKeys) || m_equippedWallClockId == id) return;
+      m_equippedWallClockId = id;
+      persistCustomization();
+      Q_EMIT customizationChanged();
+      bumpSpriteRevision();
+      return;
+    }
+  }
+}
+
+void GamificationEngine::selectWall(const QString& id) {
+  for (const auto& w : keytap::allWalls()) {
+    if (id == QLatin1String(w.id)) {
+      if (!isItemUnlocked(w.minTotalKeys) || m_equippedWallId == id) return;
+      m_equippedWallId = id;
+      persistCustomization();
+      Q_EMIT customizationChanged();
+      bumpSpriteRevision();
+      return;
+    }
+  }
+}
+
+void GamificationEngine::selectFloor(const QString& id) {
+  for (const auto& fl : keytap::allFloors()) {
+    if (id == QLatin1String(fl.id)) {
+      if (!isItemUnlocked(fl.minTotalKeys) || m_equippedFloorId == id) return;
+      m_equippedFloorId = id;
       persistCustomization();
       Q_EMIT customizationChanged();
       bumpSpriteRevision();
@@ -1224,6 +1278,60 @@ QVariantList GamificationEngine::backgroundsModel() const {
   return list;
 }
 
+QVariantList GamificationEngine::wallClocksModel() const {
+  QVariantList list;
+  for (const auto& wc : keytap::allWallClocks()) {
+    const QString id = QString::fromLatin1(wc.id);
+    QVariantMap item;
+    item.insert(QStringLiteral("id"), id);
+    item.insert(QStringLiteral("name"), QString::fromUtf8(wc.name));
+    item.insert(QStringLiteral("description"), QString::fromUtf8(wc.description));
+    item.insert(QStringLiteral("unlockLabel"), formatUnlockRequirement(wc.minTotalKeys, ""));
+    item.insert(QStringLiteral("unlocked"), isItemUnlocked(wc.minTotalKeys));
+    item.insert(QStringLiteral("equipped"), m_equippedWallClockId == id);
+    item.insert(QStringLiteral("previewColor"), QString::fromLatin1(wc.previewColor));
+    item.insert(QStringLiteral("accentColor"), QString::fromLatin1(wc.accentColor));
+    list.append(item);
+  }
+  return list;
+}
+
+QVariantList GamificationEngine::wallsModel() const {
+  QVariantList list;
+  for (const auto& w : keytap::allWalls()) {
+    const QString id = QString::fromLatin1(w.id);
+    QVariantMap item;
+    item.insert(QStringLiteral("id"), id);
+    item.insert(QStringLiteral("name"), QString::fromUtf8(w.name));
+    item.insert(QStringLiteral("description"), QString::fromUtf8(w.description));
+    item.insert(QStringLiteral("unlockLabel"), formatUnlockRequirement(w.minTotalKeys, ""));
+    item.insert(QStringLiteral("unlocked"), isItemUnlocked(w.minTotalKeys));
+    item.insert(QStringLiteral("equipped"), m_equippedWallId == id);
+    item.insert(QStringLiteral("previewColor"), QString::fromLatin1(w.primaryColor));
+    item.insert(QStringLiteral("accentColor"), QString::fromLatin1(w.secondaryColor));
+    list.append(item);
+  }
+  return list;
+}
+
+QVariantList GamificationEngine::floorsModel() const {
+  QVariantList list;
+  for (const auto& fl : keytap::allFloors()) {
+    const QString id = QString::fromLatin1(fl.id);
+    QVariantMap item;
+    item.insert(QStringLiteral("id"), id);
+    item.insert(QStringLiteral("name"), QString::fromUtf8(fl.name));
+    item.insert(QStringLiteral("description"), QString::fromUtf8(fl.description));
+    item.insert(QStringLiteral("unlockLabel"), formatUnlockRequirement(fl.minTotalKeys, ""));
+    item.insert(QStringLiteral("unlocked"), isItemUnlocked(fl.minTotalKeys));
+    item.insert(QStringLiteral("equipped"), m_equippedFloorId == id);
+    item.insert(QStringLiteral("previewColor"), QString::fromLatin1(fl.primaryColor));
+    item.insert(QStringLiteral("accentColor"), QString::fromLatin1(fl.secondaryColor));
+    list.append(item);
+  }
+  return list;
+}
+
 QVariantList GamificationEngine::everydayAccessoriesModel() const {
   QVariantList list;
   for (const auto& a : keytap::allAccessories()) {
@@ -1332,6 +1440,9 @@ void GamificationEngine::loadFromKConfig() {
   m_equippedScreenAnimId = customGroup.readEntry("ScreenAnim", QStringLiteral("code"));
   m_equippedMascotId = customGroup.readEntry("Mascot", QStringLiteral("none"));
   m_equippedBackgroundId = customGroup.readEntry("Background", QStringLiteral("live_window"));
+  m_equippedWallClockId = customGroup.readEntry("WallClock", QStringLiteral("classic_round"));
+  m_equippedWallId = customGroup.readEntry("Wall", QStringLiteral("none"));
+  m_equippedFloorId = customGroup.readEntry("Floor", QStringLiteral("none"));
   m_windowWeather = customGroup.readEntry("WindowWeather", QStringLiteral("auto"));
   m_equippedAccessories = customGroup.readEntry(
     "Accessories",
@@ -1422,6 +1533,9 @@ void GamificationEngine::persistCustomization() {
   customGroup.writeEntry("ScreenAnim", m_equippedScreenAnimId);
   customGroup.writeEntry("Mascot", m_equippedMascotId);
   customGroup.writeEntry("Background", m_equippedBackgroundId);
+  customGroup.writeEntry("WallClock", m_equippedWallClockId);
+  customGroup.writeEntry("Wall", m_equippedWallId);
+  customGroup.writeEntry("Floor", m_equippedFloorId);
   customGroup.writeEntry("WindowWeather", m_windowWeather);
   customGroup.writeEntry("Accessories", m_equippedAccessories);
   customGroup.writeEntry("CustomColorHex", m_customColorHex);

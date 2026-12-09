@@ -26,6 +26,9 @@ struct RenderConfig {
   QString screenAnimId;
   QString mascotId;
   QString backgroundId;
+  QString wallClockId;
+  QString wallId;
+  QString floorId;
   QString windowWeather;
   QSet<QString> accessories;
   QString customColorHex;
@@ -53,6 +56,221 @@ void box(QPainter& p, int x, int y, int w, int h, const QColor& fill, int ox, in
 // ---------------------------------------------------------------------------
 // 0. Side Room Backgrounds (left 24x64 column: x = 1..22)
 // ---------------------------------------------------------------------------
+// Draws optional full-width room wall (y = 0..48)
+void drawWall(QPainter& p, const QString& wallId, int f, int ox, int oy) {
+  if (wallId == QLatin1String("none") || wallId.isEmpty()) return;
+
+  if (wallId == QLatin1String("warm_cream")) {
+    px(p, 0, 0, kGridW, 48, QColor("#EFE7DA"), ox, oy);
+    px(p, 0, 45, kGridW, 3, QColor("#8C6D53"), ox, oy); // oak baseboard
+    px(p, 0, 45, kGridW, 1, QColor("#A68568"), ox, oy);
+  } else if (wallId == QLatin1String("slate_studio")) {
+    px(p, 0, 0, kGridW, 48, QColor("#263040"), ox, oy);
+    px(p, 0, 45, kGridW, 3, QColor("#18202B"), ox, oy);
+  } else if (wallId == QLatin1String("red_brick")) {
+    px(p, 0, 0, kGridW, 48, QColor("#7F2F23"), ox, oy);
+    for (int y = 0; y < 46; y += 4) {
+      px(p, 0, y, kGridW, 1, QColor("#541D15"), ox, oy);
+      const int shift = ((y / 4) % 2) * 4;
+      for (int x = shift; x < kGridW; x += 8) {
+        px(p, x, y, 1, 4, QColor("#541D15"), ox, oy);
+      }
+    }
+    px(p, 0, 45, kGridW, 3, QColor("#3B2314"), ox, oy);
+  } else if (wallId == QLatin1String("sage_wainscot")) {
+    px(p, 0, 0, kGridW, 30, QColor("#6B8E78"), ox, oy);
+    px(p, 0, 30, kGridW, 18, QColor("#E5DFD3"), ox, oy);
+    px(p, 0, 29, kGridW, 2, QColor("#CBD5E1"), ox, oy); // chair rail
+    for (int x = 6; x < kGridW; x += 12) {
+      px(p, x, 33, 8, 11, QColor("#D6CFC2"), ox, oy);
+      px(p, x + 1, 34, 6, 9, QColor("#EFE7DA"), ox, oy);
+    }
+  } else if (wallId == QLatin1String("wood_slats")) {
+    px(p, 0, 0, kGridW, 48, QColor("#1E242E"), ox, oy);
+    for (int x = 1; x < kGridW; x += 4) {
+      px(p, x, 0, 2, 46, QColor("#6B4423"), ox, oy);
+      px(p, x, 0, 1, 46, QColor("#855830"), ox, oy);
+    }
+    px(p, 0, 45, kGridW, 3, QColor("#18181B"), ox, oy);
+  } else if (wallId == QLatin1String("pastel_stripes")) {
+    px(p, 0, 0, kGridW, 48, QColor("#DCE7F2"), ox, oy);
+    for (int x = 0; x < kGridW; x += 6) {
+      px(p, x, 0, 3, 46, QColor("#C8DAEB"), ox, oy);
+    }
+    px(p, 0, 45, kGridW, 3, QColor("#F8FAFC"), ox, oy);
+  } else if (wallId == QLatin1String("concrete_loft")) {
+    px(p, 0, 0, kGridW, 48, QColor("#64748B"), ox, oy);
+    for (int x = 22; x < kGridW; x += 22) {
+      px(p, x, 0, 1, 46, QColor("#475569"), ox, oy);
+    }
+    px(p, 0, 23, kGridW, 1, QColor("#475569"), ox, oy);
+    px(p, 0, 45, kGridW, 3, QColor("#334155"), ox, oy);
+  } else if (wallId == QLatin1String("midnight_stars")) {
+    px(p, 0, 0, kGridW, 48, QColor("#131B36"), ox, oy);
+    for (int i = 0; i < 14; ++i) {
+      const int sx = (i * 17 + 5) % kGridW;
+      const int sy = (i * 11 + 3) % 40;
+      px(p, sx, sy, 1, 1, ((i + f) % 3 == 0) ? QColor("#FEF08A") : QColor("#94A3B8"), ox, oy);
+    }
+    px(p, 0, 45, kGridW, 3, QColor("#0B1120"), ox, oy);
+  } else if (wallId == QLatin1String("cyber_grid")) {
+    px(p, 0, 0, kGridW, 48, QColor("#160C2B"), ox, oy);
+    for (int x = 0; x < kGridW; x += 8) {
+      px(p, x, 0, 1, 46, QColor(236, 72, 153, 45), ox, oy);
+    }
+    for (int y = 0; y < 46; y += 8) {
+      px(p, 0, y, kGridW, 1, QColor(56, 189, 248, 45), ox, oy);
+    }
+    px(p, 0, 45, kGridW, 3, QColor("#38BDF8"), ox, oy);
+  } else if (wallId == QLatin1String("gothic_stone")) {
+    px(p, 0, 0, kGridW, 48, QColor("#475569"), ox, oy);
+    for (int y = 0; y < 48; y += 6) {
+      px(p, 0, y, kGridW, 1, QColor("#1E293B"), ox, oy);
+      const int shift = ((y / 6) % 2) * 5;
+      for (int x = shift; x < kGridW; x += 10) {
+        px(p, x, y, 1, 6, QColor("#1E293B"), ox, oy);
+      }
+    }
+  }
+}
+
+// Draws optional full-width room floor (y = 48..64)
+void drawFloor(QPainter& p, const QString& floorId, int f, int ox, int oy) {
+  if (floorId == QLatin1String("none") || floorId.isEmpty()) return;
+
+  if (floorId == QLatin1String("oak_planks")) {
+    px(p, 0, 48, kGridW, 16, QColor("#9C7A5B"), ox, oy);
+    for (int y = 48; y < 64; y += 4) {
+      px(p, 0, y, kGridW, 1, QColor("#7A5C40"), ox, oy);
+      const int shift = ((y / 4) % 2) * 7;
+      for (int x = shift; x < kGridW; x += 14) {
+        px(p, x, y, 1, 4, QColor("#7A5C40"), ox, oy);
+      }
+    }
+  } else if (floorId == QLatin1String("dark_walnut_floor")) {
+    px(p, 0, 48, kGridW, 16, QColor("#4A3224"), ox, oy);
+    for (int y = 48; y < 64; y += 4) {
+      px(p, 0, y, kGridW, 1, QColor("#2D1C12"), ox, oy);
+    }
+  } else if (floorId == QLatin1String("checker_tile")) {
+    for (int y = 48; y < 64; y += 4) {
+      for (int x = 0; x < kGridW; x += 4) {
+        const bool light = (((x / 4) + (y / 4)) % 2 == 0);
+        px(p, x, y, 4, 4, light ? QColor("#E2E8F0") : QColor("#334155"), ox, oy);
+      }
+    }
+  } else if (floorId == QLatin1String("cozy_rug")) {
+    px(p, 0, 48, kGridW, 16, QColor("#8C6D53"), ox, oy);
+    box(p, 14, 51, 60, 11, QColor("#B45309"), ox, oy, QColor("#FEF3C7"));
+    px(p, 17, 53, 54, 7, QColor("#92400E"), ox, oy);
+    px(p, 20, 55, 48, 3, QColor("#FDE68A"), ox, oy);
+  } else if (floorId == QLatin1String("slate_tile")) {
+    px(p, 0, 48, kGridW, 16, QColor("#475569"), ox, oy);
+    for (int y = 48; y < 64; y += 5) px(p, 0, y, kGridW, 1, QColor("#334155"), ox, oy);
+    for (int x = 0; x < kGridW; x += 10) px(p, x, 48, 1, 16, QColor("#334155"), ox, oy);
+  } else if (floorId == QLatin1String("tatami_mat")) {
+    px(p, 0, 48, kGridW, 16, QColor("#C7B98B"), ox, oy);
+    px(p, 0, 48, kGridW, 2, QColor("#14532D"), ox, oy);
+    px(p, 0, 62, kGridW, 2, QColor("#14532D"), ox, oy);
+    px(p, 43, 48, 2, 16, QColor("#14532D"), ox, oy);
+  } else if (floorId == QLatin1String("terracotta_tile")) {
+    px(p, 0, 48, kGridW, 16, QColor("#C26D4A"), ox, oy);
+    for (int y = 48; y < 64; y += 4) px(p, 0, y, kGridW, 1, QColor("#9A4E31"), ox, oy);
+    for (int x = 0; x < kGridW; x += 8) px(p, x, 48, 1, 16, QColor("#9A4E31"), ox, oy);
+  } else if (floorId == QLatin1String("plush_carpet")) {
+    px(p, 0, 48, kGridW, 16, QColor("#1E293B"), ox, oy);
+    for (int y = 50; y < 63; y += 3) {
+      for (int x = 2; x < kGridW; x += 6) {
+        px(p, x, y, 2, 1, QColor("#334155"), ox, oy);
+      }
+    }
+  } else if (floorId == QLatin1String("cyber_floor")) {
+    px(p, 0, 48, kGridW, 16, QColor("#090D16"), ox, oy);
+    for (int y = 49; y < 64; y += 4) px(p, 0, y, kGridW, 1, QColor(56, 189, 248, 95), ox, oy);
+    for (int x = 4; x < kGridW; x += 10) px(p, x, 48, 1, 16, QColor(168, 85, 247, 95), ox, oy);
+    px(p, 0, 48, kGridW, 1, (f % 2 == 0) ? QColor("#38BDF8") : QColor("#EC4899"), ox, oy);
+  } else if (floorId == QLatin1String("cobblestone")) {
+    px(p, 0, 48, kGridW, 16, QColor("#52525B"), ox, oy);
+    for (int y = 48; y < 64; y += 4) {
+      px(p, 0, y, kGridW, 1, QColor("#27272A"), ox, oy);
+      const int shift = ((y / 4) % 2) * 4;
+      for (int x = shift; x < kGridW; x += 8) {
+        px(p, x, y, 1, 4, QColor("#27272A"), ox, oy);
+      }
+    }
+  }
+}
+
+// Draws 5 wall clock styles mounted beside the window / bookshelf (x = 25..37, y = 4..18)
+void drawWallClock(QPainter& p, const QString& clockId, int f, int ox, int oy) {
+  if (clockId == QLatin1String("none") || clockId.isEmpty()) return;
+
+  const QTime now = QTime::currentTime();
+  if (clockId == QLatin1String("classic_round")) {
+    // Classic white round analog wall clock with live hour/minute hands
+    box(p, 26, 5, 11, 11, QColor("#F8FAFC"), ox, oy);
+    px(p, 31, 6, 1, 1, QColor("#64748B"), ox, oy);  // 12
+    px(p, 35, 10, 1, 1, QColor("#64748B"), ox, oy); // 3
+    px(p, 31, 14, 1, 1, QColor("#64748B"), ox, oy); // 6
+    px(p, 27, 10, 1, 1, QColor("#64748B"), ox, oy); // 9
+    // Hour & minute hands (simplified 4-quadrant crisp pixel hands)
+    const int hQuad = (now.hour() % 12) / 3;
+    const int mQuad = now.minute() / 15;
+    if (hQuad == 0) px(p, 31, 8, 1, 3, kOutline, ox, oy);
+    else if (hQuad == 1) px(p, 31, 10, 3, 1, kOutline, ox, oy);
+    else if (hQuad == 2) px(p, 31, 10, 1, 3, kOutline, ox, oy);
+    else px(p, 29, 10, 3, 1, kOutline, ox, oy);
+
+    if (mQuad == 0) px(p, 31, 7, 1, 4, QColor("#DC2626"), ox, oy);
+    else if (mQuad == 1) px(p, 31, 10, 4, 1, QColor("#DC2626"), ox, oy);
+    else if (mQuad == 2) px(p, 31, 10, 1, 4, QColor("#DC2626"), ox, oy);
+    else px(p, 28, 10, 4, 1, QColor("#DC2626"), ox, oy);
+    px(p, 31, 10, 1, 1, kOutline, ox, oy);
+  } else if (clockId == QLatin1String("digital_led")) {
+    // Sleek black digital LED wall clock with glowing red digits & blinking colon
+    box(p, 24, 7, 15, 7, QColor("#0F172A"), ox, oy);
+    px(p, 26, 9, 2, 3, QColor("#EF4444"), ox, oy);
+    px(p, 29, 9, 2, 3, QColor("#EF4444"), ox, oy);
+    if (f % 2 == 0) {
+      px(p, 32, 9, 1, 1, QColor("#FCA5A5"), ox, oy); // blinking colon
+      px(p, 32, 11, 1, 1, QColor("#FCA5A5"), ox, oy);
+    }
+    px(p, 34, 9, 3, 3, QColor("#EF4444"), ox, oy);
+  } else if (clockId == QLatin1String("cuckoo_clock")) {
+    // Cozy alpine wooden chalet clock with pitched roof & swinging brass pendulum
+    px(p, 26, 5, 11, 2, QColor("#92400E"), ox, oy); // roof
+    px(p, 28, 3, 7, 2, QColor("#B45309"), ox, oy);
+    box(p, 27, 7, 9, 9, QColor("#78350F"), ox, oy); // chalet body
+    px(p, 30, 8, 3, 2, QColor("#FDE047"), ox, oy);  // cuckoo window
+    px(p, 29, 11, 5, 4, QColor("#FEF3C7"), ox, oy); // dial
+    px(p, 31, 12, 1, 2, kOutline, ox, oy);
+    // Swinging brass pendulum
+    const int pShift = (f == 1) ? -1 : ((f == 3) ? 1 : 0);
+    px(p, 31 + pShift, 16, 1, 3, QColor("#D97706"), ox, oy);
+    px(p, 30 + pShift, 19, 3, 2, QColor("#FACC15"), ox, oy);
+  } else if (clockId == QLatin1String("neon_ring")) {
+    // Glowing cyan/magenta minimalist neon wall clock
+    const QColor ring = (f % 2 == 0) ? QColor("#38BDF8") : QColor("#EC4899");
+    box(p, 26, 5, 11, 11, QColor("#0F172A"), ox, oy, ring);
+    px(p, 31, 7, 1, 4, QColor("#38BDF8"), ox, oy);
+    px(p, 31, 10, 3, 1, QColor("#EC4899"), ox, oy);
+    px(p, 31, 10, 1, 1, QColor("#FFFFFF"), ox, oy);
+  } else if (clockId == QLatin1String("cat_pendulum")) {
+    // Retro Kit-Cat black wall clock with wagging tail pendulum!
+    px(p, 27, 3, 2, 2, QColor("#18181B"), ox, oy); // ears
+    px(p, 33, 3, 2, 2, QColor("#18181B"), ox, oy);
+    box(p, 27, 5, 8, 5, QColor("#18181B"), ox, oy); // head
+    px(p, 29, 7, 1, 1, QColor("#FACC15"), ox, oy);  // yellow cat eyes
+    px(p, 32, 7, 1, 1, QColor("#FACC15"), ox, oy);
+    box(p, 27, 10, 8, 7, QColor("#18181B"), ox, oy); // body dial
+    px(p, 29, 11, 4, 4, QColor("#F8FAFC"), ox, oy);  // white clock face
+    px(p, 31, 12, 1, 2, kOutline, ox, oy);
+    // Animated wagging cat-tail pendulum
+    const int tailX = (f == 1) ? 29 : ((f == 3) ? 32 : 30);
+    px(p, tailX, 17, 2, 4, QColor("#18181B"), ox, oy);
+  }
+}
+
 void drawWindowWeather(QPainter& p, const QString& weatherMode, int f, int ox, int oy) {
   QString mode = weatherMode;
   if (mode == QLatin1String("auto")) {
@@ -539,9 +757,15 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
   const int ox = cellOx + (hasSideBg ? 24 : 12);
   const int oy = cellOy;
 
+  // -1. Optional Room Wall & Floor (full width of cell)
+  drawWall(p, cfg.wallId, f, cellOx, cellOy);
+  drawFloor(p, cfg.floorId, f, cellOx, cellOy);
+
+  // 0. Side Room Background & Wall Clock beside it
   if (hasSideBg) {
     drawSideBackground(p, cfg.backgroundId, cfg.windowWeather, f, cellOx, cellOy);
   }
+  drawWallClock(p, cfg.wallClockId, f, cellOx, cellOy);
 
   QColor shirtColor(outfit.palette.shirt);
   QColor shirtShadow(outfit.palette.shirtShadow);
@@ -1136,58 +1360,55 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, scrX, scrY, scrW, scrH, QColor("#060A12"), ox, oy);
     px(p, scrX + 2 + (f % qMax(1, scrW - 4)), scrY + 3 + (f % 3) * 2, 2, 2, QColor("#475569"), ox, oy);
   } else if (cfg.screenAnimId == QLatin1String("matrix")) {
-    // Authentic Matrix Digital Rain with staggered column speeds, glowing heads, and phosphor trails
-    px(p, scrX, scrY, scrW, scrH, QColor("#010703"), ox, oy);
-    if (scrW > 2 && scrH > 2) {
-      px(p, scrX + 1, scrY + 1, scrW - 2, scrH - 2, QColor("#031208"), ox, oy);
+    // High-density native-pixel Matrix Digital Rain (draws micro-glyph streams at 1px native resolution!)
+    const int sx0 = (scrX + ox) * kCellScale;
+    const int sy0 = (scrY + oy) * kCellScale;
+    const int sw = scrW * kCellScale;
+    const int sh = scrH * kCellScale;
+
+    p.fillRect(sx0, sy0, sw, sh, QColor("#010602"));
+    if (sw > 4 && sh > 4) {
+      p.fillRect(sx0 + 1, sy0 + 1, sw - 2, sh - 2, QColor("#021006"));
     }
 
-    static constexpr int kColOffsets[] = {1, 7, 3, 10, 5, 0, 8, 2, 11, 6, 4, 9};
-    static constexpr int kColSpeeds[]  = {2, 3, 1, 2,  3, 2, 1, 3, 2,  1, 3, 2};
-    static constexpr int kTrailLens[]  = {6, 8, 5, 7,  8, 6, 5, 7, 6,  8, 5, 7};
+    static constexpr int kSeeds[] = {3, 19, 7, 29, 13, 2, 23, 11, 31, 5, 17, 27, 9, 21, 15, 1, 25, 4};
+    static constexpr int kSpds[]  = {3, 5,  2, 4,  6,  3, 5,  2,  4,  3, 6,  2,  5, 3,  4,  2, 5,  3};
+    const int boost = isOverdrive ? 3 : (isFlow ? 2 : (isTyping ? 1 : 0));
 
-    const int speedBoost = isOverdrive ? 2 : (isFlow ? 1 : 0);
-    for (int col = 0; col < scrW; col += 2) {
-      const int idx = (col / 2) % 12;
-      const int speed = kColSpeeds[idx] + speedBoost;
-      const int trail = kTrailLens[idx];
-      const int headY = (kColOffsets[idx] + f * speed) % (scrH + 3);
+    // Step every 3 native pixels horizontally -> 13 to 20 crisp micro-streams!
+    for (int col = 1; col < sw - 2; col += 3) {
+      const int idx = (col / 3) % 18;
+      const int speed = kSpds[idx] + boost;
+      const int headY = (kSeeds[idx] + f * speed) % (sh + 12);
+      const int trailLen = 12 + (idx % 6);
 
-      for (int t = 0; t < trail; ++t) {
-        const int ry = headY - t;
-        if (ry < 0 || ry >= scrH) {
-          continue;
-        }
-        // Subtle shimmering glyph flicker inside the tail
-        if (t > 1 && t < trail - 1 && ((ry + f + idx) % 5 == 0)) {
-          px(p, scrX + col, scrY + ry, 1, 1, QColor("#0B3B1E"), ox, oy);
-          continue;
-        }
+      for (int t = 0; t < trailLen; t += 2) {
+        const int py = headY - t;
+        if (py < 1 || py >= sh - 2) continue;
+
         QColor c;
         if (t == 0) {
-          c = QColor("#ECFEF2");      // glowing white-green leading glyph
-        } else if (t == 1) {
-          c = QColor("#86EFAC");      // bright neon mint
+          c = QColor("#FFFFFF");      // bright white-green leading glyph
         } else if (t == 2) {
-          c = QColor("#22C55E");      // vivid matrix green
-        } else if (t == 3) {
+          c = QColor("#86EFAC");      // vivid neon mint
+        } else if (t <= 4) {
+          c = QColor("#22C55E");      // iconic Matrix green
+        } else if (t <= 8) {
           c = QColor("#16A34A");
-        } else if (t == 4) {
+        } else if (t <= 12) {
           c = QColor("#15803D");
-        } else if (t == 5) {
-          c = QColor("#14532D");
         } else {
-          c = QColor("#062E17");      // faint phosphor fade
+          c = QColor("#063319");      // deep phosphor tail fade
         }
-        px(p, scrX + col, scrY + ry, 1, 1, c, ox, oy);
-      }
 
-      // Secondary fainter background raindrop on odd columns for depth
-      if (col + 1 < scrW && (isTyping || idx % 2 == 0)) {
-        const int bgY = (kColOffsets[(idx + 5) % 12] + f * 2) % scrH;
-        px(p, scrX + col + 1, scrY + bgY, 1, 1, QColor("#15803D"), ox, oy);
-        if (bgY > 0) {
-          px(p, scrX + col + 1, scrY + bgY - 1, 1, 1, QColor("#0A381D"), ox, oy);
+        // Draw tiny 2x1 / 1x2 katakana-like micro-glyph fragments
+        const int glyphShape = (idx + py + f) % 3;
+        if (glyphShape == 0) {
+          p.fillRect(sx0 + col, sy0 + py, 2, 1, c);
+        } else if (glyphShape == 1) {
+          p.fillRect(sx0 + col, sy0 + py, 1, 2, c);
+        } else {
+          p.fillRect(sx0 + col + 1, sy0 + py, 1, 2, c);
         }
       }
     }
@@ -1581,6 +1802,9 @@ QImage SpriteSheetProvider::requestImage(const QString& /*id*/, QSize* size, con
     cfg.screenAnimId = m_engine->equippedScreenAnimId();
     cfg.mascotId = m_engine->equippedMascotId();
     cfg.backgroundId = m_engine->equippedBackgroundId();
+    cfg.wallClockId = m_engine->equippedWallClockId();
+    cfg.wallId = m_engine->equippedWallId();
+    cfg.floorId = m_engine->equippedFloorId();
     cfg.windowWeather = m_engine->windowWeather();
     const QStringList acc = m_engine->equippedAccessories();
     cfg.accessories = QSet<QString>(acc.begin(), acc.end());

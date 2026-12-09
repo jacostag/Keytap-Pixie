@@ -77,6 +77,9 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(QString equippedScreenAnimId READ equippedScreenAnimId NOTIFY customizationChanged)
   Q_PROPERTY(QString equippedMascotId READ equippedMascotId NOTIFY customizationChanged)
   Q_PROPERTY(QString equippedBackgroundId READ equippedBackgroundId NOTIFY customizationChanged)
+  Q_PROPERTY(QString equippedWallClockId READ equippedWallClockId NOTIFY customizationChanged)
+  Q_PROPERTY(QString equippedWallId READ equippedWallId NOTIFY customizationChanged)
+  Q_PROPERTY(QString equippedFloorId READ equippedFloorId NOTIFY customizationChanged)
   Q_PROPERTY(QString windowWeather READ windowWeather WRITE setWindowWeather NOTIFY customizationChanged)
   Q_PROPERTY(QStringList equippedAccessories READ equippedAccessories NOTIFY customizationChanged)
   Q_PROPERTY(QString customColorHex READ customColorHex NOTIFY customizationChanged)
@@ -92,6 +95,9 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(QVariantList screenAnimsModel READ screenAnimsModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList mascotsModel READ mascotsModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList backgroundsModel READ backgroundsModel NOTIFY customizationChanged)
+  Q_PROPERTY(QVariantList wallClocksModel READ wallClocksModel NOTIFY customizationChanged)
+  Q_PROPERTY(QVariantList wallsModel READ wallsModel NOTIFY customizationChanged)
+  Q_PROPERTY(QVariantList floorsModel READ floorsModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList everydayAccessoriesModel READ everydayAccessoriesModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList holidayAccessoriesModel READ holidayAccessoriesModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList holidayOutfitsModel READ holidayOutfitsModel NOTIFY customizationChanged)
@@ -194,6 +200,9 @@ public:
   QString equippedScreenAnimId() const { return m_equippedScreenAnimId; }
   QString equippedMascotId() const { return m_equippedMascotId; }
   QString equippedBackgroundId() const { return m_equippedBackgroundId; }
+  QString equippedWallClockId() const { return m_equippedWallClockId; }
+  QString equippedWallId() const { return m_equippedWallId; }
+  QString equippedFloorId() const { return m_equippedFloorId; }
   QString windowWeather() const { return m_windowWeather; }
   void setWindowWeather(const QString& weather);
   QStringList equippedAccessories() const { return m_equippedAccessories; }
@@ -214,6 +223,9 @@ public:
   QVariantList screenAnimsModel() const;
   QVariantList mascotsModel() const;
   QVariantList backgroundsModel() const;
+  QVariantList wallClocksModel() const;
+  QVariantList wallsModel() const;
+  QVariantList floorsModel() const;
   QVariantList everydayAccessoriesModel() const;
   QVariantList holidayAccessoriesModel() const;
   QVariantList colorSwatchesModel() const;
@@ -244,6 +256,9 @@ public:
   Q_INVOKABLE void selectScreenAnim(const QString& id);
   Q_INVOKABLE void selectMascot(const QString& id);
   Q_INVOKABLE void selectBackground(const QString& id);
+  Q_INVOKABLE void selectWallClock(const QString& id);
+  Q_INVOKABLE void selectWall(const QString& id);
+  Q_INVOKABLE void selectFloor(const QString& id);
   Q_INVOKABLE void toggleAccessory(const QString& id);
   Q_INVOKABLE void selectColor(const QString& hex);
   Q_INVOKABLE void equipPack(const QString& packId);
@@ -341,6 +356,9 @@ private:
   QString m_equippedScreenAnimId = QStringLiteral("code");
   QString m_equippedMascotId = QStringLiteral("none");
   QString m_equippedBackgroundId = QStringLiteral("live_window");
+  QString m_equippedWallClockId = QStringLiteral("classic_round");
+  QString m_equippedWallId = QStringLiteral("none");
+  QString m_equippedFloorId = QStringLiteral("none");
   QString m_windowWeather = QStringLiteral("auto");
   QStringList m_equippedAccessories = {
     QStringLiteral("coffee_mug"),

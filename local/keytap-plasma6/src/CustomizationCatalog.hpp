@@ -78,6 +78,24 @@ struct BackgroundDef {
   const char* accentColor;
 };
 
+struct WallClockDef {
+  const char* id;
+  const char* name;
+  const char* description;
+  quint64 minTotalKeys;
+  const char* previewColor;
+  const char* accentColor;
+};
+
+struct RoomSurfaceDef {
+  const char* id;
+  const char* name;
+  const char* description;
+  quint64 minTotalKeys;
+  const char* primaryColor;
+  const char* secondaryColor;
+};
+
 struct AchievementDef {
   const char* id;
   const char* title;
@@ -384,6 +402,52 @@ inline const std::vector<BackgroundDef>& allBackgrounds() {
     {"hero_rooftop", "Hero Rooftop Signal", "Superhero Pack — dramatic night city with sky spotlight.", 300, "#0F172A", "#FACC15"},
     {"castle_tower", "Wizard Castle Arch", "Fantasy Pack — stone arch with floating magic lanterns.", 300, "#312E81", "#A855F7"},
     {"haunted_graveyard", "Blood Moon Window", "Halloween Pack — crimson moon, bats & haunted tree.", 300, "#450A0A", "#EF4444"},
+  };
+  return kList;
+}
+
+inline const std::vector<WallClockDef>& allWallClocks() {
+  static const std::vector<WallClockDef> kList = {
+    {"none", "No Wall Clock", "Keep the wall space open.", 0, "#334155", "#64748B"},
+    {"classic_round", "Classic Round Clock", "White analog dial with live clock hands.", 50, "#F8FAFC", "#1E293B"},
+    {"digital_led", "Digital LED Clock", "Sleek black wall clock with glowing red digits.", 150, "#0F172A", "#EF4444"},
+    {"cuckoo_clock", "Wooden Cuckoo Clock", "Cozy chalet clock with swinging brass pendulum.", 300, "#78350F", "#F59E0B"},
+    {"neon_ring", "Neon Cyber Clock", "Minimalist dark ring with glowing cyan/pink glow.", 500, "#1E1B4B", "#38BDF8"},
+    {"cat_pendulum", "Kit-Cat Wall Clock", "Retro black cat clock with wagging tail pendulum.", 750, "#18181B", "#FACC15"},
+  };
+  return kList;
+}
+
+inline const std::vector<RoomSurfaceDef>& allWalls() {
+  static const std::vector<RoomSurfaceDef> kList = {
+    {"none", "No Wall (Transparent)", "Keep the backdrop transparent.", 0, "#334155", "#64748B"},
+    {"warm_cream", "Warm Cream Plaster", "Cozy sunlit plaster wall with oak baseboard.", 0, "#EFE7DA", "#8C6D53"},
+    {"slate_studio", "Matte Slate Wall", "Modern dark blue-gray studio backdrop.", 50, "#263040", "#1E293B"},
+    {"red_brick", "Exposed Red Brick", "Classic loft red brickwork with mortar lines.", 150, "#8B3A2B", "#5C241B"},
+    {"sage_wainscot", "Sage Wainscoting", "Calming sage green wall with cream paneling.", 250, "#6B8E78", "#E5DFD3"},
+    {"wood_slats", "Acoustic Wood Slats", "Vertical walnut slats over dark acoustic felt.", 400, "#6B4423", "#1E293B"},
+    {"pastel_stripes", "Pastel Wallpaper", "Soft cream & dusty-blue vertical stripes.", 550, "#DCE7F2", "#C0D2E4"},
+    {"concrete_loft", "Industrial Concrete", "Architectural textured gray concrete panels.", 700, "#64748B", "#475569"},
+    {"midnight_stars", "Starry Night Wall", "Deep midnight navy wallpaper with gold stars.", 900, "#131B36", "#FACC15"},
+    {"cyber_grid", "Cyberpunk Grid Wall", "Dark violet wall with glowing neon grid lines.", 1100, "#1A1033", "#EC4899"},
+    {"gothic_stone", "Castle Stone Wall", "Medieval hewn stone blocks for fantasy/spooky rooms.", 1300, "#475569", "#334155"},
+  };
+  return kList;
+}
+
+inline const std::vector<RoomSurfaceDef>& allFloors() {
+  static const std::vector<RoomSurfaceDef> kList = {
+    {"none", "No Floor (Transparent)", "Keep the floor transparent.", 0, "#334155", "#64748B"},
+    {"oak_planks", "Warm Oak Planks", "Classic horizontal natural oak floorboards.", 0, "#9C7A5B", "#7A5C40"},
+    {"dark_walnut_floor", "Dark Espresso Parquet", "Rich dark walnut studio wood flooring.", 50, "#4A3224", "#332117"},
+    {"checker_tile", "Retro Checkerboard", "Classic cream & charcoal tiled studio floor.", 150, "#E2E8F0", "#334155"},
+    {"cozy_rug", "Woven Studio Rug", "Oak flooring topped with a cozy rust-cream rug.", 250, "#B45309", "#FEF3C7"},
+    {"slate_tile", "Modern Slate Tiles", "Cool architectural charcoal stone tiles.", 400, "#475569", "#334155"},
+    {"tatami_mat", "Japanese Tatami Mats", "Woven straw tatami with dark green borders.", 550, "#C7B98B", "#14532D"},
+    {"terracotta_tile", "Terracotta Tiles", "Warm Mediterranean clay square tiles.", 700, "#C26D4A", "#9A4E31"},
+    {"plush_carpet", "Midnight Carpet", "Soft speckled navy studio carpet.", 900, "#1E293B", "#334155"},
+    {"cyber_floor", "Neon Grid Floor", "Dark glossy floor with glowing cyan grid.", 1100, "#0F172A", "#38BDF8"},
+    {"cobblestone", "Castle Cobblestone", "Medieval flagstone floor blocks.", 1300, "#52525B", "#3F3F46"},
   };
   return kList;
 }
