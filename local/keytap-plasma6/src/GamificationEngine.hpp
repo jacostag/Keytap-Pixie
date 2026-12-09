@@ -103,6 +103,7 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(QVariantList holidayOutfitsModel READ holidayOutfitsModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList colorSwatchesModel READ colorSwatchesModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList packsModel READ packsModel NOTIFY customizationChanged)
+  Q_PROPERTY(QVariantList savedPresetsModel READ savedPresetsModel NOTIFY presetsChanged)
   Q_PROPERTY(QVariantList achievementsModel READ achievementsModel NOTIFY statsChanged)
   Q_PROPERTY(int unlockedAchievementsCount READ unlockedAchievementsCount NOTIFY statsChanged)
 
@@ -230,6 +231,7 @@ public:
   QVariantList holidayAccessoriesModel() const;
   QVariantList colorSwatchesModel() const;
   QVariantList packsModel() const;
+  QVariantList savedPresetsModel() const;
   QVariantList achievementsModel() const;
   int unlockedAchievementsCount() const { return m_unlockedAchievements.size(); }
 
@@ -262,6 +264,9 @@ public:
   Q_INVOKABLE void toggleAccessory(const QString& id);
   Q_INVOKABLE void selectColor(const QString& hex);
   Q_INVOKABLE void equipPack(const QString& packId);
+  Q_INVOKABLE void saveCurrentPreset(const QString& name);
+  Q_INVOKABLE void loadPreset(const QString& id);
+  Q_INVOKABLE void deletePreset(const QString& id);
   Q_INVOKABLE void randomizeSelection();
 
 public Q_SLOTS:
@@ -277,6 +282,7 @@ Q_SIGNALS:
   void spriteRevisionChanged();
   void reactionChanged();
   void pomodoroChanged();
+  void presetsChanged();
 
 private:
   void loadFromKConfig();
@@ -284,6 +290,8 @@ private:
   void persistCustomization();
   void loadHistoryJson();
   void saveHistoryJson();
+  void loadPresetsJson();
+  void savePresetsJson();
   void checkDailyRollover();
   void recordPeriodActivity(quint64 deltaKeys, quint64 deltaXp);
   void evaluateAchievements();
@@ -318,6 +326,7 @@ private:
   QMap<QString, PeriodBucket> m_weeklyHistory;
   QMap<QString, PeriodBucket> m_monthlyHistory;
   QMap<QString, PeriodBucket> m_yearlyHistory;
+  QVariantList m_savedPresets;
   bool m_historyDirty = false;
   QTimer m_historyFlushTimer;
 

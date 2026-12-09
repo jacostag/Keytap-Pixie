@@ -8,6 +8,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRandomGenerator>
@@ -61,6 +62,12 @@ QString historyFilePath() {
   return dir + QStringLiteral("/stats_history.json");
 }
 
+QString presetsFilePath() {
+  const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+  QDir().mkpath(dir);
+  return dir + QStringLiteral("/saved_presets.json");
+}
+
 QString autostartFilePath() {
   const QString cfgDir = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation);
   return cfgDir + QStringLiteral("/autostart/org.kde.keytap.desktop");
@@ -98,6 +105,7 @@ void pruneMap(QMap<QString, PeriodBucket>& map, int maxEntries) {
 GamificationEngine::GamificationEngine(QObject* parent) : QObject(parent) {
   loadFromKConfig();
   loadHistoryJson();
+  loadPresetsJson();
   checkDailyRollover();
   m_lastLevel = level();
   m_goalCelebratedToday = (m_todayKeystrokes >= static_cast<quint64>(m_dailyGoal));
@@ -1117,6 +1125,93 @@ void GamificationEngine::equipPack(const QString& packId) {
   }
 }
 
+QVariantList GamificationEngine::savedPresetsModel() const {
+  return m_savedPresets;
+}
+
+void GamificationEngine::saveCurrentPreset(const QString& rawName) {
+  QString name = rawName.trimmed();
+  if (name.isEmpty()) {
+    name = QStringLiteral("My Setup #%1").arg(m_savedPresets.size() + 1);
+  }
+
+  QVariantMap preset;
+  preset.insert(QStringLiteral("id"), QStringLiteral("preset_%1").arg(QDateTime::currentMSecsSinceEpoch()));
+  preset.insert(QStringLiteral("name"), name);
+  preset.insert(QStringLiteral("character"), m_equippedCharacterId);
+  preset.insert(QStringLiteral("outfit"), m_equippedOutfitId);
+  preset.insert(QStringLiteral("customColorHex"), m_customColorHex);
+  preset.insert(QStringLiteral("desktop"), m_equippedDesktopId);
+  preset.insert(QStringLiteral("deskSize"), m_deskSize);
+  preset.insert(QStringLiteral("monitor"), m_equippedMonitorId);
+  preset.insert(QStringLiteral("screenAnim"), m_equippedScreenAnimId);
+  preset.insert(QStringLiteral("mascot"), m_equippedMascotId);
+  preset.insert(QStringLiteral("background"), m_equippedBackgroundId);
+  preset.insert(QStringLiteral("wallClock"), m_equippedWallClockId);
+  preset.insert(QStringLiteral("wall"), m_equippedWallId);
+  preset.insert(QStringLiteral("floor"), m_equippedFloorId);
+  preset.insert(QStringLiteral("windowWeather"), m_windowWeather);
+  preset.insert(QStringLiteral("showCoffeeSteam"), m_showCoffeeSteam);
+  preset.insert(QStringLiteral("accessories"), m_equippedAccessories);
+  preset.insert(QStringLiteral("summary"),
+    QStringLiteral("%1 · %2 · %3 · %4")
+      .arg(m_equippedCharacterId, m_equippedOutfitId, m_equippedDesktopId, m_equippedScreenAnimId));
+
+  bool replaced = false;
+  for (int i = 0; i < m_savedPresets.size(); ++i) {
+    if (m_savedPresets.at(i).toMap().value(QStringLiteral("name")).toString().compare(name, Qt::CaseInsensitive) == 0) {
+      m_savedPresets[i] = preset;
+      replaced = true;
+      break;
+    }
+  }
+  if (!replaced) {
+    m_savedPresets.prepend(preset);
+  }
+
+  savePresetsJson();
+  Q_EMIT presetsChanged();
+}
+
+void GamificationEngine::loadPreset(const QString& id) {
+  for (const QVariant& v : m_savedPresets) {
+    const QVariantMap p = v.toMap();
+    if (p.value(QStringLiteral("id")).toString() != id) continue;
+
+    m_equippedCharacterId = p.value(QStringLiteral("character"), m_equippedCharacterId).toString();
+    m_equippedOutfitId = p.value(QStringLiteral("outfit"), m_equippedOutfitId).toString();
+    m_customColorHex = p.value(QStringLiteral("customColorHex")).toString();
+    m_equippedDesktopId = p.value(QStringLiteral("desktop"), m_equippedDesktopId).toString();
+    m_deskSize = p.value(QStringLiteral("deskSize"), QStringLiteral("normal")).toString();
+    m_equippedMonitorId = p.value(QStringLiteral("monitor"), QStringLiteral("black")).toString();
+    m_equippedScreenAnimId = p.value(QStringLiteral("screenAnim"), QStringLiteral("code")).toString();
+    m_equippedMascotId = p.value(QStringLiteral("mascot"), QStringLiteral("none")).toString();
+    m_equippedBackgroundId = p.value(QStringLiteral("background"), QStringLiteral("live_window")).toString();
+    m_equippedWallClockId = p.value(QStringLiteral("wallClock"), QStringLiteral("none")).toString();
+    m_equippedWallId = p.value(QStringLiteral("wall"), QStringLiteral("none")).toString();
+    m_equippedFloorId = p.value(QStringLiteral("floor"), QStringLiteral("none")).toString();
+    m_windowWeather = p.value(QStringLiteral("windowWeather"), QStringLiteral("auto")).toString();
+    m_showCoffeeSteam = p.value(QStringLiteral("showCoffeeSteam"), true).toBool();
+    m_equippedAccessories = p.value(QStringLiteral("accessories")).toStringList();
+
+    persistCustomization();
+    Q_EMIT customizationChanged();
+    bumpSpriteRevision();
+    return;
+  }
+}
+
+void GamificationEngine::deletePreset(const QString& id) {
+  for (int i = 0; i < m_savedPresets.size(); ++i) {
+    if (m_savedPresets.at(i).toMap().value(QStringLiteral("id")).toString() == id) {
+      m_savedPresets.removeAt(i);
+      savePresetsJson();
+      Q_EMIT presetsChanged();
+      return;
+    }
+  }
+}
+
 QVariantList GamificationEngine::achievementsModel() const {
   QVariantList list;
   for (const auto& a : keytap::allAchievements()) {
@@ -1506,6 +1601,31 @@ void GamificationEngine::saveHistoryJson() {
   if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
     file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
     m_historyDirty = false;
+  }
+}
+
+void GamificationEngine::loadPresetsJson() {
+  m_savedPresets.clear();
+  QFile file(presetsFilePath());
+  if (!file.open(QIODevice::ReadOnly)) return;
+  const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
+  if (!doc.isArray()) return;
+  const QJsonArray arr = doc.array();
+  for (const QJsonValue& val : arr) {
+    if (val.isObject()) {
+      m_savedPresets.append(val.toObject().toVariantMap());
+    }
+  }
+}
+
+void GamificationEngine::savePresetsJson() {
+  QJsonArray arr;
+  for (const QVariant& v : m_savedPresets) {
+    arr.append(QJsonObject::fromVariantMap(v.toMap()));
+  }
+  QFile file(presetsFilePath());
+  if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+    file.write(QJsonDocument(arr).toJson(QJsonDocument::Indented));
   }
 }
 
