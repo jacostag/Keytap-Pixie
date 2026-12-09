@@ -10,6 +10,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRandomGenerator>
 #include <QStandardPaths>
 #include <QTextStream>
 #include <QVariantMap>
@@ -306,6 +307,9 @@ void GamificationEngine::checkDailyRollover() {
   m_todayXp = 0;
   m_goalCelebratedToday = false;
   m_lastActiveDate = today;
+  if (m_dailyRandomize) {
+    randomizeSelection();
+  }
   persistStats();
   saveHistoryJson();
   Q_EMIT statsChanged();
@@ -843,6 +847,75 @@ void GamificationEngine::setPreviewAllUnlocks(bool enabled) {
   Q_EMIT customizationChanged();
 }
 
+void GamificationEngine::setDailyRandomize(bool enabled) {
+  if (m_dailyRandomize == enabled) return;
+  m_dailyRandomize = enabled;
+  persistCustomization();
+  Q_EMIT customizationChanged();
+}
+
+void GamificationEngine::randomizeSelection() {
+  auto* rng = QRandomGenerator::global();
+  auto pickOne = [rng](const QStringList& pool, const QString& fallback) {
+    if (pool.isEmpty()) return fallback;
+    return pool.at(rng->bounded(pool.size()));
+  };
+
+  QStringList chars, outfits, desktops, monitors, anims, mascots, bgs, accs, colors;
+  for (const auto& c : keytap::allCharacters()) {
+    if (isItemUnlocked(c.minTotalKeys)) chars.append(QString::fromLatin1(c.id));
+  }
+  for (const auto& o : keytap::allOutfits()) {
+    if (isItemUnlocked(o.minTotalKeys, o.holidayMonth)) outfits.append(QString::fromLatin1(o.id));
+  }
+  for (const auto& d : keytap::allDesktops()) {
+    if (isItemUnlocked(d.minTotalKeys, d.holidayMonth)) desktops.append(QString::fromLatin1(d.id));
+  }
+  for (const auto& m : keytap::allMonitors()) {
+    if (isItemUnlocked(m.minTotalKeys)) monitors.append(QString::fromLatin1(m.id));
+  }
+  for (const auto& s : keytap::allScreenAnims()) {
+    if (isItemUnlocked(s.minTotalKeys)) anims.append(QString::fromLatin1(s.id));
+  }
+  for (const auto& m : keytap::allMascots()) {
+    if (isItemUnlocked(m.minTotalKeys)) mascots.append(QString::fromLatin1(m.id));
+  }
+  for (const auto& b : keytap::allBackgrounds()) {
+    if (isItemUnlocked(b.minTotalKeys)) bgs.append(QString::fromLatin1(b.id));
+  }
+  for (const auto& a : keytap::allAccessories()) {
+    if (isItemUnlocked(a.minTotalKeys, a.holidayMonth1, a.holidayMonth2)) accs.append(QString::fromLatin1(a.id));
+  }
+  for (const auto& sw : keytap::allColorSwatches()) {
+    colors.append(QString::fromLatin1(sw.hex));
+  }
+
+  m_equippedCharacterId = pickOne(chars, m_equippedCharacterId);
+  m_equippedOutfitId = pickOne(outfits, m_equippedOutfitId);
+  m_equippedDesktopId = pickOne(desktops, m_equippedDesktopId);
+  const QStringList sizes{QStringLiteral("short"), QStringLiteral("normal"), QStringLiteral("long")};
+  m_deskSize = pickOne(sizes, m_deskSize);
+  m_equippedMonitorId = pickOne(monitors, m_equippedMonitorId);
+  m_equippedScreenAnimId = pickOne(anims, m_equippedScreenAnimId);
+  m_equippedMascotId = pickOne(mascots, m_equippedMascotId);
+  m_equippedBackgroundId = pickOne(bgs, m_equippedBackgroundId);
+  m_customColorHex = pickOne(colors, QString());
+
+  // Pick 2 to 4 random unlocked accessories
+  m_equippedAccessories.clear();
+  if (!accs.isEmpty()) {
+    const int targetCount = qMin(accs.size(), 2 + rng->bounded(3));
+    for (int i = 0; i < targetCount; ++i) {
+      const int idx = rng->bounded(accs.size());
+      m_equippedAccessories.append(accs.takeAt(idx));
+    }
+  }
+
+  persistCustomization();
+  Q_EMIT customizationChanged();
+  bumpSpriteRevision();
+}
+
 void GamificationEngine::selectCharacter(const QString& id) {
   for (const auto& c : keytap::allCharacters()) {
     if (id == QLatin1String(c.id)) {
@@ -1222,6 +1295,7 @@ void GamificationEngine::loadFromKConfig() {
   m_customColorHex = customGroup.readEntry("CustomColorHex", QString());
   m_showCoffeeSteam = customGroup.readEntry("ShowCoffeeSteam", true);
   m_previewAllUnlocks = customGroup.readEntry("PreviewAllUnlocks", false);
+  m_dailyRandomize = customGroup.readEntry("DailyRandomize", false);
   m_notificationsEnabled = customGroup.readEntry("NotificationsEnabled", true);
 }
 
@@ -1308,6 +1382,7 @@ void GamificationEngine::persistCustomization() {
   customGroup.writeEntry("CustomColorHex", m_customColorHex);
   customGroup.writeEntry("ShowCoffeeSteam", m_showCoffeeSteam);
   customGroup.writeEntry("PreviewAllUnlocks", m_previewAllUnlocks);
+  customGroup.writeEntry("DailyRandomize", m_dailyRandomize);
   customGroup.writeEntry("NotificationsEnabled", m_notificationsEnabled);
   cfg->sync();
 }
