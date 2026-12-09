@@ -768,6 +768,20 @@ void GamificationEngine::setHideCardBackground(bool hide) {
   Q_EMIT overlayChanged();
 }
 
+void GamificationEngine::setShowKeystrokes(bool show) {
+  if (m_showKeystrokes == show) return;
+  m_showKeystrokes = show;
+  saveWidgetPosition();
+  Q_EMIT overlayChanged();
+}
+
+void GamificationEngine::setShowStatus(bool show) {
+  if (m_showStatus == show) return;
+  m_showStatus = show;
+  saveWidgetPosition();
+  Q_EMIT overlayChanged();
+}
+
 bool GamificationEngine::autostartEnabled() const {
   return QFile::exists(autostartFilePath());
 }
@@ -1533,6 +1547,8 @@ void GamificationEngine::loadFromKConfig() {
   m_widgetLocked = uiGroup.readEntry("Locked", false);
   m_widgetOpacity = qBound(0.15, uiGroup.readEntry("Opacity", 0.90), 1.0);
   m_hideCardBackground = uiGroup.readEntry("HideCardBackground", false);
+  m_showKeystrokes = uiGroup.readEntry("ShowKeystrokes", true);
+  m_showStatus = uiGroup.readEntry("ShowStatus", true);
 
   KConfigGroup customGroup = cfg->group(QStringLiteral("Customization"));
   m_equippedCharacterId = customGroup.readEntry("Character", QStringLiteral("office_worker"));
@@ -1647,6 +1663,8 @@ void GamificationEngine::saveWidgetPosition() {
   uiGroup.writeEntry("Locked", m_widgetLocked);
   uiGroup.writeEntry("Opacity", m_widgetOpacity);
   uiGroup.writeEntry("HideCardBackground", m_hideCardBackground);
+  uiGroup.writeEntry("ShowKeystrokes", m_showKeystrokes);
+  uiGroup.writeEntry("ShowStatus", m_showStatus);
   cfg->sync();
 }
 

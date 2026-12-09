@@ -113,9 +113,31 @@ int main(int argc, char* argv[]) {
         });
         menu->insertAction(menu->actions().size() > 3 ? menu->actions().at(3) : nullptr, lockAction);
 
+        auto* showKeysAction = new QAction(i18n("Show Keytaps Counter"), menu);
+        showKeysAction->setCheckable(true);
+        showKeysAction->setChecked(engine.showKeystrokes());
+        QObject::connect(showKeysAction, &QAction::toggled, &engine, [&engine](bool checked) {
+            engine.setShowKeystrokes(checked);
+        });
+        QObject::connect(&engine, &GamificationEngine::overlayChanged, showKeysAction, [&engine, showKeysAction]() {
+            showKeysAction->setChecked(engine.showKeystrokes());
+        });
+        menu->insertAction(menu->actions().size() > 4 ? menu->actions().at(4) : nullptr, showKeysAction);
+
+        auto* showStatusAction = new QAction(i18n("Show Status Label"), menu);
+        showStatusAction->setCheckable(true);
+        showStatusAction->setChecked(engine.showStatus());
+        QObject::connect(showStatusAction, &QAction::toggled, &engine, [&engine](bool checked) {
+            engine.setShowStatus(checked);
+        });
+        QObject::connect(&engine, &GamificationEngine::overlayChanged, showStatusAction, [&engine, showStatusAction]() {
+            showStatusAction->setChecked(engine.showStatus());
+        });
+        menu->insertAction(menu->actions().size() > 5 ? menu->actions().at(5) : nullptr, showStatusAction);
+
         auto* pomoAction = new QAction(i18n("Start / Pause Pomodoro"), menu);
         QObject::connect(pomoAction, &QAction::triggered, &engine, &GamificationEngine::togglePomodoro);
-        menu->insertAction(menu->actions().size() > 4 ? menu->actions().at(4) : nullptr, pomoAction);
+        menu->insertAction(menu->actions().size() > 6 ? menu->actions().at(6) : nullptr, pomoAction);
     }
 
     QObject::connect(tray, &KStatusNotifierItem::activateRequested, &engine, [&engine]() {
