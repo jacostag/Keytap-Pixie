@@ -169,7 +169,7 @@ Kirigami.ApplicationWindow {
         id: customTabs
         Layout.fillWidth: true
 
-        QQC2.TabButton { text: i18n("Special Packs") }
+        QQC2.TabButton { text: i18n("Packs & Presets") }
         QQC2.TabButton { text: i18n("Characters") }
         QQC2.TabButton { text: i18n("Desktops") }
         QQC2.TabButton { text: i18n("Outfits & Colors") }
@@ -186,10 +186,83 @@ Kirigami.ApplicationWindow {
         Layout.fillWidth: true
         currentIndex: customTabs.currentIndex
 
-        // 0. Special Theme Packs Tab (One-click full themed bundles)
+        // 0. Special Theme Packs & Saved Presets Tab
         ColumnLayout {
-          spacing: Kirigami.Units.mediumSpacing
+          spacing: Kirigami.Units.largeSpacing
 
+          // My Saved Presets
+          QQC2.Label { text: i18n("My Saved Presets"); font.bold: true; font.pointSize: 11 }
+
+          RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            QQC2.TextField {
+              id: presetNameField
+              Layout.fillWidth: true
+              placeholderText: i18n("Name your current setup (e.g. Cozy Night, Matrix Desk)...")
+              onAccepted: {
+                engine.saveCurrentPreset(text)
+                text = ""
+              }
+            }
+            QQC2.Button {
+              text: i18n("Save Current Look")
+              icon.name: "document-save"
+              onClicked: {
+                engine.saveCurrentPreset(presetNameField.text)
+                presetNameField.text = ""
+              }
+            }
+          }
+
+          QQC2.Label {
+            visible: engine.savedPresetsModel.length === 0
+            text: i18n("No saved presets yet. Customize your desk and click \"Save Current Look\" to save it here.")
+            opacity: 0.65
+            font.pointSize: 9
+          }
+
+          Repeater {
+            model: engine.savedPresetsModel
+            delegate: Rectangle {
+              required property var modelData
+              Layout.fillWidth: true
+              implicitHeight: presetRow.implicitHeight + 20
+              radius: 8
+              color: Kirigami.Theme.alternateBackgroundColor
+              border.width: 1
+              border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.16)
+
+              RowLayout {
+                id: presetRow
+                anchors.fill: parent
+                anchors.margins: 10
+                spacing: 10
+
+                ColumnLayout {
+                  Layout.fillWidth: true
+                  spacing: 2
+                  QQC2.Label { text: modelData.name; font.bold: true }
+                  QQC2.Label { text: modelData.summary; opacity: 0.7; font.pointSize: 8; font.family: "JetBrains Mono" }
+                }
+                QQC2.Button {
+                  text: i18n("Load")
+                  icon.name: "document-open"
+                  onClicked: engine.loadPreset(modelData.id)
+                }
+                QQC2.Button {
+                  text: i18n("Delete")
+                  icon.name: "edit-delete"
+                  onClicked: engine.deletePreset(modelData.id)
+                }
+              }
+            }
+          }
+
+          Kirigami.Separator { Layout.fillWidth: true }
+
+          QQC2.Label { text: i18n("Special Theme Packs"); font.bold: true; font.pointSize: 11 }
           QQC2.Label {
             text: i18n("Equip a full themed bundle (character, outfit, desktop, mascot, accessory, background & monitor animation) in one click, or mix & match pieces in the other tabs.")
             opacity: 0.75
