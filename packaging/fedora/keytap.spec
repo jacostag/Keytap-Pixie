@@ -1,5 +1,5 @@
 Name:           keytap
-Version:        1.1.1
+Version:        1.1.2
 Release:        1%{?dist}
 Summary:        Privacy-first gamified keystroke companion for KDE Plasma 6
 
@@ -74,6 +74,10 @@ EOF
 %{_datadir}/plasma/plasmoids/org.kde.keytap.applet
 
 %changelog
+* Wed Dec 09 2026 Keytap Maintainers <maintainers@keytap.local> - 1.1.2-1
+- v1.1.2: Floating widget can now be dragged and repositioned smoothly anywhere on the screen
+- v1.1.2: Added Settings and System Tray toggles to show or hide the keytap counter and status label
+
 * Wed Dec 09 2026 Keytap Maintainers <maintainers@keytap.local> - 1.1.1-1
 - v1.1.1: Zero-warning GitHub Actions CI, single versioned Latest release, and README widget screenshots
 
