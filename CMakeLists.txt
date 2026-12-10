@@ -4,6 +4,7 @@ project(keytap VERSION 1.3.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
 option(KEYTAP_BUILD_TESTS "Build Qt6::Test unit tests" ON)
 
 find_package(ECM 6.0.0 REQUIRED NO_MODULE)
@@ -61,6 +62,7 @@ add_executable(keytap-ui
     src/SpriteSheetProvider.cpp
     src/DaemonClient.hpp
     src/DaemonClient.cpp
+    assets/icons.qrc
 )
 
 qt_add_qml_module(keytap-ui
@@ -92,6 +94,12 @@ target_link_libraries(keytap-ui PRIVATE
 )
 install(TARGETS keytap-ui ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
 install(PROGRAMS org.kde.keytap.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+install(FILES assets/icons/org.kde.keytap.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/apps)
+install(FILES assets/icons/org.kde.keytap.png DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/256x256/apps)
+install(FILES assets/icons/tray-enabled-dark.svg RENAME keytap-tray-enabled-dark.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/status)
+install(FILES assets/icons/tray-disabled-dark.svg RENAME keytap-tray-disabled-dark.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/status)
+install(FILES assets/icons/tray-enabled-light.svg RENAME keytap-tray-enabled-light.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/status)
+install(FILES assets/icons/tray-disabled-light.svg RENAME keytap-tray-disabled-light.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/status)
 
 configure_file(
     daemon/keytap-daemon.service.in

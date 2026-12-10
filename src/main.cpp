@@ -10,12 +10,15 @@
 #include <QApplication>
 #include <QDBusConnection>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QMargins>
 #include <QMenu>
+#include <QPalette>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
 #include <QRegion>
 #include <QScreen>
+#include <QStyleHints>
 #include <QTimer>
 
 class KeytapDBusBridge : public QObject {
@@ -54,6 +57,7 @@ int main(int argc, char* argv[]) {
     KLocalizedString::setApplicationDomain(QByteArrayLiteral("keytap"));
     app.setApplicationName(QStringLiteral("keytap"));
     app.setDesktopFileName(QStringLiteral("org.kde.keytap"));
+    app.setWindowIcon(QIcon(QStringLiteral(":/icons/org.kde.keytap.svg")));
     app.setQuitOnLastWindowClosed(false);
 
     GamificationEngine engine;
@@ -143,12 +147,43 @@ int main(int argc, char* argv[]) {
 
     QObject::connect(&engine, &GamificationEngine::companionRequested, &app, showCompanion);
 
-    // Plasma 6 System Tray
+    // Plasma 6 System Tray with automatic Light/Dark + Enabled/Disabled icon switching
     auto* tray = new KStatusNotifierItem(&app);
     tray->setCategory(KStatusNotifierItem::ApplicationStatus);
-    tray->setStatus(KStatusNotifierItem::Active);
-    tray->setIconByName(QStringLiteral("input-keyboard"));
     tray->setTitle(QStringLiteral("Keytap"));
+
+    auto updateTrayIcon = [tray, &app, &engine]() {
+        const Qt::ColorScheme scheme = QGuiApplication::styleHints()->colorScheme();
+        const bool isDark = (scheme == Qt::ColorScheme::Dark)
+            || (scheme == Qt::ColorScheme::Unknown && app.palette().color(QPalette::Window).lightness() < 128);
+        const bool enabled = engine.effectiveOverlayVisible();
+
+        QString iconRes;
+        if (enabled) {
+            iconRes = isDark
+                ? QStringLiteral(":/icons/tray-enabled-dark.svg")
+                : QStringLiteral(":/icons/tray-enabled-light.svg");
+        } else {
+            iconRes = isDark
+                ? QStringLiteral(":/icons/tray-disabled-dark.svg")
+                : QStringLiteral(":/icons/tray-disabled-light.svg");
+        }
+
+        const QIcon trayIcon(iconRes);
+        tray->setIconByPixmap(trayIcon);
+        tray->setStatus(enabled ? KStatusNotifierItem::Active : KStatusNotifierItem::Passive);
+        tray->setToolTip(
+            trayIcon,
+            QStringLiteral("Keytap"),
+            enabled ? i18n("Active — tracking keystroke cadence locally")
+                    : i18n("Paused / Hidden — click to show floating widget")
+        );
+    };
+    updateTrayIcon();
+    QObject::connect(&engine, &GamificationEngine::overlayChanged, tray, updateTrayIcon);
+    QObject::connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, tray, [updateTrayIcon](Qt::ColorScheme) {
+        updateTrayIcon();
+    });
 
     if (QMenu* menu = tray->contextMenu()) {
         auto* openCompanionAction = new QAction(i18n("Open Companion / Settings"), menu);

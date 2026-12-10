@@ -65,5 +65,10 @@ package() {
   cp -a "${bundle}/share/plasma/plasmoids/org.kde.keytap.applet" \
     "${pkgdir}/usr/share/plasma/plasmoids/"
 
+  if [[ -d "${bundle}/share/icons" ]]; then
+    mkdir -p "${pkgdir}/usr/share/icons"
+    cp -a "${bundle}/share/icons/." "${pkgdir}/usr/share/icons/"
+  fi
+
   install -Dm644 "${bundle}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#243044"/>
+      <stop offset="55%" stop-color="#141C2B"/>
+      <stop offset="100%" stop-color="#0B101A"/>
+    </linearGradient>
+    <linearGradient id="capSide" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="capTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+    <linearGradient id="sparkGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <filter id="dropShadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#020617" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <!-- Breeze rounded squircle base -->
+  <rect x="12" y="12" width="232" height="232" rx="52" fill="url(#bgGrad)"/>
+  <rect x="13.5" y="13.5" width="229" height="229" rx="50.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="3"/>
+
+  <!-- Subtle ambient cyan glow behind keycap -->
+  <circle cx="128" cy="134" r="76" fill="#38BDF8" fill-opacity="0.12"/>
+
+  <!-- Sculpted mechanical keycap base -->
+  <g filter="url(#dropShadow)">
+    <rect x="48" y="64" width="160" height="140" rx="28" fill="#0B1120"/>
+    <rect x="52" y="60" width="152" height="136" rx="24" fill="url(#capSide)"/>
+    <!-- Keycap top dish -->
+    <rect x="64" y="68" width="128" height="104" rx="18" fill="url(#capTop)"/>
+    <!-- Crisp inner highlight -->
+    <rect x="68" y="72" width="120" height="10" rx="5" fill="#E0F2FE" fill-opacity="0.45"/>
+  </g>
+
+  <!-- Crisp pixel-art companion face / K-spark emblem on keycap top -->
+  <g shape-rendering="crispEdges">
+    <!-- Cute pixel eyes on keycap -->
+    <rect x="92" y="106" width="14" height="18" fill="#0F172A"/>
+    <rect x="150" y="106" width="14" height="18" fill="#0F172A"/>
+    <!-- Eye catchlights -->
+    <rect x="94" y="108" width="5" height="5" fill="#FFFFFF"/>
+    <rect x="152" y="108" width="5" height="5" fill="#FFFFFF"/>
+    <!-- Rosy pixel cheeks -->
+    <rect x="80" y="128" width="12" height="6" fill="#F472B6" fill-opacity="0.85"/>
+    <rect x="164" y="128" width="12" height="6" fill="#F472B6" fill-opacity="0.85"/>
+    <!-- Happy pixel smile -->
+    <rect x="114" y="132" width="28" height="6" fill="#0F172A"/>
+    <rect x="110" y="128" width="6" height="6" fill="#0F172A"/>
+    <rect x="140" y="128" width="6" height="6" fill="#0F172A"/>
+
+    <!-- Floating golden pixel sparkles (Overdrive vibe) -->
+    <rect x="184" y="42" width="12" height="12" fill="url(#sparkGrad)"/>
+    <rect x="190" y="34" width="4" height="28" fill="#FEF08A"/>
+    <rect x="178" y="46" width="28" height="4" fill="#FEF08A"/>
+    <rect x="54" y="42" width="8" height="8" fill="#38BDF8"/>
+    <rect x="202" y="70" width="8" height="8" fill="#F59E0B"/>
+  </g>
+</svg>
