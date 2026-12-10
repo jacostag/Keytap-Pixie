@@ -27,6 +27,27 @@ Kirigami.ApplicationWindow {
     ColumnLayout {
       spacing: Kirigami.Units.largeSpacing
 
+      // First-Run Onboarding Tip (dismissible one-time card)
+      Kirigami.InlineMessage {
+        Layout.fillWidth: true
+        visible: !engine.onboardingDismissed
+        type: Kirigami.MessageType.Information
+        showCloseButton: true
+        text: i18n("Welcome to Keytap! Drag the floating widget anywhere on screen, click the mascot or desk props (monitor, mug, chest) to interact, or double-click the widget anytime to customize. 100% local & privacy-first — zero keycodes are ever stored.")
+        actions: [
+          Kirigami.Action {
+            text: i18n("Got it")
+            icon.name: "dialog-ok-apply"
+            onTriggered: engine.dismissOnboarding()
+          }
+        ]
+        onVisibleChanged: {
+          if (!visible && !engine.onboardingDismissed) {
+            engine.dismissOnboarding()
+          }
+        }
+      }
+
       // Top Live Preview + Summary Metrics
       RowLayout {
         Layout.fillWidth: true
@@ -1492,6 +1513,52 @@ Kirigami.ApplicationWindow {
             Kirigami.FormData.label: i18n("Lock Position (Click-Through):")
             checked: engine.widgetLocked
             onToggled: engine.widgetLocked = checked
+          }
+
+          QQC2.ComboBox {
+            Kirigami.FormData.label: i18n("Target Monitor:")
+            model: engine.availableScreens
+            currentIndex: Math.max(0, engine.availableScreens.indexOf(engine.targetScreenName))
+            displayText: currentText === "" ? i18n("Active / Primary Monitor") : currentText
+            delegate: QQC2.ItemDelegate {
+              width: parent ? parent.width : 180
+              text: modelData === "" ? i18n("Active / Primary Monitor") : modelData
+            }
+            onActivated: function(index) {
+              engine.targetScreenName = engine.availableScreens[index]
+            }
+          }
+
+          RowLayout {
+            Kirigami.FormData.label: i18n("Quick Corner Snap:")
+            spacing: 6
+            QQC2.Button {
+              text: i18n("TL")
+              onClicked: engine.snapToCorner("top-left", Screen.width, Screen.height, 152 * engine.widgetScale, 172 * engine.widgetScale)
+            }
+            QQC2.Button {
+              text: i18n("TR")
+              onClicked: engine.snapToCorner("top-right", Screen.width, Screen.height, 152 * engine.widgetScale, 172 * engine.widgetScale)
+            }
+            QQC2.Button {
+              text: i18n("BL")
+              onClicked: engine.snapToCorner("bottom-left", Screen.width, Screen.height, 152 * engine.widgetScale, 172 * engine.widgetScale)
+            }
+            QQC2.Button {
+              text: i18n("BR")
+              onClicked: engine.snapToCorner("bottom-right", Screen.width, Screen.height, 152 * engine.widgetScale, 172 * engine.widgetScale)
+            }
+            QQC2.Button {
+              text: i18n("Reset")
+              icon.name: "edit-undo"
+              onClicked: engine.resetWidgetPosition()
+            }
+          }
+
+          QQC2.Switch {
+            Kirigami.FormData.label: i18n("Auto-Hide in Fullscreen / Games:")
+            checked: engine.autoHideFullscreen
+            onToggled: engine.autoHideFullscreen = checked
           }
 
           QQC2.Switch {

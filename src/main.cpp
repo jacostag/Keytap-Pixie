@@ -8,13 +8,48 @@
 #include <LayerShellQt/Window>
 #include <QAction>
 #include <QApplication>
+#include <QDBusConnection>
+#include <QGuiApplication>
 #include <QMargins>
 #include <QMenu>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
 #include <QRegion>
+#include <QScreen>
+#include <QTimer>
+
+class KeytapDBusBridge : public QObject {
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.kde.keytap.UI")
+
+public:
+    explicit KeytapDBusBridge(GamificationEngine* engine, QObject* parent = nullptr)
+        : QObject(parent), m_engine(engine) {}
+
+public Q_SLOTS:
+    Q_SCRIPTABLE qulonglong todayKeystrokes() const { return m_engine ? m_engine->todayKeystrokes() : 0; }
+    Q_SCRIPTABLE double rollingKpm() const { return m_engine ? m_engine->rollingKpm() : 0.0; }
+    Q_SCRIPTABLE QString speedTierLabel() const { return m_engine ? m_engine->speedTierLabel() : QStringLiteral("Idle"); }
+    Q_SCRIPTABLE bool overlayVisible() const { return m_engine ? m_engine->effectiveOverlayVisible() : false; }
+    Q_SCRIPTABLE void toggleOverlay() {
+        if (m_engine) m_engine->setOverlayVisible(!m_engine->overlayVisible());
+    }
+    Q_SCRIPTABLE void showCompanion() {
+        if (m_engine) m_engine->requestShowCompanion();
+    }
+
+private:
+    GamificationEngine* m_engine = nullptr;
+};
 
 int main(int argc, char* argv[]) {
+    bool smokeTest = false;
+    for (int i = 1; i < argc; ++i) {
+        if (QString::fromLatin1(argv[i]) == QLatin1String("--smoke-test")) {
+            smokeTest = true;
+        }
+    }
+
     QApplication app(argc, argv);
     KLocalizedString::setApplicationDomain(QByteArrayLiteral("keytap"));
     app.setApplicationName(QStringLiteral("keytap"));
@@ -23,7 +58,9 @@ int main(int argc, char* argv[]) {
 
     GamificationEngine engine;
     DaemonClient daemonClient;
-    daemonClient.connectToDaemon();
+    if (!smokeTest) {
+        daemonClient.connectToDaemon();
+    }
 
     QObject::connect(
         &daemonClient, &DaemonClient::keyPulseBatch,
@@ -31,18 +68,38 @@ int main(int argc, char* argv[]) {
     );
 
     QQmlApplicationEngine qmlEngine;
-    qmlEngine.addImageProvider(QStringLiteral("keytap"), new SpriteSheetProvider(&engine));
+    auto* spriteProvider = new SpriteSheetProvider(&engine);
+    qmlEngine.addImageProvider(QStringLiteral("keytap"), spriteProvider);
     KLocalization::setupLocalizedContext(&qmlEngine);
     qmlEngine.setInitialProperties({{QStringLiteral("engine"), QVariant::fromValue(&engine)}});
 
     qmlEngine.loadFromModule(QStringLiteral("org.kde.keytap"), QStringLiteral("MainCompanion"));
-    QQuickWindow* companionWindow = qmlEngine.rootObjects().isEmpty()
-        ? nullptr
-        : qobject_cast<QQuickWindow*>(qmlEngine.rootObjects().constFirst());
+    if (qmlEngine.rootObjects().isEmpty()) {
+        return 1;
+    }
+
+    if (smokeTest) {
+        QSize sz;
+        const QImage sheet = spriteProvider->requestImage(QStringLiteral("sheet"), &sz, QSize());
+        const QImage mascot = spriteProvider->requestImage(QStringLiteral("mascot"), &sz, QSize());
+        if (sheet.isNull() || mascot.isNull()) {
+            return 2;
+        }
+        return 0;
+    }
+
+    QQuickWindow* companionWindow = qobject_cast<QQuickWindow*>(qmlEngine.rootObjects().constFirst());
     qmlEngine.loadFromModule(QStringLiteral("org.kde.keytap"), QStringLiteral("FloatingOverlay"));
     QQuickWindow* overlayWindow = (qmlEngine.rootObjects().size() >= 2)
         ? qobject_cast<QQuickWindow*>(qmlEngine.rootObjects().constLast())
         : nullptr;
+
+    // Register lightweight session D-Bus service for the Plasma 6 Panel Plasmoid
+    auto* dbusBridge = new KeytapDBusBridge(&engine, &app);
+    QDBusConnection::sessionBus().registerService(QStringLiteral("org.kde.keytap.UI"));
+    QDBusConnection::sessionBus().registerObject(
+        QStringLiteral("/UI"), dbusBridge, QDBusConnection::ExportScriptableSlots
+    );
 
     auto applyOverlayState = [overlayWindow, &engine]() {
         if (!overlayWindow) return;
@@ -52,6 +109,20 @@ int main(int argc, char* argv[]) {
             overlayWindow->setMask(QRegion());
         }
         if (auto* layerWin = LayerShellQt::Window::get(overlayWindow)) {
+            const QString targetName = engine.targetScreenName();
+            if (targetName.isEmpty()) {
+                layerWin->setWantsToBeOnActiveScreen(true);
+            } else {
+                for (QScreen* s : QGuiApplication::screens()) {
+                    if (s && s->name() == targetName) {
+                        if (layerWin->screen() != s) {
+                            layerWin->setScreen(s);
+                            overlayWindow->setScreen(s);
+                        }
+                        break;
+                    }
+                }
+            }
             const QMargins targetMargins(0, 0, engine.widgetMarginRight(), engine.widgetMarginBottom());
             if (layerWin->margins() != targetMargins) {
                 layerWin->setMargins(targetMargins);
@@ -63,9 +134,7 @@ int main(int argc, char* argv[]) {
     QObject::connect(&engine, &GamificationEngine::overlayChanged, &app, applyOverlayState);
 
     auto showCompanion = [companionWindow]() {
-        if (!companionWindow) {
-            return;
-        }
+        if (!companionWindow) return;
         companionWindow->show();
         companionWindow->raise();
         companionWindow->requestActivate();
@@ -73,7 +142,7 @@ int main(int argc, char* argv[]) {
 
     QObject::connect(&engine, &GamificationEngine::companionRequested, &app, showCompanion);
 
-    // Plasma 6 System Tray toggle for showing/hiding the floating pixel-art worker
+    // Plasma 6 System Tray
     auto* tray = new KStatusNotifierItem(&app);
     tray->setCategory(KStatusNotifierItem::ApplicationStatus);
     tray->setStatus(KStatusNotifierItem::Active);
@@ -91,6 +160,17 @@ int main(int argc, char* argv[]) {
         });
         menu->insertAction(menu->actions().size() > 1 ? menu->actions().at(1) : nullptr, toggleWidgetAction);
 
+        auto* dndAction = new QAction(i18n("Pause Overlay (Do Not Disturb)"), menu);
+        dndAction->setCheckable(true);
+        dndAction->setChecked(engine.dndPaused());
+        QObject::connect(dndAction, &QAction::toggled, &engine, [&engine](bool checked) {
+            engine.setDndPaused(checked);
+        });
+        QObject::connect(&engine, &GamificationEngine::overlayChanged, dndAction, [&engine, dndAction]() {
+            dndAction->setChecked(engine.dndPaused());
+        });
+        menu->insertAction(menu->actions().size() > 2 ? menu->actions().at(2) : nullptr, dndAction);
+
         auto* toggleScaleAction = new QAction(i18n("Large Widget (2×)"), menu);
         toggleScaleAction->setCheckable(true);
         toggleScaleAction->setChecked(engine.widgetScale() == 2);
@@ -100,7 +180,7 @@ int main(int argc, char* argv[]) {
         QObject::connect(&engine, &GamificationEngine::overlayChanged, toggleScaleAction, [&engine, toggleScaleAction]() {
             toggleScaleAction->setChecked(engine.widgetScale() == 2);
         });
-        menu->insertAction(menu->actions().size() > 2 ? menu->actions().at(2) : nullptr, toggleScaleAction);
+        menu->insertAction(menu->actions().size() > 3 ? menu->actions().at(3) : nullptr, toggleScaleAction);
 
         auto* lockAction = new QAction(i18n("Lock Position (Click-Through)"), menu);
         lockAction->setCheckable(true);
@@ -111,7 +191,7 @@ int main(int argc, char* argv[]) {
         QObject::connect(&engine, &GamificationEngine::overlayChanged, lockAction, [&engine, lockAction]() {
             lockAction->setChecked(engine.widgetLocked());
         });
-        menu->insertAction(menu->actions().size() > 3 ? menu->actions().at(3) : nullptr, lockAction);
+        menu->insertAction(menu->actions().size() > 4 ? menu->actions().at(4) : nullptr, lockAction);
 
         auto* showKeysAction = new QAction(i18n("Show Keytaps Counter"), menu);
         showKeysAction->setCheckable(true);
@@ -122,7 +202,7 @@ int main(int argc, char* argv[]) {
         QObject::connect(&engine, &GamificationEngine::overlayChanged, showKeysAction, [&engine, showKeysAction]() {
             showKeysAction->setChecked(engine.showKeystrokes());
         });
-        menu->insertAction(menu->actions().size() > 4 ? menu->actions().at(4) : nullptr, showKeysAction);
+        menu->insertAction(menu->actions().size() > 5 ? menu->actions().at(5) : nullptr, showKeysAction);
 
         auto* showStatusAction = new QAction(i18n("Show Status Label"), menu);
         showStatusAction->setCheckable(true);
@@ -133,11 +213,34 @@ int main(int argc, char* argv[]) {
         QObject::connect(&engine, &GamificationEngine::overlayChanged, showStatusAction, [&engine, showStatusAction]() {
             showStatusAction->setChecked(engine.showStatus());
         });
-        menu->insertAction(menu->actions().size() > 5 ? menu->actions().at(5) : nullptr, showStatusAction);
+        menu->insertAction(menu->actions().size() > 6 ? menu->actions().at(6) : nullptr, showStatusAction);
+
+        auto* snapMenu = new QMenu(i18n("Snap Position"), menu);
+        auto addSnap = [&](const QString& label, const QString& corner) {
+            auto* a = new QAction(label, snapMenu);
+            QObject::connect(a, &QAction::triggered, &engine, [&engine, overlayWindow, corner]() {
+                QScreen* s = (overlayWindow && overlayWindow->screen()) ? overlayWindow->screen() : QGuiApplication::primaryScreen();
+                const int sw = s ? s->size().width() : 1920;
+                const int sh = s ? s->size().height() : 1080;
+                const int ww = overlayWindow ? overlayWindow->width() : 160;
+                const int wh = overlayWindow ? overlayWindow->height() : 180;
+                engine.snapToCorner(corner, sw, sh, ww, wh);
+            });
+            snapMenu->addAction(a);
+        };
+        addSnap(i18n("Top-Left"), QStringLiteral("top-left"));
+        addSnap(i18n("Top-Right"), QStringLiteral("top-right"));
+        addSnap(i18n("Bottom-Left"), QStringLiteral("bottom-left"));
+        addSnap(i18n("Bottom-Right"), QStringLiteral("bottom-right"));
+        snapMenu->addSeparator();
+        auto* resetPosAction = new QAction(i18n("Reset Position"), snapMenu);
+        QObject::connect(resetPosAction, &QAction::triggered, &engine, &GamificationEngine::resetWidgetPosition);
+        snapMenu->addAction(resetPosAction);
+        menu->insertMenu(menu->actions().size() > 7 ? menu->actions().at(7) : nullptr, snapMenu);
 
         auto* pomoAction = new QAction(i18n("Start / Pause Pomodoro"), menu);
         QObject::connect(pomoAction, &QAction::triggered, &engine, &GamificationEngine::togglePomodoro);
-        menu->insertAction(menu->actions().size() > 6 ? menu->actions().at(6) : nullptr, pomoAction);
+        menu->insertAction(menu->actions().size() > 8 ? menu->actions().at(8) : nullptr, pomoAction);
     }
 
     QObject::connect(tray, &KStatusNotifierItem::activateRequested, &engine, [&engine]() {
@@ -146,3 +249,5 @@ int main(int argc, char* argv[]) {
 
     return app.exec();
 }
+
+#include "main.moc"
