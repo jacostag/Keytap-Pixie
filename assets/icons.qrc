@@ -1,5 +1,6 @@
 <RCC>
   <qresource prefix="/icons">
+    <file alias="org.kde.keytap.svg">icons/org.kde.keytap.svg</file>
     <file alias="tray-enabled-dark.svg">icons/tray-enabled-dark.svg</file>
     <file alias="tray-disabled-dark.svg">icons/tray-disabled-dark.svg</file>
     <file alias="tray-enabled-light.svg">icons/tray-enabled-light.svg</file>

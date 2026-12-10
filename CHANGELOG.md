@@ -1,5 +1,8 @@
 # Changelog
 
+## [v1.3.2] - 2026-12-10
+- **New Minimalist App Icon (`org.kde.keytap`)**: Added a crisp, flat zero-gradient KDE Breeze app icon (dark sculpted keycap on Breeze Blue with companion smile and gold pulse dot) for the application launcher, window icon, and Plasma plasmoid.
+
 ## [v1.3.1] - 2026-12-10
 - **Custom System Tray Icons (Light & Dark, Enabled & Disabled)**: Added 4 symbolic pixel-keycap system tray SVGs that automatically adapt to your KDE Plasma Light/Dark panel theme and visually reflect Enabled (active cyan/blue dot) vs Disabled/Paused (muted keycap with diagonal slash) states.
 
