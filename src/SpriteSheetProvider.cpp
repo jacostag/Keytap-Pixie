@@ -33,6 +33,7 @@ struct RenderConfig {
   QSet<QString> accessories;
   QString customColorHex;
   bool showCoffeeSteam = true;
+  bool mascotRoaming = false;
 };
 
 void px(QPainter& p, double x, double y, double w, double h, const QColor& color, int ox, int oy) {
@@ -143,6 +144,20 @@ void drawWall(QPainter& p, const QString& wallId, int f, int ox, int oy) {
     px(p, 0, 35, kGridW, 11, QColor("#8C542B"), ox, oy); // lower cedar kickplate
     px(p, 0, 35, kGridW, 1, QColor("#A86E42"), ox, oy);
     px(p, 0, 45, kGridW, 3, QColor("#5C3317"), ox, oy);
+  } else if (wallId == QLatin1String("cabin_planks")) {
+    // Ship cabin horizontal oak hull planking with brass rivets
+    px(p, 0, 0, kGridW, 48, QColor("#6B3E26"), ox, oy);
+    for (int y = 0; y < 46; y += 6) {
+      px(p, 0, y, kGridW, 1, QColor("#4A2711"), ox, oy);
+      px(p, 0, y + 1, kGridW, 1, QColor("#7E4D30"), ox, oy);
+      const int shift = ((y / 6) % 2) * 10;
+      for (int x = shift + 4; x < kGridW; x += 20) {
+        px(p, x, y, 1, 6, QColor("#4A2711"), ox, oy);
+        px(p, x + 2, y + 3, 1, 1, QColor("#F59E0B"), ox, oy); // brass rivet
+      }
+    }
+    px(p, 0, 44, kGridW, 4, QColor("#3B1F0E"), ox, oy);
+    px(p, 0, 44, kGridW, 1, QColor("#D97706"), ox, oy); // brass trim rail
   }
 }
 
@@ -220,6 +235,17 @@ void drawFloor(QPainter& p, const QString& floorId, int f, int ox, int oy) {
       }
     }
     px(p, 0, 48, kGridW, 1, QColor("#7A522C"), ox, oy);
+  } else if (floorId == QLatin1String("teak_deck")) {
+    // Caulked golden-brown maritime teak ship deck planks
+    px(p, 0, 48, kGridW, 16, QColor("#A16207"), ox, oy);
+    for (int y = 48; y < 64; y += 4) {
+      px(p, 0, y, kGridW, 1, QColor("#291A0C"), ox, oy); // dark tar caulking
+      px(p, 0, y + 1, kGridW, 1, QColor("#CA8A04"), ox, oy); // sunlit teak grain
+      const int shift = ((y / 4) % 2) * 9;
+      for (int x = shift; x < kGridW; x += 18) {
+        px(p, x, y, 1, 4, QColor("#291A0C"), ox, oy);
+      }
+    }
   }
 }
 
@@ -290,6 +316,18 @@ void drawWallClock(QPainter& p, const QString& clockId, int f, int ox, int oy) {
     // Animated wagging cat-tail pendulum
     const int tailX = (f == 1) ? 29 : ((f == 3) ? 32 : 30);
     px(p, tailX, 17, 2, 4, QColor("#18181B"), ox, oy);
+  } else if (clockId == QLatin1String("ships_wheel_clock")) {
+    // Wooden ship's helm wheel framing a brass nautical clock face
+    px(p, 30, 3, 2, 15, QColor("#78350F"), ox, oy); // vertical spokes
+    px(p, 24, 9, 14, 2, QColor("#78350F"), ox, oy); // horizontal spokes
+    px(p, 26, 5, 2, 2, QColor("#92400E"), ox, oy);  // diagonal spokes
+    px(p, 34, 5, 2, 2, QColor("#92400E"), ox, oy);
+    px(p, 26, 13, 2, 2, QColor("#92400E"), ox, oy);
+    px(p, 34, 13, 2, 2, QColor("#92400E"), ox, oy);
+    box(p, 26, 5, 10, 10, QColor("#D97706"), ox, oy); // brass rim
+    px(p, 28, 7, 6, 6, QColor("#FEF3C7"), ox, oy);    // parchment dial
+    px(p, 30, 8, 1, 3, kOutline, ox, oy);             // hour hand
+    px(p, 30, 10, (f % 2 == 0) ? 3 : 2, 1, QColor("#DC2626"), ox, oy); // minute hand
   }
 }
 
@@ -611,6 +649,29 @@ void drawSideBackground(QPainter& p, const QString& bgId, const QString& weather
     px(p, 5, 24, 2, 14, QColor("#09090B"), ox, oy);
     px(p, 7, 26, 4, 1, QColor("#09090B"), ox, oy);
     px(p, 14, 31, 4, 7, QColor("#44403C"), ox, oy); // tombstone
+  } else if (bgId == QLatin1String("ship_porthole")) {
+    // Riveted brass ship porthole overlooking rolling ocean waves, sunset sky & distant sail
+    box(p, 2, 10, 20, 20, QColor("#B45309"), ox, oy); // brass ring
+    px(p, 3, 11, 18, 18, QColor("#D97706"), ox, oy);
+    // Brass bolts
+    px(p, 4, 12, 1, 1, QColor("#FEF08A"), ox, oy);
+    px(p, 19, 12, 1, 1, QColor("#FEF08A"), ox, oy);
+    px(p, 4, 27, 1, 1, QColor("#FEF08A"), ox, oy);
+    px(p, 19, 27, 1, 1, QColor("#FEF08A"), ox, oy);
+    // Glass interior: warm sunset sky + ocean
+    px(p, 5, 13, 14, 7, QColor("#F97316"), ox, oy);
+    px(p, 5, 13, 14, 3, QColor("#0284C7"), ox, oy);
+    px(p, 14, 15, 3, 3, QColor("#FDE047"), ox, oy); // setting sun
+    // Distant pirate ship silhouette
+    const int shipX = 7 + (f % 2);
+    px(p, shipX, 18, 5, 2, QColor("#1E293B"), ox, oy);
+    px(p, shipX + 2, 15, 1, 3, QColor("#1E293B"), ox, oy);
+    px(p, shipX + 1, 16, 3, 2, QColor("#F8FAFC"), ox, oy);
+    // Animated rolling ocean waves
+    px(p, 5, 20, 14, 7, QColor("#0369A1"), ox, oy);
+    px(p, 5 + (f % 3), 21, 5, 1, QColor("#38BDF8"), ox, oy);
+    px(p, 11 - (f % 3), 23, 6, 1, QColor("#7DD3FC"), ox, oy);
+    px(p, 6 + ((f + 1) % 3), 25, 5, 1, QColor("#38BDF8"), ox, oy);
   }
 }
 
@@ -801,6 +862,24 @@ void drawFloorMascot(QPainter& p, const QString& mascotId, int f, int ox, int oy
     px(p, 22, 50 + bob, 2, 2, kOutline, ox, oy); // cute dark eyes
     px(p, 27, 50 + bob, 2, 2, kOutline, ox, oy);
     px(p, 24, 53 + bob, 3, 1, QColor("#A855F7"), ox, oy); // tiny "o" mouth
+  } else if (mascotId == QLatin1String("pixel_parrot")) {
+    // Scarlet, gold & cobalt pixel macaw parrot bobbing on the floor
+    const int hop = (f == 1 || f == 3) ? -1 : 0;
+    box(p, 18, 49 + hop, 10, 9, QColor("#DC2626"), ox, oy); // scarlet body
+    box(p, 17, 45 + hop, 7, 6, QColor("#EF4444"), ox, oy);  // head
+    px(p, 18, 43 + hop, 3, 2, QColor("#FACC15"), ox, oy);   // golden crest
+    px(p, 18, 47 + hop, 2, 2, QColor("#F8FAFC"), ox, oy);   // white cheek patch
+    px(p, 18, 47 + hop, 1, 1, kOutline, ox, oy);            // eye
+    px(p, 15, 47 + hop, 2, 3, QColor("#FACC15"), ox, oy);   // curved yellow beak
+    // Gold & cobalt wing
+    px(p, 22, 51 + hop, 5, 2, QColor("#FACC15"), ox, oy);
+    px(p, 23, 53 + hop, 5, 3, QColor("#2563EB"), ox, oy);
+    // Long cobalt tail feather
+    px(p, 27, 54 + hop, 5, 2, QColor("#1D4ED8"), ox, oy);
+    px(p, 29, 55 + hop, 4, 2, QColor("#38BDF8"), ox, oy);
+    // Claws
+    px(p, 20, 58, 2, 1, QColor("#78350F"), ox, oy);
+    px(p, 24, 58, 2, 1, QColor("#78350F"), ox, oy);
   }
 }
 
@@ -1277,6 +1356,32 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
       px(p, 31 + hx, 16 + hy, 2, 2, QColor("#4ADE80"), ox, oy);
     }
     px(p, 28 + hx, 19 + hy, 2, 2, kOutline, ox, oy);            // nasal cavity
+  } else if (cfg.characterId == QLatin1String("pixel_pirate")) {
+    // Captain Pixel: tricorne pirate hat with skull emblem, eye patch & gold hoop earring!
+    px(p, 27 + hx, 24 + hy, 4, 4, skinShadow, ox, oy);
+    box(p, 22 + hx, 12 + hy, 14, 14, skinColor, ox, oy);
+    px(p, 23 + hx, 23 + hy, 12, 2, skinShadow, ox, oy);
+    // Tricorne pirate hat
+    box(p, 18 + hx, 7 + hy, 22, 5, QColor("#18181B"), ox, oy);
+    box(p, 22 + hx, 4 + hy, 14, 5, QColor("#27272A"), ox, oy);
+    px(p, 19 + hx, 11 + hy, 20, 1, QColor("#FACC15"), ox, oy); // gold hat trim
+    px(p, 27 + hx, 6 + hy, 4, 3, QColor("#F8FAFC"), ox, oy);   // tiny white skull
+    px(p, 28 + hx, 7 + hy, 1, 1, kOutline, ox, oy);
+    px(p, 30 + hx, 7 + hy, 1, 1, kOutline, ox, oy);
+    // Gold hoop earring
+    px(p, 21 + hx, 20 + hy, 2, 2, QColor("#FACC15"), ox, oy);
+    // Eye patch + diagonal strap on left eye, bright eye on right
+    px(p, 22 + hx, 15 + hy, 14, 1, kOutline, ox, oy);
+    px(p, 25 + hx, 16 + hy, 4, 4, kOutline, ox, oy); // black eye patch
+    if (!isBlinking) {
+      px(p, 31 + hx, 17 + hy, 2, 3, kOutline, ox, oy);
+      px(p, 31 + hx, 17 + hy, 1, 1, QColor("#FFFFFF"), ox, oy);
+    } else {
+      px(p, 31 + hx, 19 + hy, 2, 1, QColor("#64748B"), ox, oy);
+    }
+    // Buccaneer mustache/beard trim
+    px(p, 26 + hx, 22 + hy, 6, 1, QColor("#451A03"), ox, oy);
+    px(p, 27 + hx, 23 + hy, 4, 2, QColor("#451A03"), ox, oy);
   } else {
     // Humanoid head (office_worker, headphone_dev, pixel_wizard)
     px(p, 27 + hx, 24 + hy, 4, 4, skinShadow, ox, oy); // neck
@@ -1426,6 +1531,22 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     scrY = 19;
     scrW = 13;
     scrH = 13;
+  } else if (cfg.monitorId == QLatin1String("brass_nautical")) {
+    // Riveted antique brass nautical monitor with wooden stand & compass bezel
+    box(p, 44, 34, 5, 6, QColor("#78350F"), ox, oy);
+    box(p, 40, 38, 13, 2, QColor("#B45309"), ox, oy);
+    box(p, 38, 17, 17, 18, QColor("#B45309"), ox, oy);
+    px(p, 39, 18, 15, 1, QColor("#FACC15"), ox, oy); // top brass highlight
+    px(p, 39, 33, 15, 1, QColor("#78350F"), ox, oy);
+    // Corner brass rivets
+    px(p, 39, 18, 1, 1, QColor("#FEF08A"), ox, oy);
+    px(p, 53, 18, 1, 1, QColor("#FEF08A"), ox, oy);
+    px(p, 39, 33, 1, 1, QColor("#FEF08A"), ox, oy);
+    px(p, 53, 33, 1, 1, QColor("#FEF08A"), ox, oy);
+    scrX = 40;
+    scrY = 20;
+    scrW = 13;
+    scrH = 12;
   } else {
     const bool isWhite = (cfg.monitorId == QLatin1String("white"));
     const bool isSilver = (cfg.monitorId == QLatin1String("silver"));
@@ -1564,6 +1685,24 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
       px(p, scrX + scrW / 2 - 3, scrY + scrH / 2 - 1, 2, 2, QColor("#FACC15"), ox, oy);
       px(p, scrX + scrW / 2 + 1, scrY + scrH / 2 - 1, 2, 2, QColor("#FACC15"), ox, oy);
     }
+  } else if (cfg.screenAnimId == QLatin1String("treasure_map")) {
+    // Animated parchment sea chart with island, dashed route & blinking red X!
+    px(p, scrX, scrY, scrW, scrH, QColor("#FEF3C7"), ox, oy);
+    px(p, scrX + 1, scrY + 1, scrW - 2, scrH - 2, QColor("#FDE68A"), ox, oy);
+    // Ocean waves & green treasure island
+    px(p, scrX + 1, scrY + scrH - 3, scrW - 2, 2, QColor("#38BDF8"), ox, oy);
+    px(p, scrX + 2, scrY + 2, 4, 4, QColor("#22C55E"), ox, oy);
+    // Dashed trail across map
+    px(p, scrX + 4, scrY + 5, 2, 1, QColor("#78350F"), ox, oy);
+    px(p, scrX + 6, scrY + 6, 2, 1, QColor("#78350F"), ox, oy);
+    px(p, scrX + 8, scrY + 5, 1, 2, QColor("#78350F"), ox, oy);
+    // Blinking red X marks the spot!
+    const QColor xCol = (f % 2 == 0) ? QColor("#DC2626") : QColor("#EF4444");
+    px(p, scrX + scrW - 5, scrY + 3, 1, 1, xCol, ox, oy);
+    px(p, scrX + scrW - 3, scrY + 3, 1, 1, xCol, ox, oy);
+    px(p, scrX + scrW - 4, scrY + 4, 1, 1, xCol, ox, oy);
+    px(p, scrX + scrW - 5, scrY + 5, 1, 1, xCol, ox, oy);
+    px(p, scrX + scrW - 3, scrY + 5, 1, 1, xCol, ox, oy);
   } else {
     // Default: Live Code Editor
     const QColor screenBg = isOverdrive ? QColor("#14263C")
@@ -1624,6 +1763,13 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, deskX + deskW - 14, 40, 8, 1, QColor("#FDBA74"), ox, oy);
     px(p, deskX + 3, 44, 2, 2, QColor("#52525B"), ox, oy);
     px(p, deskX + deskW - 5, 44, 2, 2, QColor("#52525B"), ox, oy);
+  } else if (cfg.desktopId == QLatin1String("ship_quarterdeck")) {
+    // Brass corner brackets & nautical wood grain
+    px(p, deskX + 2, 43, 4, 3, QColor("#D97706"), ox, oy);
+    px(p, deskX + deskW - 6, 43, 4, 3, QColor("#D97706"), ox, oy);
+    px(p, deskX + 3, 44, 1, 1, QColor("#FEF08A"), ox, oy);
+    px(p, deskX + deskW - 4, 44, 1, 1, QColor("#FEF08A"), ox, oy);
+    px(p, deskX + 10, 40, deskW - 20, 1, QColor("#5C3317"), ox, oy);
   }
 
   if (has("desk_mat")) {
@@ -1642,8 +1788,10 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, stripX, 49, stripW, 2, QColor(kStripColors[f].red(), kStripColors[f].green(), kStripColors[f].blue(), 75), ox, oy);
   }
 
-  // 7b. Floor Mascot
-  drawFloorMascot(p, cfg.mascotId, f, ox, oy);
+  // 7b. Floor Mascot (drawn here when stationary; rendered in separate roaming layer when mascotRoaming is ON)
+  if (!cfg.mascotRoaming) {
+    drawFloorMascot(p, cfg.mascotId, f, ox, oy);
+  }
 
   // 8. Detailed Keyboard
   const int kbY = (isOverdrive && f % 2 == 1) ? 37 : 38;
@@ -1794,6 +1942,21 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, 11 - (f % 2), 28 + (f % 2), 1, 1, QColor("#86EFAC"), ox, oy);
   }
 
+  if (has("treasure_chest")) {
+    // Open oak & brass treasure chest overflowing with sparkling gold coins & ruby!
+    box(p, 6, 34, 10, 6, QColor("#78350F"), ox, oy); // chest base
+    px(p, 6, 36, 10, 1, QColor("#D97706"), ox, oy);  // brass band
+    px(p, 10, 35, 2, 3, QColor("#FACC15"), ox, oy);  // lock clasp
+    box(p, 6, 30, 10, 4, QColor("#5C2D0C"), ox, oy); // open lid
+    px(p, 7, 33, 8, 2, QColor("#FACC15"), ox, oy);   // pile of gold doubloons
+    px(p, 9, 32, 4, 2, QColor("#FDE047"), ox, oy);
+    px(p, 12, 33, 2, 1, QColor("#EF4444"), ox, oy);  // sparkling ruby
+    if (f % 2 == 0) {
+      px(p, 8, 29, 1, 1, QColor("#FFFFFF"), ox, oy); // treasure glint
+      px(p, 14, 31, 1, 1, QColor("#FEF08A"), ox, oy);
+    }
+  }
+
   // 12. Foreground Holiday Props
   if (has("witch_set")) {
     // Glowing Jack-o'-Lantern pumpkin
@@ -1894,7 +2057,70 @@ SpriteSheetProvider::SpriteSheetProvider(GamificationEngine* engine)
   : QQuickImageProvider(QQuickImageProvider::Image),
     m_engine(engine) {}
 
-QImage SpriteSheetProvider::requestImage(const QString& /*id*/, QSize* size, const QSize& /*requestedSize*/) {
+QImage SpriteSheetProvider::requestImage(const QString& id, QSize* size, const QSize& /*requestedSize*/) {
+  if (id.startsWith(QLatin1String("mascot"))) {
+    // Dedicated 4-frame roaming mascot strip (4 x 96x60 = 384x60 native px)
+    constexpr int kCellW = 32 * kCellScale; // 96
+    constexpr int kCellH = 20 * kCellScale; // 60
+    QImage strip(kCellW * 4, kCellH, QImage::Format_ARGB32_Premultiplied);
+    strip.fill(Qt::transparent);
+
+    const QString mascotId = m_engine ? m_engine->equippedMascotId() : QString();
+    if (!mascotId.isEmpty() && mascotId != QLatin1String("none")) {
+      QImage rawFrames[4];
+      QRect unionRect;
+      for (int f = 0; f < 4; ++f) {
+        rawFrames[f] = QImage(64 * kCellScale, 64 * kCellScale, QImage::Format_ARGB32_Premultiplied);
+        rawFrames[f].fill(Qt::transparent);
+        QPainter rp(&rawFrames[f]);
+        rp.setRenderHint(QPainter::Antialiasing, false);
+        drawFloorMascot(rp, mascotId, f, 0, 0);
+        rp.end();
+
+        // Find tight non-transparent bounding box
+        int minX = rawFrames[f].width(), minY = rawFrames[f].height();
+        int maxX = -1, maxY = -1;
+        for (int y = 0; y < rawFrames[f].height(); ++y) {
+          const auto* line = reinterpret_cast<const QRgb*>(rawFrames[f].constScanLine(y));
+          for (int x = 0; x < rawFrames[f].width(); ++x) {
+            if (qAlpha(line[x]) > 0) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX >= minX && maxY >= minY) {
+          const QRect r(minX, minY, maxX - minX + 1, maxY - minY + 1);
+          unionRect = unionRect.isNull() ? r : unionRect.united(r);
+        }
+      }
+
+      if (!unionRect.isNull()) {
+        QPainter sp(&strip);
+        sp.setRenderHint(QPainter::Antialiasing, false);
+        sp.setRenderHint(QPainter::SmoothPixmapTransform, false);
+        const int drawW = qMin(kCellW, unionRect.width());
+        const int drawH = qMin(kCellH, unionRect.height());
+        const int dstOffX = (kCellW - drawW) / 2;
+        const int dstOffY = kCellH - drawH; // bottom-aligned on the floor
+        for (int f = 0; f < 4; ++f) {
+          sp.drawImage(
+            QRect(f * kCellW + dstOffX, dstOffY, drawW, drawH),
+            rawFrames[f],
+            QRect(unionRect.x(), unionRect.y(), drawW, drawH)
+          );
+        }
+      }
+    }
+
+    if (size) {
+      *size = strip.size();
+    }
+    return strip;
+  }
+
   constexpr int kSheetW = kGridW * 4 * kCellScale;       // 1056 (4 cols * 264)
   constexpr int kSheetH = kGridH * kRows * kCellScale;   // 1536 (8 rows * 192)
   QImage sheet(kSheetW, kSheetH, QImage::Format_ARGB32_Premultiplied);
@@ -1918,6 +2144,7 @@ QImage SpriteSheetProvider::requestImage(const QString& /*id*/, QSize* size, con
     cfg.accessories = QSet<QString>(acc.begin(), acc.end());
     cfg.customColorHex = m_engine->customColorHex();
     cfg.showCoffeeSteam = m_engine->showCoffeeSteam();
+    cfg.mascotRoaming = m_engine->mascotRoaming();
   }
 
   QPainter painter(&sheet);

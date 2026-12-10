@@ -187,10 +187,65 @@ Window {
                     running: true
                 }
 
+                // Roaming floor mascot (smoothly walks from one side to the other when enabled)
+                Item {
+                    id: roamingMascot
+                    visible: engine.mascotRoaming && engine.equippedMascotId !== "none"
+                    width: 48 * overlayRoot.s
+                    height: 30 * overlayRoot.s
+                    y: parent.height - height - 2 * overlayRoot.s
+                    x: 2 * overlayRoot.s
+                    property bool facingRight: true
+
+                    transform: Scale {
+                        origin.x: roamingMascot.width / 2
+                        xScale: roamingMascot.facingRight ? -1 : 1
+                    }
+
+                    AnimatedSprite {
+                        anchors.fill: parent
+                        source: "image://keytap/mascot?" + engine.spriteRevision
+                        frameWidth: 96
+                        frameHeight: 60
+                        frameCount: 4
+                        frameRate: 5
+                        smooth: false
+                        interpolate: false
+                        running: roamingMascot.visible
+                    }
+
+                    SequentialAnimation {
+                        running: roamingMascot.visible
+                        loops: Animation.Infinite
+                        ScriptAction { script: roamingMascot.facingRight = true }
+                        PauseAnimation { duration: 1400 }
+                        NumberAnimation {
+                            target: roamingMascot
+                            property: "x"
+                            from: 2 * overlayRoot.s
+                            to: 82 * overlayRoot.s
+                            duration: 4200
+                            easing.type: Easing.InOutSine
+                        }
+                        ScriptAction { script: roamingMascot.facingRight = false }
+                        PauseAnimation { duration: 1400 }
+                        NumberAnimation {
+                            target: roamingMascot
+                            property: "x"
+                            from: 82 * overlayRoot.s
+                            to: 2 * overlayRoot.s
+                            duration: 4200
+                            easing.type: Easing.InOutSine
+                        }
+                    }
+                }
+
                 // Floating hearts when petting the floor mascot
                 Text {
                     visible: engine.mascotHappy
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    x: roamingMascot.visible
+                        ? (roamingMascot.x + (roamingMascot.width - width) / 2)
+                        : ((parent.width - width) / 2)
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 18 * overlayRoot.s
                     text: "♥  ♥"
@@ -228,12 +283,12 @@ Window {
                 }
             }
 
-            // Always-visible tabular keystroke counter (toggleable in Settings / Tray)
+            // Always-visible tabular keystroke counter (toggleable & color-customizable in Settings)
             Text {
                 visible: engine.showKeystrokes
                 Layout.alignment: Qt.AlignHCenter
                 text: engine.todayKeystrokes.toLocaleString(Qt.locale(), 'f', 0)
-                color: Kirigami.Theme.textColor
+                color: engine.counterColorHex !== "" ? engine.counterColorHex : Kirigami.Theme.textColor
                 font.family: "JetBrains Mono"
                 font.pixelSize: 13 * overlayRoot.s
                 font.weight: Font.DemiBold
@@ -246,7 +301,7 @@ Window {
                 text: engine.speedTierLabel + (engine.comboMultiplier > 1.0
                     ? " · " + engine.comboMultiplier.toFixed(1) + "x"
                     : "")
-                color: Kirigami.Theme.disabledTextColor
+                color: engine.statusColorHex !== "" ? engine.statusColorHex : Kirigami.Theme.disabledTextColor
                 font.pixelSize: 10 * overlayRoot.s
             }
 
