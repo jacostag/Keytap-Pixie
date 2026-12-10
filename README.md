@@ -54,20 +54,20 @@ Lightweight, privacy-first gamified keystroke companion for **Linux Wayland** an
 
 Ready-to-install precompiled Linux packages are published automatically on the **[Keytap-Pixie Latest Release](https://github.com/jacostag/Keytap-Pixie/releases/latest)** page:
 
-- **Precompiled Binary Bundle**: `keytap-1.3.0-linux-x86_64-bin.tar.gz`
-- **Universal Tarball**: `keytap-1.3.0-linux-x86_64.tar.gz`
-- **Arch Linux (`keytap` & `keytap-bin`)**: `keytap-1.3.0-1-x86_64.pkg.tar.zst` / `keytap-bin-1.3.0-1-x86_64.pkg.tar.zst`
-- **Fedora**: `keytap-1.3.0-1.*.x86_64.rpm`
-- **Debian Trixie**: `keytap-1.3.0-debian-trixie-amd64.deb`
-- **Ubuntu 25.04**: `keytap-1.3.0-ubuntu-25.04-amd64.deb`
+- **Precompiled Binary Bundle**: `keytap-1.3.1-linux-x86_64-bin.tar.gz`
+- **Universal Tarball**: `keytap-1.3.1-linux-x86_64.tar.gz`
+- **Arch Linux (`keytap` & `keytap-bin`)**: `keytap-1.3.1-1-x86_64.pkg.tar.zst` / `keytap-bin-1.3.1-1-x86_64.pkg.tar.zst`
+- **Fedora**: `keytap-1.3.1-1.*.x86_64.rpm`
+- **Debian Trixie**: `keytap-1.3.1-debian-trixie-amd64.deb`
+- **Ubuntu 25.04**: `keytap-1.3.1-ubuntu-25.04-amd64.deb`
 
 Visit the **[Releases](https://github.com/jacostag/Keytap-Pixie/releases/latest)** tab of the `Keytap-Pixie` repository to download the package for your distribution.
 
 ### Precompiled Binary Bundle / Universal Tarball (`.tar.gz`)
 
 ```bash
-tar -xzf keytap-1.3.0-linux-x86_64-bin.tar.gz
-cd keytap-1.3.0-linux-x86_64-bin
+tar -xzf keytap-1.3.1-linux-x86_64-bin.tar.gz
+cd keytap-1.3.1-linux-x86_64-bin
 sudo ./install.sh
 ```
 
@@ -84,7 +84,7 @@ To uninstall later, run `sudo ./uninstall.sh` from the extracted directory.
 Install the prebuilt package from GitHub Releases (no compilation needed):
 
 ```bash
-sudo pacman -U keytap-bin-1.3.0-1-x86_64.pkg.tar.zst
+sudo pacman -U keytap-bin-1.3.1-1-x86_64.pkg.tar.zst
 ```
 
 Or package locally without compiling using `packaging/arch-bin/PKGBUILD` (or build from source via `packaging/arch/PKGBUILD`):
@@ -99,7 +99,7 @@ makepkg -si
 Install the prebuilt RPM from GitHub Releases:
 
 ```bash
-sudo dnf install ./keytap-1.3.0-*.x86_64.rpm
+sudo dnf install ./keytap-1.3.1-*.x86_64.rpm
 ```
 
 ### Debian / Ubuntu (`.deb`)
@@ -108,10 +108,10 @@ Install the prebuilt `.deb` package for your release from GitHub Releases:
 
 ```bash
 # Debian Trixie
-sudo apt install ./keytap-1.3.0-debian-trixie-amd64.deb
+sudo apt install ./keytap-1.3.1-debian-trixie-amd64.deb
 
 # Ubuntu 25.04
-sudo apt install ./keytap-1.3.0-ubuntu-25.04-amd64.deb
+sudo apt install ./keytap-1.3.1-ubuntu-25.04-amd64.deb
 ```
 
 ## Build from Source

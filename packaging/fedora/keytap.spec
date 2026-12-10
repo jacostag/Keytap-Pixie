@@ -1,5 +1,5 @@
 Name:           keytap
-Version:        1.3.0
+Version:        1.3.1
 Release:        1%{?dist}
 Summary:        Privacy-first gamified keystroke companion for KDE Plasma 6
 
@@ -75,6 +75,9 @@ EOF
 %{_datadir}/plasma/plasmoids/org.kde.keytap.applet
 
 %changelog
+* Thu Dec 10 2026 Keytap Maintainers <maintainers@keytap.local> - 1.3.1-1
+- v1.3.1: Added custom symbolic system tray icons (Enabled & Disabled for both Light and Dark Plasma themes) with automatic theme and overlay-state switching
+
 * Thu Dec 10 2026 Keytap Maintainers <maintainers@keytap.local> - 1.3.0-1
 - v1.3.0: Multi-monitor selector & corner snap, fullscreen/game auto-hide, live Plasma 6 panel plasmoid
 - v1.3.0: Interactive desk props (monitor, coffee mug, treasure chest), Space Station & Retro 80s Synthwave packs

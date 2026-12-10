@@ -1,5 +1,8 @@
 # Changelog
 
+## [v1.3.1] - 2026-12-10
+- **Custom System Tray Icons (Light & Dark, Enabled & Disabled)**: Added 4 symbolic pixel-keycap system tray SVGs that automatically adapt to your KDE Plasma Light/Dark panel theme and visually reflect Enabled (active cyan/blue dot) vs Disabled/Paused (muted keycap with diagonal slash) states.
+
 ## [v1.3.0] - 2026-12-10
 - **Space Station & Retro 80s Synthwave Packs**: Added two full Special Theme Packs — **Space Station** (Astronaut, Orbital Commander Suit, Command Console, Mini Mars Rover, Mars Orbit Porthole, Orbital HUD, Hologram Planet, Mission Clock, Metallic Cabin & Station Grating) and **Retro 80s Synthwave** (Neon Visor Rider, Outrun Bomber, Neon Desk, Synthwave Cat, Cassette Boombox, Outrun Sunset Grid, Sunset Clock & Laser Grid Room).
 - **Multi-Monitor Selector & Corner Snap**: Added target monitor selection, one-click corner snap (`TL`, `TR`, `BL`, `BR`), and **Reset Position** in Settings and the System Tray menu.
