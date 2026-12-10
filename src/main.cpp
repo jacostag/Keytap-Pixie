@@ -57,7 +57,6 @@ int main(int argc, char* argv[]) {
     KLocalizedString::setApplicationDomain(QByteArrayLiteral("keytap"));
     app.setApplicationName(QStringLiteral("keytap"));
     app.setDesktopFileName(QStringLiteral("org.kde.keytap"));
-    app.setWindowIcon(QIcon(QStringLiteral(":/icons/org.kde.keytap.svg")));
     app.setQuitOnLastWindowClosed(false);
 
     GamificationEngine engine;

@@ -70,8 +70,6 @@ EOF
 %{_bindir}/keytap-daemon
 %{_bindir}/keytap-ui
 %{_datadir}/applications/org.kde.keytap.desktop
-%{_datadir}/icons/hicolor/scalable/apps/org.kde.keytap.svg
-%{_datadir}/icons/hicolor/256x256/apps/org.kde.keytap.png
 %{_datadir}/icons/hicolor/scalable/status/keytap-tray-*.svg
 %{_userunitdir}/keytap-daemon.service
 %{_datadir}/plasma/plasmoids/org.kde.keytap.applet
