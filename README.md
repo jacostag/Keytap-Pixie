@@ -4,7 +4,7 @@ Lightweight, privacy-first gamified keystroke companion for **Linux Wayland** an
 
 ## Screenshots
 
-### Floating Widget (Dark Mode)
+### Dark Mode (KDE Breeze Dark)
 
 <p align="center">
   <img src="assets/screenshots/showcase.png" alt="Keytap-Pixie Dark Mode Floating Widget Showcase" width="760" />
@@ -12,13 +12,25 @@ Lightweight, privacy-first gamified keystroke companion for **Linux Wayland** an
 
 | Cozy Workspace | High Seas Pirate Pack | Superheroes Pack | Fantasy Realm Pack | Halloween Horrors Pack |
 | :---: | :---: | :---: | :---: | :---: |
-| ![Cozy Workspace](assets/screenshots/widget-default.png) | ![High Seas Pirate Pack](assets/screenshots/widget-pirate.png) | ![Superheroes Pack](assets/screenshots/widget-superheroes.png) | ![Fantasy Realm Pack](assets/screenshots/widget-fantasy.png) | ![Halloween Horrors Pack](assets/screenshots/widget-halloween.png) |
+| ![Cozy Workspace Dark](assets/screenshots/widget-default.png) | ![High Seas Pirate Pack Dark](assets/screenshots/widget-pirate.png) | ![Superheroes Pack Dark](assets/screenshots/widget-superheroes.png) | ![Fantasy Realm Pack Dark](assets/screenshots/widget-fantasy.png) | ![Halloween Horrors Pack Dark](assets/screenshots/widget-halloween.png) |
 
-### Companion Window (KDE Breeze Dark)
-
-| Theme Packs & Presets | Statistics & Activity Heatmap | Settings & Label Colors |
+| Theme Packs & Presets (Dark) | Statistics & Activity Heatmap (Dark) | Settings & Label Colors (Dark) |
 | :---: | :---: | :---: |
-| ![Companion Packs & Presets](assets/screenshots/companion-packs.png) | ![Companion Statistics](assets/screenshots/companion-stats.png) | ![Companion Settings](assets/screenshots/companion-settings.png) |
+| ![Companion Packs Dark](assets/screenshots/companion-packs.png) | ![Companion Statistics Dark](assets/screenshots/companion-stats.png) | ![Companion Settings Dark](assets/screenshots/companion-settings.png) |
+
+### Light Mode (KDE Breeze Light)
+
+<p align="center">
+  <img src="assets/screenshots/showcase-light.png" alt="Keytap-Pixie Light Mode Floating Widget Showcase" width="760" />
+</p>
+
+| Cozy Workspace | High Seas Pirate Pack | Superheroes Pack | Fantasy Realm Pack | Halloween Horrors Pack |
+| :---: | :---: | :---: | :---: | :---: |
+| ![Cozy Workspace Light](assets/screenshots/widget-default-light.png) | ![High Seas Pirate Pack Light](assets/screenshots/widget-pirate-light.png) | ![Superheroes Pack Light](assets/screenshots/widget-superheroes-light.png) | ![Fantasy Realm Pack Light](assets/screenshots/widget-fantasy-light.png) | ![Halloween Horrors Pack Light](assets/screenshots/widget-halloween-light.png) |
+
+| Theme Packs & Presets (Light) | Statistics & Activity Heatmap (Light) | Settings & Label Colors (Light) |
+| :---: | :---: | :---: |
+| ![Companion Packs Light](assets/screenshots/companion-packs-light.png) | ![Companion Statistics Light](assets/screenshots/companion-stats-light.png) | ![Companion Settings Light](assets/screenshots/companion-settings-light.png) |
 
 ## Privacy Guarantee
 `keytap-daemon` reads kernel `EV_KEY` press events (`value == 1`) and **immediately discards `ev.code`**. No characters, keycodes, or window titles are ever stored, logged, or sent over D-Bus.
