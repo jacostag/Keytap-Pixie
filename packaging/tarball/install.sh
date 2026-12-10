@@ -40,6 +40,11 @@ if [ -d "${SCRIPT_DIR}/share/plasma/plasmoids/org.kde.keytap.applet" ]; then
     "${PREFIX}/share/plasma/plasmoids/"
 fi
 
+if [ -d "${SCRIPT_DIR}/share/icons" ]; then
+  install -d "${PREFIX}/share/icons"
+  cp -a "${SCRIPT_DIR}/share/icons/." "${PREFIX}/share/icons/"
+fi
+
 install -d "${PREFIX}/lib/systemd/user"
 sed "s|^ExecStart=.*|ExecStart=${PREFIX}/bin/keytap-daemon|" \
   "${SCRIPT_DIR}/lib/systemd/user/keytap-daemon.service" \

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" width="22" height="22">
+  <!-- Symbolic keycap for Dark Plasma panels (Enabled) -->
+  <rect x="2.5" y="4.5" width="15" height="14" rx="3" fill="none" stroke="#EFF0F1" stroke-width="1.6"/>
+  <rect x="5" y="6.5" width="10" height="8.5" rx="1.6" fill="#EFF0F1" fill-opacity="0.22" stroke="#EFF0F1" stroke-width="1.1"/>
+  <!-- Cute minimal pixel eyes inside keycap -->
+  <rect x="7.5" y="9.5" width="1.6" height="2.2" rx="0.4" fill="#EFF0F1"/>
+  <rect x="10.9" y="9.5" width="1.6" height="2.2" rx="0.4" fill="#EFF0F1"/>
+  <!-- Vibrant Breeze Cyan active indicator dot -->
+  <circle cx="17.5" cy="4.5" r="3.2" fill="#3DAEE9" stroke="#1B1E20" stroke-width="1"/>
+</svg>
