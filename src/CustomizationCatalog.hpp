@@ -175,6 +175,7 @@ inline const std::vector<CharacterDef>& allCharacters() {
     {"elf_mage", "High Elf Archmage", "Fantasy Pack — silver-haired elf with gold circlet.", 300, "#10B981"},
     {"pixel_vampire", "Count Pixel", "Halloween Pack — classic vampire with red eyes & fangs.", 300, "#991B1B"},
     {"pixel_skeleton", "Spooky Skeleton", "Halloween Pack — rattling pixel skull with glowing eyes.", 300, "#E2E8F0"},
+    {"pixel_pirate", "Captain Pixel", "Pirate Pack — tricorne hat with skull emblem, eye patch & gold earring.", 300, "#D97706"},
   };
   return kList;
 }
@@ -283,6 +284,10 @@ inline const std::vector<OutfitDef>& allOutfits() {
       "vampire_cape", "Count's Velvet Cape", "Halloween Pack — obsidian waistcoat & crimson Dracula collar.", 300, 10, "Halloween (Oct)",
       {"#18181B", "#09090B", "#DC2626", "#09090B", "#27272A", "#E2E8F0", "#CBD5E1", "#7F1D1D"}
     },
+    {
+      "pirate_coat", "Captain's Sea Coat", "Pirate Pack — crimson & navy captain's coat with gold trim & sash.", 300, 0, "",
+      {"#991B1B", "#7F1D1D", "#FACC15", "#1E293B", "#334155", "#EBC09D", "#CFA07C", "#1E3A5F"}
+    },
     // Seasonal Holiday Outfits
     {
       "newyear_sparkle", "New Year Gold Blazer", "Midnight blazer with gold celebration lapels.", 500, 1, "New Year (Jan)",
@@ -333,6 +338,7 @@ inline const std::vector<DesktopDef>& allDesktops() {
     {"hero_command", "Hero Command Console", "Superhero Pack — titanium tactical desk with energy strips.", 300, 0, "", "#334155", "#38BDF8", "#1E293B", "#0F172A", "#FACC15"},
     {"enchanted_oak", "Enchanted Rune Desk", "Fantasy Pack — carved ancient wood glowing with runes.", 300, 0, "", "#5C4033", "#855830", "#3E2723", "#2D1B12", "#38BDF8"},
     {"haunted_coffin", "Haunted Manor Desk", "Halloween Pack — gothic ebony desk with cobwebs.", 300, 10, "Halloween (Oct)", "#1C1917", "#44403C", "#0C0A09", "#292524", "#A855F7"},
+    {"ship_quarterdeck", "Ship's Quarterdeck", "Pirate Pack — weathered oak ship desk with brass corner brackets.", 300, 0, "", "#784421", "#9A5B2C", "#4A2711", "#2B180B", "#F59E0B"},
   };
   return kList;
 }
@@ -358,6 +364,7 @@ inline const std::vector<AccessoryDef>& allAccessories() {
     {"hero_beacon", "Hero Signal Beacon", "Superhero Pack — glowing mini sky-signal lamp.", 300, 0, 0, "", "#FACC15"},
     {"crystal_ball", "Glowing Crystal Ball", "Fantasy Pack — swirling arcane orb on brass stand.", 300, 0, 0, "", "#A855F7"},
     {"bubbling_cauldron", "Bubbling Cauldron", "Halloween Pack — cast-iron pot with glowing green brew.", 300, 10, 0, "Halloween (Oct)", "#22C55E"},
+    {"treasure_chest", "Treasure Chest", "Pirate Pack — open oak chest overflowing with sparkling gold doubloons.", 300, 0, 0, "", "#F59E0B"},
 
     // Holiday hats & seasonal props
     {"santa_set", "Santa Hat & Mini Tree", "Festive Santa hat + tiny lit pine tree.", 300, 12, 0, "Christmas (Dec)", "#DC2626"},
@@ -390,6 +397,7 @@ inline const std::vector<MascotDef>& allMascots() {
     {"super_pup", "Caped Super Pup", "Superhero Pack — heroic pup in a fluttering red cape.", 300, "#DC2626"},
     {"mini_phoenix", "Ember Phoenix Chick", "Fantasy Pack — fiery baby phoenix with glowing wings.", 300, "#F97316"},
     {"spooky_ghost", "Friendly Pixel Ghost", "Halloween Pack — bobbing sheet ghost floating below.", 300, "#E2E8F0"},
+    {"pixel_parrot", "Pixel Parrot", "Pirate Pack — scarlet, gold & cobalt macaw first mate.", 300, "#EF4444"},
   };
   return kList;
 }
@@ -413,6 +421,7 @@ inline const std::vector<BackgroundDef>& allBackgrounds() {
     {"hero_rooftop", "Hero Rooftop Signal", "Superhero Pack — dramatic night city with sky spotlight.", 300, "#0F172A", "#FACC15"},
     {"castle_tower", "Wizard Castle Arch", "Fantasy Pack — stone arch with floating magic lanterns.", 300, "#312E81", "#A855F7"},
     {"haunted_graveyard", "Blood Moon Window", "Halloween Pack — crimson moon, bats & haunted tree.", 300, "#450A0A", "#EF4444"},
+    {"ship_porthole", "Ocean Porthole", "Pirate Pack — riveted brass porthole with rolling waves & distant sail.", 300, "#0369A1", "#F59E0B"},
   };
   return kList;
 }
@@ -425,6 +434,7 @@ inline const std::vector<WallClockDef>& allWallClocks() {
     {"cuckoo_clock", "Wooden Cuckoo Clock", "Cozy chalet clock with swinging brass pendulum.", 300, "#78350F", "#F59E0B"},
     {"neon_ring", "Neon Cyber Clock", "Minimalist dark ring with glowing cyan/pink glow.", 500, "#1E1B4B", "#38BDF8"},
     {"cat_pendulum", "Kit-Cat Wall Clock", "Retro black cat clock with wagging tail pendulum.", 750, "#18181B", "#FACC15"},
+    {"ships_wheel_clock", "Ship's Wheel Clock", "Pirate Pack — wooden helm wheel framing a brass nautical clock.", 300, "#78350F", "#F59E0B"},
   };
   return kList;
 }
@@ -443,6 +453,7 @@ inline const std::vector<RoomSurfaceDef>& allWalls() {
     {"midnight_stars", "Starry Night Wall", "Deep midnight navy wallpaper with gold stars.", 900, "#131B36", "#FACC15"},
     {"cyber_grid", "Cyberpunk Grid Wall", "Dark violet wall with glowing neon grid lines.", 1100, "#1A1033", "#EC4899"},
     {"gothic_stone", "Castle Stone Wall", "Medieval hewn stone blocks for fantasy/spooky rooms.", 1300, "#475569", "#334155"},
+    {"cabin_planks", "Ship Cabin Planks", "Pirate Pack — horizontal oak hull planks with brass rivets.", 300, "#6B3E26", "#D97706"},
   };
   return kList;
 }
@@ -461,6 +472,7 @@ inline const std::vector<RoomSurfaceDef>& allFloors() {
     {"plush_carpet", "Midnight Carpet", "Soft speckled navy studio carpet.", 900, "#1E293B", "#334155"},
     {"cyber_floor", "Neon Grid Floor", "Dark glossy floor with glowing cyan grid.", 1100, "#0F172A", "#38BDF8"},
     {"cobblestone", "Castle Cobblestone", "Medieval flagstone floor blocks.", 1300, "#52525B", "#3F3F46"},
+    {"teak_deck", "Teak Ship Deck", "Pirate Pack — caulked golden-brown maritime teak deck planks.", 300, "#A16207", "#713F12"},
   };
   return kList;
 }
@@ -489,6 +501,7 @@ inline const std::vector<MonitorDef>& allMonitors() {
     {"crt", "Retro Beige CRT", "Chunky 90s curved CRT monitor with green LED.", 500, "#D6CFC2", "#B5ACA0"},
     {"holo_glass", "Holographic Glass Display", "Translucent cyan frameless display with glowing base.", 700, "#38BDF8", "#0EA5E9"},
     {"ultrawide", "Curved Ultrawide", "Extra-wide battlestation monitor with accent chin.", 900, "#0F172A", "#38BDF8"},
+    {"brass_nautical", "Brass Nautical Display", "Pirate Pack — riveted antique brass monitor with compass bezel.", 300, "#B45309", "#FACC15"},
   };
   return kList;
 }
@@ -504,6 +517,7 @@ inline const std::vector<ScreenAnimDef>& allScreenAnims() {
     {"radar_scan", "Tactical Radar Scan", "Superhero Pack — sweeping green/cyan sonar with blips.", 300, "#22C55E"},
     {"arcane_runes", "Floating Arcane Runes", "Fantasy Pack — glowing mystic violet & gold sigils.", 300, "#C084FC"},
     {"haunted_static", "Haunted CRT Glitch", "Halloween Pack — eerie phantom eyes & purple static.", 300, "#A855F7"},
+    {"treasure_map", "Treasure Map", "Pirate Pack — animated parchment sea chart with blinking red X.", 300, "#F59E0B"},
   };
   return kList;
 }
@@ -530,6 +544,13 @@ inline const std::vector<ThemePackDef>& allThemePacks() {
       300, 10, "#A855F7",
       "pixel_vampire", "vampire_cape", "haunted_coffin", "spooky_ghost", "haunted_graveyard", "crt", "haunted_static", "bubbling_cauldron",
       "cat_pendulum", "gothic_stone", "dark_walnut_floor"
+    },
+    {
+      "pirate", "High Seas Pirate Pack", "AHOY",
+      "Captain Pixel, Captain's Sea Coat, Ship's Quarterdeck, Pixel Parrot, Treasure Chest, Ocean Porthole, Brass Display, Treasure Map, Ship's Wheel Clock & Cabin Room.",
+      300, 0, "#D97706",
+      "pixel_pirate", "pirate_coat", "ship_quarterdeck", "pixel_parrot", "ship_porthole", "brass_nautical", "treasure_map", "treasure_chest",
+      "ships_wheel_clock", "cabin_planks", "teak_deck"
     },
   };
   return kList;

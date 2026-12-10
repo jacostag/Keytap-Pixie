@@ -56,6 +56,9 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(bool hideCardBackground READ hideCardBackground WRITE setHideCardBackground NOTIFY overlayChanged)
   Q_PROPERTY(bool showKeystrokes READ showKeystrokes WRITE setShowKeystrokes NOTIFY overlayChanged)
   Q_PROPERTY(bool showStatus READ showStatus WRITE setShowStatus NOTIFY overlayChanged)
+  Q_PROPERTY(bool mascotRoaming READ mascotRoaming WRITE setMascotRoaming NOTIFY overlayChanged)
+  Q_PROPERTY(QString counterColorHex READ counterColorHex WRITE setCounterColorHex NOTIFY overlayChanged)
+  Q_PROPERTY(QString statusColorHex READ statusColorHex WRITE setStatusColorHex NOTIFY overlayChanged)
   Q_PROPERTY(bool autostartEnabled READ autostartEnabled WRITE setAutostartEnabled NOTIFY configChanged)
   Q_PROPERTY(bool notificationsEnabled READ notificationsEnabled WRITE setNotificationsEnabled NOTIFY configChanged)
 
@@ -184,6 +187,12 @@ public:
   void setShowKeystrokes(bool show);
   bool showStatus() const noexcept { return m_showStatus; }
   void setShowStatus(bool show);
+  bool mascotRoaming() const noexcept { return m_mascotRoaming; }
+  void setMascotRoaming(bool roaming);
+  QString counterColorHex() const { return m_counterColorHex; }
+  void setCounterColorHex(const QString& hex);
+  QString statusColorHex() const { return m_statusColorHex; }
+  void setStatusColorHex(const QString& hex);
   bool autostartEnabled() const;
   void setAutostartEnabled(bool enabled);
   bool notificationsEnabled() const noexcept { return m_notificationsEnabled; }
@@ -345,6 +354,9 @@ private:
   bool m_hideCardBackground = false;
   bool m_showKeystrokes = true;
   bool m_showStatus = true;
+  bool m_mascotRoaming = false;
+  QString m_counterColorHex;
+  QString m_statusColorHex;
   bool m_notificationsEnabled = true;
 
   bool m_mascotHappy = false;
