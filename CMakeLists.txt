@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.22)
-project(keytap VERSION 1.2.0 LANGUAGES CXX)
+project(keytap VERSION 1.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
-set(BUILD_TESTING OFF CACHE BOOL "Disable unused CTest targets" FORCE)
+option(KEYTAP_BUILD_TESTS "Build Qt6::Test unit tests" ON)
 
 find_package(ECM 6.0.0 REQUIRED NO_MODULE)
 set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
@@ -104,4 +104,32 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/keytap-daemon.service
 
 # 3. Optional Plasma 6 Plasmoid Applet wrapper
 plasma_install_package(plasmoid org.kde.keytap.applet)
+
+# 4. Lightweight Qt6::Test unit tests
+if(KEYTAP_BUILD_TESTS)
+    find_package(Qt6 6.7 QUIET COMPONENTS Test)
+    if(Qt6Test_FOUND)
+        enable_testing()
+        add_executable(keytap-tests
+            tests/TestGamificationEngine.cpp
+            src/CustomizationCatalog.hpp
+            src/GamificationEngine.hpp
+            src/GamificationEngine.cpp
+            src/SpriteSheetProvider.hpp
+            src/SpriteSheetProvider.cpp
+        )
+        target_include_directories(keytap-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+        target_link_libraries(keytap-tests PRIVATE
+            Qt6::Core
+            Qt6::Gui
+            Qt6::Quick
+            Qt6::DBus
+            Qt6::Test
+            KF6::ConfigCore
+        )
+        add_test(NAME keytap-tests COMMAND keytap-tests)
+        set_tests_properties(keytap-tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    endif()
+endif()
+
 feature_summary(WHAT ALL FATAL_ON_MISSING_REQUIRED_PACKAGES)

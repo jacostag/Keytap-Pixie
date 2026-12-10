@@ -28,7 +28,7 @@ Window {
 
     width: card.implicitWidth
     height: card.implicitHeight
-    visible: engine.overlayVisible
+    visible: engine.effectiveOverlayVisible
 
     Rectangle {
         id: card
@@ -125,6 +125,12 @@ Window {
                 } else if (mouse.y >= card.height * 0.55) {
                     // Clicking the lower floor zone pets the floor mascot!
                     engine.petMascot()
+                } else if (mouse.x >= card.width * 0.62) {
+                    // Clicking the monitor cycles screen animations!
+                    engine.interactDeskProp("monitor")
+                } else if (mouse.x <= card.width * 0.44) {
+                    // Clicking the left desk prop brews fresh coffee steam or sparkles treasure!
+                    engine.interactDeskProp(mouse.y < card.height * 0.42 ? "mug" : "chest")
                 }
             }
 
@@ -258,6 +264,44 @@ Window {
                         loops: Animation.Infinite
                         NumberAnimation { from: 16 * overlayRoot.s; to: 28 * overlayRoot.s; duration: 600 }
                         NumberAnimation { from: 28 * overlayRoot.s; to: 16 * overlayRoot.s; duration: 600 }
+                    }
+                }
+
+                // Floating steam burst when clicking the coffee mug
+                Text {
+                    visible: engine.steamBoostActive
+                    x: 44 * overlayRoot.s
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 38 * overlayRoot.s
+                    text: "♨"
+                    color: "#E2E8F0"
+                    font.pixelSize: 13 * overlayRoot.s
+                    font.bold: true
+
+                    SequentialAnimation on anchors.bottomMargin {
+                        running: engine.steamBoostActive
+                        loops: Animation.Infinite
+                        NumberAnimation { from: 36 * overlayRoot.s; to: 52 * overlayRoot.s; duration: 700 }
+                        NumberAnimation { from: 52 * overlayRoot.s; to: 36 * overlayRoot.s; duration: 0 }
+                    }
+                }
+
+                // Floating coin/magic sparkle when clicking monitor or treasure chest
+                Text {
+                    visible: engine.propSparkleActive
+                    x: 84 * overlayRoot.s
+                    anchors.top: parent.top
+                    anchors.topMargin: 16 * overlayRoot.s
+                    text: "✦ ✧"
+                    color: "#FACC15"
+                    font.pixelSize: 11 * overlayRoot.s
+                    font.bold: true
+
+                    SequentialAnimation on anchors.topMargin {
+                        running: engine.propSparkleActive
+                        loops: Animation.Infinite
+                        NumberAnimation { from: 22 * overlayRoot.s; to: 8 * overlayRoot.s; duration: 600 }
+                        NumberAnimation { from: 8 * overlayRoot.s; to: 22 * overlayRoot.s; duration: 600 }
                     }
                 }
 
