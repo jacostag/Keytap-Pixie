@@ -4,13 +4,21 @@ Lightweight, privacy-first gamified keystroke companion for **Linux Wayland** an
 
 ## Screenshots
 
+### Floating Widget (Dark Mode)
+
 <p align="center">
-  <img src="assets/screenshots/showcase.png" alt="Keytap-Pixie Floating Widget Showcase" width="760" />
+  <img src="assets/screenshots/showcase.png" alt="Keytap-Pixie Dark Mode Floating Widget Showcase" width="760" />
 </p>
 
-| Cozy Workspace | Superheroes Pack | Fantasy Realm Pack | Halloween Horrors Pack |
-| :---: | :---: | :---: | :---: |
-| ![Cozy Workspace](assets/screenshots/widget-default.png) | ![Superheroes Pack](assets/screenshots/widget-superheroes.png) | ![Fantasy Realm Pack](assets/screenshots/widget-fantasy.png) | ![Halloween Horrors Pack](assets/screenshots/widget-halloween.png) |
+| Cozy Workspace | High Seas Pirate Pack | Superheroes Pack | Fantasy Realm Pack | Halloween Horrors Pack |
+| :---: | :---: | :---: | :---: | :---: |
+| ![Cozy Workspace](assets/screenshots/widget-default.png) | ![High Seas Pirate Pack](assets/screenshots/widget-pirate.png) | ![Superheroes Pack](assets/screenshots/widget-superheroes.png) | ![Fantasy Realm Pack](assets/screenshots/widget-fantasy.png) | ![Halloween Horrors Pack](assets/screenshots/widget-halloween.png) |
+
+### Companion Window (KDE Breeze Dark)
+
+| Theme Packs & Presets | Statistics & Activity Heatmap | Settings & Label Colors |
+| :---: | :---: | :---: |
+| ![Companion Packs & Presets](assets/screenshots/companion-packs.png) | ![Companion Statistics](assets/screenshots/companion-stats.png) | ![Companion Settings](assets/screenshots/companion-settings.png) |
 
 ## Privacy Guarantee
 `keytap-daemon` reads kernel `EV_KEY` press events (`value == 1`) and **immediately discards `ev.code`**. No characters, keycodes, or window titles are ever stored, logged, or sent over D-Bus.
