@@ -176,6 +176,7 @@ inline const std::vector<CharacterDef>& allCharacters() {
     {"pixel_vampire", "Count Pixel", "Halloween Pack — classic vampire with red eyes & fangs.", 300, "#991B1B"},
     {"pixel_skeleton", "Spooky Skeleton", "Halloween Pack — rattling pixel skull with glowing eyes.", 300, "#E2E8F0"},
     {"pixel_pirate", "Captain Pixel", "Pirate Pack — tricorne hat with skull emblem, eye patch & gold earring.", 300, "#D97706"},
+    {"neon_rider", "Neon Visor Rider", "Synthwave Pack — 80s swept hair & glowing magenta/cyan synth visor.", 300, "#EC4899"},
   };
   return kList;
 }
@@ -288,6 +289,14 @@ inline const std::vector<OutfitDef>& allOutfits() {
       "pirate_coat", "Captain's Sea Coat", "Pirate Pack — crimson & navy captain's coat with gold trim & sash.", 300, 0, "",
       {"#991B1B", "#7F1D1D", "#FACC15", "#1E293B", "#334155", "#EBC09D", "#CFA07C", "#1E3A5F"}
     },
+    {
+      "orbital_flightsuit", "Orbital Commander Suit", "Space Station Pack — white & cobalt flight suit with mission patch.", 300, 0, "",
+      {"#E2E8F0", "#94A3B8", "#0EA5E9", "#F8FAFC", "#FFFFFF", "#F0C8A8", "#D7A885", "#1E3A8A"}
+    },
+    {
+      "synthwave_bomber", "Outrun Neon Bomber", "Synthwave Pack — midnight satin jacket with hot-pink lapels & cyan trim.", 300, 0, "",
+      {"#1E1B4B", "#0F0D2E", "#EC4899", "#18181B", "#3F3F46", "#F0C8A8", "#D7A885", "#22D3EE"}
+    },
     // Seasonal Holiday Outfits
     {
       "newyear_sparkle", "New Year Gold Blazer", "Midnight blazer with gold celebration lapels.", 500, 1, "New Year (Jan)",
@@ -339,6 +348,8 @@ inline const std::vector<DesktopDef>& allDesktops() {
     {"enchanted_oak", "Enchanted Rune Desk", "Fantasy Pack — carved ancient wood glowing with runes.", 300, 0, "", "#5C4033", "#855830", "#3E2723", "#2D1B12", "#38BDF8"},
     {"haunted_coffin", "Haunted Manor Desk", "Halloween Pack — gothic ebony desk with cobwebs.", 300, 10, "Halloween (Oct)", "#1C1917", "#44403C", "#0C0A09", "#292524", "#A855F7"},
     {"ship_quarterdeck", "Ship's Quarterdeck", "Pirate Pack — weathered oak ship desk with brass corner brackets.", 300, 0, "", "#784421", "#9A5B2C", "#4A2711", "#2B180B", "#F59E0B"},
+    {"orbital_console", "Orbital Command Console", "Space Station Pack — brushed titanium deck with glowing telemetry strips.", 300, 0, "", "#64748B", "#94A3B8", "#334155", "#1E293B", "#38BDF8"},
+    {"outrun_desk", "Outrun Neon Desk", "Synthwave Pack — glossy dark synth desk with pulsing magenta/cyan edge.", 300, 0, "", "#1E1B4B", "#EC4899", "#0F0D2E", "#09071A", "#22D3EE"},
   };
   return kList;
 }
@@ -365,6 +376,8 @@ inline const std::vector<AccessoryDef>& allAccessories() {
     {"crystal_ball", "Glowing Crystal Ball", "Fantasy Pack — swirling arcane orb on brass stand.", 300, 0, 0, "", "#A855F7"},
     {"bubbling_cauldron", "Bubbling Cauldron", "Halloween Pack — cast-iron pot with glowing green brew.", 300, 10, 0, "Halloween (Oct)", "#22C55E"},
     {"treasure_chest", "Treasure Chest", "Pirate Pack — open oak chest overflowing with sparkling gold doubloons.", 300, 0, 0, "", "#F59E0B"},
+    {"holo_planet", "Hologram Planet", "Space Station Pack — hovering holographic ringed planet on desk emitter.", 300, 0, 0, "", "#38BDF8"},
+    {"retro_boombox", "Cassette Boombox", "Synthwave Pack — classic silver 80s boombox with pulsing neon speakers.", 300, 0, 0, "", "#EC4899"},
 
     // Holiday hats & seasonal props
     {"santa_set", "Santa Hat & Mini Tree", "Festive Santa hat + tiny lit pine tree.", 300, 12, 0, "Christmas (Dec)", "#DC2626"},
@@ -398,6 +411,8 @@ inline const std::vector<MascotDef>& allMascots() {
     {"mini_phoenix", "Ember Phoenix Chick", "Fantasy Pack — fiery baby phoenix with glowing wings.", 300, "#F97316"},
     {"spooky_ghost", "Friendly Pixel Ghost", "Halloween Pack — bobbing sheet ghost floating below.", 300, "#E2E8F0"},
     {"pixel_parrot", "Pixel Parrot", "Pirate Pack — scarlet, gold & cobalt macaw first mate.", 300, "#EF4444"},
+    {"mini_rover", "Mini Mars Rover", "Space Station Pack — 6-wheeled solar Mars rover with blinking camera mast.", 300, "#38BDF8"},
+    {"neon_cat", "Synthwave Neon Cat", "Synthwave Pack — sleek midnight cat with glowing magenta shades & cyan tail.", 300, "#EC4899"},
   };
   return kList;
 }
@@ -422,6 +437,7 @@ inline const std::vector<BackgroundDef>& allBackgrounds() {
     {"castle_tower", "Wizard Castle Arch", "Fantasy Pack — stone arch with floating magic lanterns.", 300, "#312E81", "#A855F7"},
     {"haunted_graveyard", "Blood Moon Window", "Halloween Pack — crimson moon, bats & haunted tree.", 300, "#450A0A", "#EF4444"},
     {"ship_porthole", "Ocean Porthole", "Pirate Pack — riveted brass porthole with rolling waves & distant sail.", 300, "#0369A1", "#F59E0B"},
+    {"mars_porthole", "Mars Orbit Porthole", "Space Station Pack — steel airlock window overlooking Mars & stars.", 300, "#0F172A", "#EA580C"},
   };
   return kList;
 }
@@ -435,6 +451,8 @@ inline const std::vector<WallClockDef>& allWallClocks() {
     {"neon_ring", "Neon Cyber Clock", "Minimalist dark ring with glowing cyan/pink glow.", 500, "#1E1B4B", "#38BDF8"},
     {"cat_pendulum", "Kit-Cat Wall Clock", "Retro black cat clock with wagging tail pendulum.", 750, "#18181B", "#FACC15"},
     {"ships_wheel_clock", "Ship's Wheel Clock", "Pirate Pack — wooden helm wheel framing a brass nautical clock.", 300, "#78350F", "#F59E0B"},
+    {"orbital_clock", "Orbital Mission Clock", "Space Station Pack — brushed steel housing with glowing cyan mission time.", 300, "#1E293B", "#38BDF8"},
+    {"synth_clock", "Synthwave Sunset Clock", "Synthwave Pack — glowing magenta & amber retro horizon wall dial.", 300, "#311042", "#EC4899"},
   };
   return kList;
 }
@@ -454,6 +472,8 @@ inline const std::vector<RoomSurfaceDef>& allWalls() {
     {"cyber_grid", "Cyberpunk Grid Wall", "Dark violet wall with glowing neon grid lines.", 1100, "#1A1033", "#EC4899"},
     {"gothic_stone", "Castle Stone Wall", "Medieval hewn stone blocks for fantasy/spooky rooms.", 1300, "#475569", "#334155"},
     {"cabin_planks", "Ship Cabin Planks", "Pirate Pack — horizontal oak hull planks with brass rivets.", 300, "#6B3E26", "#D97706"},
+    {"metallic_cabin", "Metallic Station Bulkhead", "Space Station Pack — riveted titanium station hull panels with hazard trim.", 300, "#475569", "#38BDF8"},
+    {"laser_grid_wall", "Laser Grid Room", "Synthwave Pack — deep ultraviolet dusk sky with glowing magenta laser lines.", 300, "#240B36", "#EC4899"},
   };
   return kList;
 }
@@ -473,6 +493,8 @@ inline const std::vector<RoomSurfaceDef>& allFloors() {
     {"cyber_floor", "Neon Grid Floor", "Dark glossy floor with glowing cyan grid.", 1100, "#0F172A", "#38BDF8"},
     {"cobblestone", "Castle Cobblestone", "Medieval flagstone floor blocks.", 1300, "#52525B", "#3F3F46"},
     {"teak_deck", "Teak Ship Deck", "Pirate Pack — caulked golden-brown maritime teak deck planks.", 300, "#A16207", "#713F12"},
+    {"station_grating", "Station Deck Grating", "Space Station Pack — industrial steel deck mesh with cyan underglow.", 300, "#334155", "#38BDF8"},
+    {"laser_grid_floor", "Neon Horizon Floor", "Synthwave Pack — reflective dark floor with pulsing magenta/cyan laser grid.", 300, "#160726", "#EC4899"},
   };
   return kList;
 }
@@ -502,6 +524,7 @@ inline const std::vector<MonitorDef>& allMonitors() {
     {"holo_glass", "Holographic Glass Display", "Translucent cyan frameless display with glowing base.", 700, "#38BDF8", "#0EA5E9"},
     {"ultrawide", "Curved Ultrawide", "Extra-wide battlestation monitor with accent chin.", 900, "#0F172A", "#38BDF8"},
     {"brass_nautical", "Brass Nautical Display", "Pirate Pack — riveted antique brass monitor with compass bezel.", 300, "#B45309", "#FACC15"},
+    {"space_hud", "Orbital HUD Display", "Space Station Pack — titanium flight-deck monitor with cyan telemetry LEDs.", 300, "#64748B", "#38BDF8"},
   };
   return kList;
 }
@@ -518,6 +541,7 @@ inline const std::vector<ScreenAnimDef>& allScreenAnims() {
     {"arcane_runes", "Floating Arcane Runes", "Fantasy Pack — glowing mystic violet & gold sigils.", 300, "#C084FC"},
     {"haunted_static", "Haunted CRT Glitch", "Halloween Pack — eerie phantom eyes & purple static.", 300, "#A855F7"},
     {"treasure_map", "Treasure Map", "Pirate Pack — animated parchment sea chart with blinking red X.", 300, "#F59E0B"},
+    {"synthwave_sun", "Outrun Sunset Grid", "Synthwave Pack — striped golden-pink 80s sun setting over neon horizon.", 300, "#EC4899"},
   };
   return kList;
 }
@@ -551,6 +575,20 @@ inline const std::vector<ThemePackDef>& allThemePacks() {
       300, 0, "#D97706",
       "pixel_pirate", "pirate_coat", "ship_quarterdeck", "pixel_parrot", "ship_porthole", "brass_nautical", "treasure_map", "treasure_chest",
       "ships_wheel_clock", "cabin_planks", "teak_deck"
+    },
+    {
+      "space_station", "Space Station Pack", "ORBIT",
+      "Space Astronaut, Orbital Commander Suit, Command Console, Mini Mars Rover, Hologram Planet, Mars Orbit Porthole, Orbital HUD, Starfield, Mission Clock & Metallic Cabin.",
+      300, 0, "#0EA5E9",
+      "astronaut", "orbital_flightsuit", "orbital_console", "mini_rover", "mars_porthole", "space_hud", "starfield", "holo_planet",
+      "orbital_clock", "metallic_cabin", "station_grating"
+    },
+    {
+      "synthwave", "Retro 80s Synthwave Pack", "1984",
+      "Neon Visor Rider, Outrun Bomber, Neon Desk, Synthwave Cat, Cassette Boombox, Retro Arcade Cabinet, Beige CRT, Outrun Sunset, Sunset Clock & Laser Grid Room.",
+      300, 0, "#EC4899",
+      "neon_rider", "synthwave_bomber", "outrun_desk", "neon_cat", "arcade_cabinet", "crt", "synthwave_sun", "retro_boombox",
+      "synth_clock", "laser_grid_wall", "laser_grid_floor"
     },
   };
   return kList;

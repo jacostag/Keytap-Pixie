@@ -59,11 +59,20 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(bool mascotRoaming READ mascotRoaming WRITE setMascotRoaming NOTIFY overlayChanged)
   Q_PROPERTY(QString counterColorHex READ counterColorHex WRITE setCounterColorHex NOTIFY overlayChanged)
   Q_PROPERTY(QString statusColorHex READ statusColorHex WRITE setStatusColorHex NOTIFY overlayChanged)
+  Q_PROPERTY(QString targetScreenName READ targetScreenName WRITE setTargetScreenName NOTIFY overlayChanged)
+  Q_PROPERTY(QStringList availableScreens READ availableScreens NOTIFY overlayChanged)
+  Q_PROPERTY(bool autoHideFullscreen READ autoHideFullscreen WRITE setAutoHideFullscreen NOTIFY overlayChanged)
+  Q_PROPERTY(bool fullscreenSuppressed READ fullscreenSuppressed NOTIFY overlayChanged)
+  Q_PROPERTY(bool dndPaused READ dndPaused WRITE setDndPaused NOTIFY overlayChanged)
+  Q_PROPERTY(bool effectiveOverlayVisible READ effectiveOverlayVisible NOTIFY overlayChanged)
+  Q_PROPERTY(bool onboardingDismissed READ onboardingDismissed NOTIFY overlayChanged)
   Q_PROPERTY(bool autostartEnabled READ autostartEnabled WRITE setAutostartEnabled NOTIFY configChanged)
   Q_PROPERTY(bool notificationsEnabled READ notificationsEnabled WRITE setNotificationsEnabled NOTIFY configChanged)
 
   // Living reactions & celebrations
   Q_PROPERTY(bool mascotHappy READ mascotHappy NOTIFY reactionChanged)
+  Q_PROPERTY(bool propSparkleActive READ propSparkleActive NOTIFY reactionChanged)
+  Q_PROPERTY(bool steamBoostActive READ steamBoostActive NOTIFY reactionChanged)
   Q_PROPERTY(bool celebrating READ celebrating NOTIFY reactionChanged)
   Q_PROPERTY(QString celebrationMessage READ celebrationMessage NOTIFY reactionChanged)
 
@@ -193,12 +202,26 @@ public:
   void setCounterColorHex(const QString& hex);
   QString statusColorHex() const { return m_statusColorHex; }
   void setStatusColorHex(const QString& hex);
+  QString targetScreenName() const { return m_targetScreenName; }
+  void setTargetScreenName(const QString& screenName);
+  QStringList availableScreens() const;
+  bool autoHideFullscreen() const noexcept { return m_autoHideFullscreen; }
+  void setAutoHideFullscreen(bool enabled);
+  bool fullscreenSuppressed() const noexcept { return m_fullscreenSuppressed; }
+  bool dndPaused() const noexcept { return m_dndPaused; }
+  void setDndPaused(bool paused);
+  bool effectiveOverlayVisible() const noexcept {
+    return m_overlayVisible && !m_dndPaused && !(m_autoHideFullscreen && m_fullscreenSuppressed);
+  }
+  bool onboardingDismissed() const noexcept { return m_onboardingDismissed; }
   bool autostartEnabled() const;
   void setAutostartEnabled(bool enabled);
   bool notificationsEnabled() const noexcept { return m_notificationsEnabled; }
   void setNotificationsEnabled(bool enabled);
 
   bool mascotHappy() const noexcept { return m_mascotHappy; }
+  bool propSparkleActive() const noexcept { return m_propSparkleActive; }
+  bool steamBoostActive() const noexcept { return m_steamBoostActive; }
   bool celebrating() const noexcept { return m_celebrating; }
   QString celebrationMessage() const { return m_celebrationMessage; }
 
@@ -259,8 +282,12 @@ public:
 
   Q_INVOKABLE void setWidgetMargins(int rightPx, int bottomPx);
   Q_INVOKABLE void saveWidgetPosition();
+  Q_INVOKABLE void snapToCorner(const QString& corner, int screenW, int screenH, int winW, int winH);
+  Q_INVOKABLE void resetWidgetPosition();
+  Q_INVOKABLE void dismissOnboarding();
   Q_INVOKABLE void requestShowCompanion() { Q_EMIT companionRequested(); }
   Q_INVOKABLE void petMascot();
+  Q_INVOKABLE void interactDeskProp(const QString& zone);
   Q_INVOKABLE void togglePomodoro();
   Q_INVOKABLE void resetPomodoro();
   Q_INVOKABLE QString exportStatsCsv() const;
@@ -313,6 +340,7 @@ private:
   void triggerCelebration(const QString& message, const QString& notifyBody = QString());
   void sendDesktopNotification(const QString& summary, const QString& body);
   void tickPomodoro();
+  void pollFullscreenInhibit();
   void bumpSpriteRevision();
   void updateInactivityState();
   int countUnlockedItems() const;
@@ -357,10 +385,19 @@ private:
   bool m_mascotRoaming = false;
   QString m_counterColorHex;
   QString m_statusColorHex;
+  QString m_targetScreenName;
+  bool m_autoHideFullscreen = true;
+  bool m_fullscreenSuppressed = false;
+  bool m_dndPaused = false;
+  bool m_onboardingDismissed = false;
   bool m_notificationsEnabled = true;
 
   bool m_mascotHappy = false;
   QTimer m_mascotReactionTimer;
+  bool m_propSparkleActive = false;
+  bool m_steamBoostActive = false;
+  QTimer m_propReactionTimer;
+  QTimer m_fullscreenPollTimer;
   bool m_celebrating = false;
   QString m_celebrationMessage;
   QTimer m_celebrationTimer;

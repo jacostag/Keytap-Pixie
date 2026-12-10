@@ -5,13 +5,16 @@
 #include <KSharedConfig>
 #include <QDBusConnection>
 #include <QDBusInterface>
+#include <QDBusReply>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRandomGenerator>
+#include <QScreen>
 #include <QStandardPaths>
 #include <QTextStream>
 #include <QVariantMap>
@@ -151,6 +154,19 @@ GamificationEngine::GamificationEngine(QObject* parent) : QObject(parent) {
     m_mascotHappy = false;
     Q_EMIT reactionChanged();
   });
+
+  m_propReactionTimer.setSingleShot(true);
+  m_propReactionTimer.setInterval(1800);
+  connect(&m_propReactionTimer, &QTimer::timeout, this, [this]() {
+    m_propSparkleActive = false;
+    m_steamBoostActive = false;
+    Q_EMIT reactionChanged();
+  });
+
+  m_fullscreenPollTimer.setInterval(3000);
+  m_fullscreenPollTimer.setTimerType(Qt::CoarseTimer);
+  connect(&m_fullscreenPollTimer, &QTimer::timeout, this, &GamificationEngine::pollFullscreenInhibit);
+  m_fullscreenPollTimer.start();
 
   m_celebrationTimer.setSingleShot(true);
   m_celebrationTimer.setInterval(3600);
@@ -804,6 +820,135 @@ void GamificationEngine::setStatusColorHex(const QString& hex) {
   m_statusColorHex = trimmed;
   saveWidgetPosition();
   Q_EMIT overlayChanged();
+}
+
+void GamificationEngine::setTargetScreenName(const QString& screenName) {
+  const QString trimmed = screenName.trimmed();
+  if (m_targetScreenName == trimmed) return;
+  m_targetScreenName = trimmed;
+  saveWidgetPosition();
+  Q_EMIT overlayChanged();
+}
+
+QStringList GamificationEngine::availableScreens() const {
+  QStringList list;
+  list.append(QString()); // empty = Active / Primary Screen
+  for (QScreen* s : QGuiApplication::screens()) {
+    if (s && !s->name().isEmpty()) {
+      list.append(s->name());
+    }
+  }
+  return list;
+}
+
+void GamificationEngine::setAutoHideFullscreen(bool enabled) {
+  if (m_autoHideFullscreen == enabled) return;
+  m_autoHideFullscreen = enabled;
+  if (!m_autoHideFullscreen) {
+    m_fullscreenSuppressed = false;
+  } else {
+    pollFullscreenInhibit();
+  }
+  saveWidgetPosition();
+  Q_EMIT overlayChanged();
+}
+
+void GamificationEngine::setDndPaused(bool paused) {
+  if (m_dndPaused == paused) return;
+  m_dndPaused = paused;
+  Q_EMIT overlayChanged();
+}
+
+void GamificationEngine::snapToCorner(const QString& corner, int screenW, int screenH, int winW, int winH) {
+  const int safeW = qMax(320, screenW);
+  const int safeH = qMax(240, screenH);
+  const int maxR = qMax(16, safeW - winW - 20);
+  const int maxB = qMax(16, safeH - winH - 20);
+  int nextR = 28;
+  int nextB = 56;
+  if (corner == QLatin1String("top-left")) {
+    nextR = maxR;
+    nextB = maxB;
+  } else if (corner == QLatin1String("top-right")) {
+    nextR = 20;
+    nextB = maxB;
+  } else if (corner == QLatin1String("bottom-left")) {
+    nextR = maxR;
+    nextB = 56;
+  } else if (corner == QLatin1String("center")) {
+    nextR = qMax(16, (safeW - winW) / 2);
+    nextB = qMax(16, (safeH - winH) / 2);
+  } else {
+    // bottom-right default
+    nextR = 28;
+    nextB = 56;
+  }
+  m_marginRight = nextR;
+  m_marginBottom = nextB;
+  saveWidgetPosition();
+  Q_EMIT overlayChanged();
+}
+
+void GamificationEngine::resetWidgetPosition() {
+  m_marginRight = 28;
+  m_marginBottom = 56;
+  m_targetScreenName.clear();
+  saveWidgetPosition();
+  Q_EMIT overlayChanged();
+}
+
+void GamificationEngine::dismissOnboarding() {
+  if (m_onboardingDismissed) return;
+  m_onboardingDismissed = true;
+  saveWidgetPosition();
+  Q_EMIT overlayChanged();
+}
+
+void GamificationEngine::pollFullscreenInhibit() {
+  if (!m_autoHideFullscreen) return;
+  QDBusConnection bus = QDBusConnection::sessionBus();
+  if (!bus.isConnected()) return;
+  QDBusInterface iface(
+    QStringLiteral("org.freedesktop.PowerManagement.Inhibit"),
+    QStringLiteral("/org/freedesktop/PowerManagement/Inhibit"),
+    QStringLiteral("org.freedesktop.PowerManagement.Inhibit"),
+    bus
+  );
+  if (!iface.isValid()) return;
+  QDBusReply<bool> reply = iface.call(QStringLiteral("HasInhibit"));
+  const bool inhibited = reply.isValid() && reply.value();
+  if (inhibited != m_fullscreenSuppressed) {
+    m_fullscreenSuppressed = inhibited;
+    Q_EMIT overlayChanged();
+  }
+}
+
+void GamificationEngine::interactDeskProp(const QString& zone) {
+  if (zone == QLatin1String("monitor")) {
+    // Cycle to the next unlocked screen animation!
+    QStringList unlocked;
+    for (const auto& anim : keytap::allScreenAnims()) {
+      if (isItemUnlocked(anim.minTotalKeys)) {
+        unlocked.append(QString::fromLatin1(anim.id));
+      }
+    }
+    if (!unlocked.isEmpty()) {
+      const int curIdx = unlocked.indexOf(m_equippedScreenAnimId);
+      const QString nextId = unlocked.at((curIdx + 1) % unlocked.size());
+      selectScreenAnim(nextId);
+    }
+    m_propSparkleActive = true;
+    m_propReactionTimer.start();
+    Q_EMIT reactionChanged();
+  } else if (zone == QLatin1String("mug")) {
+    m_steamBoostActive = true;
+    m_propReactionTimer.start();
+    Q_EMIT reactionChanged();
+  } else {
+    m_propSparkleActive = true;
+    m_propReactionTimer.start();
+    Q_EMIT reactionChanged();
+  }
 }
 
 bool GamificationEngine::autostartEnabled() const {
@@ -1576,6 +1721,9 @@ void GamificationEngine::loadFromKConfig() {
   m_mascotRoaming = uiGroup.readEntry("MascotRoaming", false);
   m_counterColorHex = uiGroup.readEntry("CounterColorHex", QString());
   m_statusColorHex = uiGroup.readEntry("StatusColorHex", QString());
+  m_targetScreenName = uiGroup.readEntry("TargetScreen", QString());
+  m_autoHideFullscreen = uiGroup.readEntry("AutoHideFullscreen", true);
+  m_onboardingDismissed = uiGroup.readEntry("OnboardingDismissed", false);
 
   KConfigGroup customGroup = cfg->group(QStringLiteral("Customization"));
   m_equippedCharacterId = customGroup.readEntry("Character", QStringLiteral("office_worker"));
@@ -1695,6 +1843,9 @@ void GamificationEngine::saveWidgetPosition() {
   uiGroup.writeEntry("MascotRoaming", m_mascotRoaming);
   uiGroup.writeEntry("CounterColorHex", m_counterColorHex);
   uiGroup.writeEntry("StatusColorHex", m_statusColorHex);
+  uiGroup.writeEntry("TargetScreen", m_targetScreenName);
+  uiGroup.writeEntry("AutoHideFullscreen", m_autoHideFullscreen);
+  uiGroup.writeEntry("OnboardingDismissed", m_onboardingDismissed);
   cfg->sync();
 }
 

@@ -14,6 +14,43 @@ permissions:
   contents: write
 
 jobs:
+  run-tests:
+    name: Unit Tests & Headless Smoke Test
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install build & test dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            base-devel \
+            cmake \
+            extra-cmake-modules \
+            pkgconf \
+            qt6-base \
+            qt6-declarative \
+            kcoreaddons \
+            ki18n \
+            kconfig \
+            kirigami \
+            kstatusnotifieritem \
+            libplasma \
+            layer-shell-qt \
+            libevdev
+
+      - name: Configure, Build & Run ctest + --smoke-test
+        env:
+          QT_QPA_PLATFORM: offscreen
+          XDG_CONFIG_HOME: /tmp/keytap-ci-cfg
+          XDG_DATA_HOME: /tmp/keytap-ci-data
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DKEYTAP_BUILD_TESTS=ON
+          cmake --build build -j"$(nproc)"
+          ctest --test-dir build --output-on-failure
+          ./build/bin/keytap-ui --smoke-test
+
   build-tarball:
     name: Build Universal & Precompiled Bin Tarballs
     runs-on: ubuntu-latest
@@ -296,6 +333,7 @@ jobs:
   publish-release:
     name: Publish GitHub Release
     needs:
+      - run-tests
       - build-tarball
       - build-arch
       - build-arch-bin
