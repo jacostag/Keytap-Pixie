@@ -782,6 +782,30 @@ void GamificationEngine::setShowStatus(bool show) {
   Q_EMIT overlayChanged();
 }
 
+void GamificationEngine::setMascotRoaming(bool roaming) {
+  if (m_mascotRoaming == roaming) return;
+  m_mascotRoaming = roaming;
+  saveWidgetPosition();
+  bumpSpriteRevision();
+  Q_EMIT overlayChanged();
+}
+
+void GamificationEngine::setCounterColorHex(const QString& hex) {
+  const QString trimmed = hex.trimmed();
+  if (m_counterColorHex == trimmed) return;
+  m_counterColorHex = trimmed;
+  saveWidgetPosition();
+  Q_EMIT overlayChanged();
+}
+
+void GamificationEngine::setStatusColorHex(const QString& hex) {
+  const QString trimmed = hex.trimmed();
+  if (m_statusColorHex == trimmed) return;
+  m_statusColorHex = trimmed;
+  saveWidgetPosition();
+  Q_EMIT overlayChanged();
+}
+
 bool GamificationEngine::autostartEnabled() const {
   return QFile::exists(autostartFilePath());
 }
@@ -1549,6 +1573,9 @@ void GamificationEngine::loadFromKConfig() {
   m_hideCardBackground = uiGroup.readEntry("HideCardBackground", false);
   m_showKeystrokes = uiGroup.readEntry("ShowKeystrokes", true);
   m_showStatus = uiGroup.readEntry("ShowStatus", true);
+  m_mascotRoaming = uiGroup.readEntry("MascotRoaming", false);
+  m_counterColorHex = uiGroup.readEntry("CounterColorHex", QString());
+  m_statusColorHex = uiGroup.readEntry("StatusColorHex", QString());
 
   KConfigGroup customGroup = cfg->group(QStringLiteral("Customization"));
   m_equippedCharacterId = customGroup.readEntry("Character", QStringLiteral("office_worker"));
@@ -1665,6 +1692,9 @@ void GamificationEngine::saveWidgetPosition() {
   uiGroup.writeEntry("HideCardBackground", m_hideCardBackground);
   uiGroup.writeEntry("ShowKeystrokes", m_showKeystrokes);
   uiGroup.writeEntry("ShowStatus", m_showStatus);
+  uiGroup.writeEntry("MascotRoaming", m_mascotRoaming);
+  uiGroup.writeEntry("CounterColorHex", m_counterColorHex);
+  uiGroup.writeEntry("StatusColorHex", m_statusColorHex);
   cfg->sync();
 }
 

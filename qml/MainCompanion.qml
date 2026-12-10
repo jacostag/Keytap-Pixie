@@ -1506,10 +1506,112 @@ Kirigami.ApplicationWindow {
             onToggled: engine.showKeystrokes = checked
           }
 
+          Flow {
+            Kirigami.FormData.label: i18n("Counter Label Color:")
+            Layout.fillWidth: true
+            spacing: 6
+            Repeater {
+              model: ["", "#FFFFFF", "#3DAEE9", "#FACC15", "#4ADE80", "#F472B6", "#C084FC", "#FB923C", "#1E293B"]
+              delegate: Rectangle {
+                required property string modelData
+                width: 22
+                height: 22
+                radius: 11
+                color: modelData === "" ? Kirigami.Theme.textColor : modelData
+                border.width: engine.counterColorHex.toUpperCase() === modelData.toUpperCase() ? 2 : 1
+                border.color: engine.counterColorHex.toUpperCase() === modelData.toUpperCase()
+                  ? Kirigami.Theme.highlightColor
+                  : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.35)
+                QQC2.Label {
+                  visible: parent.modelData === ""
+                  anchors.centerIn: parent
+                  text: "A"
+                  font.pixelSize: 10
+                  font.bold: true
+                  color: Kirigami.Theme.backgroundColor
+                }
+                MouseArea {
+                  anchors.fill: parent
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: engine.counterColorHex = parent.modelData
+                }
+                QQC2.ToolTip.visible: counterSwatchHover.hovered
+                QQC2.ToolTip.text: modelData === "" ? i18n("Theme Default") : modelData
+                HoverHandler { id: counterSwatchHover }
+              }
+            }
+            QQC2.TextField {
+              implicitWidth: 92
+              placeholderText: "#RRGGBB"
+              text: engine.counterColorHex
+              font.family: "JetBrains Mono"
+              onTextEdited: {
+                const v = text.trim()
+                if (v === "" || /^#[0-9A-Fa-f]{6}$/.test(v)) {
+                  engine.counterColorHex = v
+                }
+              }
+            }
+          }
+
           QQC2.Switch {
             Kirigami.FormData.label: i18n("Show Status Label:")
             checked: engine.showStatus
             onToggled: engine.showStatus = checked
+          }
+
+          Flow {
+            Kirigami.FormData.label: i18n("Status Label Color:")
+            Layout.fillWidth: true
+            spacing: 6
+            Repeater {
+              model: ["", "#FFFFFF", "#3DAEE9", "#FACC15", "#4ADE80", "#F472B6", "#C084FC", "#FB923C", "#1E293B"]
+              delegate: Rectangle {
+                required property string modelData
+                width: 22
+                height: 22
+                radius: 11
+                color: modelData === "" ? Kirigami.Theme.disabledTextColor : modelData
+                border.width: engine.statusColorHex.toUpperCase() === modelData.toUpperCase() ? 2 : 1
+                border.color: engine.statusColorHex.toUpperCase() === modelData.toUpperCase()
+                  ? Kirigami.Theme.highlightColor
+                  : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.35)
+                QQC2.Label {
+                  visible: parent.modelData === ""
+                  anchors.centerIn: parent
+                  text: "A"
+                  font.pixelSize: 10
+                  font.bold: true
+                  color: Kirigami.Theme.backgroundColor
+                }
+                MouseArea {
+                  anchors.fill: parent
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: engine.statusColorHex = parent.modelData
+                }
+                QQC2.ToolTip.visible: statusSwatchHover.hovered
+                QQC2.ToolTip.text: modelData === "" ? i18n("Theme Default") : modelData
+                HoverHandler { id: statusSwatchHover }
+              }
+            }
+            QQC2.TextField {
+              implicitWidth: 92
+              placeholderText: "#RRGGBB"
+              text: engine.statusColorHex
+              font.family: "JetBrains Mono"
+              onTextEdited: {
+                const v = text.trim()
+                if (v === "" || /^#[0-9A-Fa-f]{6}$/.test(v)) {
+                  engine.statusColorHex = v
+                }
+              }
+            }
+          }
+
+          QQC2.Switch {
+            Kirigami.FormData.label: i18n("Mascot Roaming (Walk Side-to-Side):")
+            checked: engine.mascotRoaming
+            onToggled: engine.mascotRoaming = checked
           }
 
           RowLayout {
