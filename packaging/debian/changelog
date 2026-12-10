@@ -1,3 +1,10 @@
+keytap (1.3.2-1) unstable; urgency=medium
+
+  * v1.3.2: Added new flat minimalist KDE Breeze app icon (org.kde.keytap —
+    dark keycap on Breeze Blue with gold pulse dot).
+
+ -- Keytap Maintainers <maintainers@keytap.local>  Thu, 10 Dec 2026 21:33:00 +0000
+
 keytap (1.3.1-1) unstable; urgency=medium
 
   * v1.3.1: Added custom symbolic system tray icons (Enabled & Disabled for
