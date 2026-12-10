@@ -1,5 +1,5 @@
 Name:           keytap
-Version:        1.3.1
+Version:        1.3.2
 Release:        1%{?dist}
 Summary:        Privacy-first gamified keystroke companion for KDE Plasma 6
 
@@ -70,11 +70,16 @@ EOF
 %{_bindir}/keytap-daemon
 %{_bindir}/keytap-ui
 %{_datadir}/applications/org.kde.keytap.desktop
+%{_datadir}/icons/hicolor/scalable/apps/org.kde.keytap.svg
+%{_datadir}/icons/hicolor/256x256/apps/org.kde.keytap.png
 %{_datadir}/icons/hicolor/scalable/status/keytap-tray-*.svg
 %{_userunitdir}/keytap-daemon.service
 %{_datadir}/plasma/plasmoids/org.kde.keytap.applet
 
 %changelog
+* Thu Dec 10 2026 Keytap Maintainers <maintainers@keytap.local> - 1.3.2-1
+- v1.3.2: Added new flat minimalist KDE Breeze app icon (org.kde.keytap — dark keycap on Breeze Blue with gold pulse dot)
+
 * Thu Dec 10 2026 Keytap Maintainers <maintainers@keytap.local> - 1.3.1-1
 - v1.3.1: Added custom symbolic system tray icons (Enabled & Disabled for both Light and Dark Plasma themes) with automatic theme and overlay-state switching
 

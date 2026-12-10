@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(keytap VERSION 1.3.1 LANGUAGES CXX)
+project(keytap VERSION 1.3.2 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -94,6 +94,8 @@ target_link_libraries(keytap-ui PRIVATE
 )
 install(TARGETS keytap-ui ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
 install(PROGRAMS org.kde.keytap.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+install(FILES assets/icons/org.kde.keytap.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/apps)
+install(FILES assets/icons/org.kde.keytap.png DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/256x256/apps)
 install(FILES assets/icons/tray-enabled-dark.svg RENAME keytap-tray-enabled-dark.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/status)
 install(FILES assets/icons/tray-disabled-dark.svg RENAME keytap-tray-disabled-dark.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/status)
 install(FILES assets/icons/tray-enabled-light.svg RENAME keytap-tray-enabled-light.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/status)

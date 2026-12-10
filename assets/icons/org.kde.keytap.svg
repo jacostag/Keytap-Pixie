@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Option D2: Dark Keycap on Flat Breeze Blue + Gold Pulse (zero gradients) -->
+  <rect x="14" y="14" width="228" height="228" rx="50" fill="#2980B9"/>
+  <!-- Flat dark sculpted keycap -->
+  <rect x="50" y="64" width="156" height="138" rx="28" fill="#11161C"/>
+  <rect x="50" y="54" width="156" height="128" rx="26" fill="#232931"/>
+  <rect x="70" y="72" width="116" height="90" rx="16" fill="#1A1F26"/>
+  <!-- Crisp white minimal companion eyes + smile -->
+  <rect x="96" y="100" width="16" height="18" rx="5" fill="#EFF0F1"/>
+  <rect x="144" y="100" width="16" height="18" rx="5" fill="#EFF0F1"/>
+  <path d="M114 128 Q128 140 142 128" fill="none" stroke="#3DAEE9" stroke-width="7" stroke-linecap="round"/>
+  <!-- Bright flat gold pulse dot -->
+  <circle cx="196" cy="60" r="24" fill="#FACC15" stroke="#2980B9" stroke-width="10"/>
+</svg>
