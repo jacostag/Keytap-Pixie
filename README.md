@@ -18,7 +18,7 @@ Lightweight, privacy-first gamified keystroke companion for **Linux Wayland** an
 ## Features
 - **Procedural 88×64 Pixel-Art Renderer**: Dynamic `SpriteSheetProvider` with 1× and 2× crisp widget scaling, click-through lock mode, opacity control, and floating frameless mode.
 - **Rich Customization**: 16 characters, signature character outfits + seasonal holiday outfits (including Lunar New Year Silk Tunic), 12 color swatches, 14 desktop finishes (Short / Normal / Long), 6 monitors (Black, Silver, White, Retro CRT, Curved Ultrawide, Holographic Glass), 8 live screen animations (including Matrix Digital Rain), 15 floor mascots (clickable to pet!), 5 wall clocks, 11 walls, 11 floors, 15 side backgrounds (including Live Day/Night + Rainy Mountain window), and 23 everyday & holiday desk accessories.
-- **Special Packs & Saved Presets**: One-click Superheroes, Fantasy Realm, and Halloween Horrors bundles (with matching room walls, floors, and wall clocks), plus save/load/delete your own custom setups and optional **Randomize Look Each Day**.
+- **Special Packs & Saved Presets**: One-click Superheroes, Fantasy Realm, Halloween Horrors, and **High Seas Pirate** bundles (with matching room walls, floors, and wall clocks), plus **Mascot Roaming**, customizable counter/status label colors, save/load/delete custom presets, and optional **Randomize Look Each Day**.
 - **Inactivity States & Focus**: 2 min Looking Around → 5 min Standing & Stretching → 10 min Snoozing → Back-to-Work transition, plus a built-in 25/5 Pomodoro focus timer.
 - **Statistics & Achievements**: Automatic daily counter reset, Hourly / Daily / Weekly / Monthly / Yearly counts & XP scores, 20-week activity heatmap, CSV/JSON export, and 10 unlockable achievements with Plasma desktop notifications.
 
@@ -28,20 +28,20 @@ Lightweight, privacy-first gamified keystroke companion for **Linux Wayland** an
 
 Ready-to-install precompiled Linux packages are published automatically on the **[Keytap-Pixie Latest Release](https://github.com/jacostag/Keytap-Pixie/releases/latest)** page:
 
-- **Precompiled Binary Bundle**: `keytap-1.1.2-linux-x86_64-bin.tar.gz`
-- **Universal Tarball**: `keytap-1.1.2-linux-x86_64.tar.gz`
-- **Arch Linux (`keytap` & `keytap-bin`)**: `keytap-1.1.2-1-x86_64.pkg.tar.zst` / `keytap-bin-1.1.2-1-x86_64.pkg.tar.zst`
-- **Fedora**: `keytap-1.1.2-1.*.x86_64.rpm`
-- **Debian Trixie**: `keytap-1.1.2-debian-trixie-amd64.deb`
-- **Ubuntu 25.04**: `keytap-1.1.2-ubuntu-25.04-amd64.deb`
+- **Precompiled Binary Bundle**: `keytap-1.2.0-linux-x86_64-bin.tar.gz`
+- **Universal Tarball**: `keytap-1.2.0-linux-x86_64.tar.gz`
+- **Arch Linux (`keytap` & `keytap-bin`)**: `keytap-1.2.0-1-x86_64.pkg.tar.zst` / `keytap-bin-1.2.0-1-x86_64.pkg.tar.zst`
+- **Fedora**: `keytap-1.2.0-1.*.x86_64.rpm`
+- **Debian Trixie**: `keytap-1.2.0-debian-trixie-amd64.deb`
+- **Ubuntu 25.04**: `keytap-1.2.0-ubuntu-25.04-amd64.deb`
 
 Visit the **[Releases](https://github.com/jacostag/Keytap-Pixie/releases/latest)** tab of the `Keytap-Pixie` repository to download the package for your distribution.
 
 ### Precompiled Binary Bundle / Universal Tarball (`.tar.gz`)
 
 ```bash
-tar -xzf keytap-1.1.2-linux-x86_64-bin.tar.gz
-cd keytap-1.1.2-linux-x86_64-bin
+tar -xzf keytap-1.2.0-linux-x86_64-bin.tar.gz
+cd keytap-1.2.0-linux-x86_64-bin
 sudo ./install.sh
 ```
 
@@ -58,7 +58,7 @@ To uninstall later, run `sudo ./uninstall.sh` from the extracted directory.
 Install the prebuilt package from GitHub Releases (no compilation needed):
 
 ```bash
-sudo pacman -U keytap-bin-1.1.2-1-x86_64.pkg.tar.zst
+sudo pacman -U keytap-bin-1.2.0-1-x86_64.pkg.tar.zst
 ```
 
 Or package locally without compiling using `packaging/arch-bin/PKGBUILD` (or build from source via `packaging/arch/PKGBUILD`):
@@ -73,7 +73,7 @@ makepkg -si
 Install the prebuilt RPM from GitHub Releases:
 
 ```bash
-sudo dnf install ./keytap-1.1.2-*.x86_64.rpm
+sudo dnf install ./keytap-1.2.0-*.x86_64.rpm
 ```
 
 ### Debian / Ubuntu (`.deb`)
@@ -82,10 +82,10 @@ Install the prebuilt `.deb` package for your release from GitHub Releases:
 
 ```bash
 # Debian Trixie
-sudo apt install ./keytap-1.1.2-debian-trixie-amd64.deb
+sudo apt install ./keytap-1.2.0-debian-trixie-amd64.deb
 
 # Ubuntu 25.04
-sudo apt install ./keytap-1.1.2-ubuntu-25.04-amd64.deb
+sudo apt install ./keytap-1.2.0-ubuntu-25.04-amd64.deb
 ```
 
 ## Build from Source
