@@ -1,6 +1,6 @@
 # Maintainer: Keytap Contributors
 pkgname=keytap
-pkgver=1.1.2
+pkgver=1.2.0
 pkgrel=1
 pkgdesc='Privacy-first gamified keystroke companion for KDE Plasma 6 and Wayland'
 arch=('x86_64')
