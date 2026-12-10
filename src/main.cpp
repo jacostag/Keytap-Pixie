@@ -111,13 +111,14 @@ int main(int argc, char* argv[]) {
         if (auto* layerWin = LayerShellQt::Window::get(overlayWindow)) {
             const QString targetName = engine.targetScreenName();
             if (targetName.isEmpty()) {
-                layerWin->setWantsToBeOnActiveScreen(true);
+                layerWin->setProperty("wantsToBeOnActiveScreen", true);
             } else {
                 for (QScreen* s : QGuiApplication::screens()) {
                     if (s && s->name() == targetName) {
-                        if (layerWin->screen() != s) {
-                            layerWin->setScreen(s);
+                        if (overlayWindow->screen() != s) {
                             overlayWindow->setScreen(s);
+                            layerWin->setProperty("wantsToBeOnActiveScreen", false);
+                            layerWin->setProperty("screen", QVariant::fromValue(s));
                         }
                         break;
                     }
