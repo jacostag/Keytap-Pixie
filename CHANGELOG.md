@@ -1,5 +1,15 @@
 # Changelog
 
+## [v1.3.0] - 2026-12-10
+- **Space Station & Retro 80s Synthwave Packs**: Added two full Special Theme Packs — **Space Station** (Astronaut, Orbital Commander Suit, Command Console, Mini Mars Rover, Mars Orbit Porthole, Orbital HUD, Hologram Planet, Mission Clock, Metallic Cabin & Station Grating) and **Retro 80s Synthwave** (Neon Visor Rider, Outrun Bomber, Neon Desk, Synthwave Cat, Cassette Boombox, Outrun Sunset Grid, Sunset Clock & Laser Grid Room).
+- **Multi-Monitor Selector & Corner Snap**: Added target monitor selection, one-click corner snap (`TL`, `TR`, `BL`, `BR`), and **Reset Position** in Settings and the System Tray menu.
+- **Auto-Hide in Fullscreen / Games**: Automatically hides the floating overlay when fullscreen videos or games inhibit power management on KDE Plasma 6 (`org.freedesktop.PowerManagement.Inhibit`), plus a quick **Pause Overlay (Do Not Disturb)** tray toggle.
+- **Live Plasma 6 Panel Plasmoid**: Upgraded `org.kde.keytap.applet` with a compact taskbar pill and live popup connected to `keytap-ui` over session D-Bus (`org.kde.keytap.UI`).
+- **Interactive Desk Props**: Click the monitor to cycle screen animations, click the coffee mug for a fresh steam burst, or click the left desk prop/treasure chest for a coin/magic sparkle.
+- **First-Run Onboarding Tip**: Added a dismissible one-time welcome card on first launch.
+- **Automated Testing & CI**: Added a `Qt6::Test` unit test suite (`ctest`), headless `keytap-ui --smoke-test`, and automated PR/release CI test jobs.
+- **Animated README Demo**: Added a 5-second animated GIF loop (`assets/screenshots/demo-loop.gif`) showcasing Overdrive typing, Matrix Digital Rain, and a roaming Pixel Parrot.
+
 ## [v1.2.0] - 2026-12-10
 - **Mascot Roaming**: Added a Settings toggle allowing your floor mascot to walk smoothly from one side of the widget to the other, flip direction with a brief pause at each edge, and stay clickable to pet.
 - **Custom Counter & Status Label Colors**: Added color swatch pickers, custom `#RRGGBB` hex inputs, and Theme Default reset for both the keytap counter and status label in Settings.

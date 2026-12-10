@@ -158,6 +158,31 @@ void drawWall(QPainter& p, const QString& wallId, int f, int ox, int oy) {
     }
     px(p, 0, 44, kGridW, 4, QColor("#3B1F0E"), ox, oy);
     px(p, 0, 44, kGridW, 1, QColor("#D97706"), ox, oy); // brass trim rail
+  } else if (wallId == QLatin1String("metallic_cabin")) {
+    // Space Station riveted titanium bulkhead panels with cyan LED strip & hazard rail
+    px(p, 0, 0, kGridW, 48, QColor("#334155"), ox, oy);
+    for (int x = 0; x < kGridW; x += 22) {
+      px(p, x, 0, 1, 45, QColor("#1E293B"), ox, oy);
+      px(p, x + 1, 0, 1, 45, QColor("#475569"), ox, oy);
+      px(p, x + 3, 4, 1, 1, QColor("#94A3B8"), ox, oy);
+      px(p, x + 3, 40, 1, 1, QColor("#94A3B8"), ox, oy);
+    }
+    px(p, 0, 22, kGridW, 1, QColor("#1E293B"), ox, oy);
+    px(p, 0, 44, kGridW, 4, QColor("#1E293B"), ox, oy);
+    px(p, 0, 44, kGridW, 1, (f % 2 == 0) ? QColor("#38BDF8") : QColor("#0EA5E9"), ox, oy);
+  } else if (wallId == QLatin1String("laser_grid_wall")) {
+    // Retro 80s Synthwave ultraviolet twilight sky + glowing magenta horizon & laser grid
+    px(p, 0, 0, kGridW, 18, QColor("#120624"), ox, oy);
+    px(p, 0, 18, kGridW, 14, QColor("#240B3B"), ox, oy);
+    px(p, 0, 32, kGridW, 16, QColor("#3B0D4F"), ox, oy);
+    for (int y = 8; y < 46; y += 8) {
+      px(p, 0, y, kGridW, 1, QColor(236, 72, 153, 75), ox, oy);
+    }
+    for (int x = 6; x < kGridW; x += 12) {
+      px(p, x, 0, 1, 46, QColor(34, 211, 238, 55), ox, oy);
+    }
+    px(p, 0, 45, kGridW, 3, QColor("#180628"), ox, oy);
+    px(p, 0, 45, kGridW, 1, (f % 2 == 0) ? QColor("#EC4899") : QColor("#22D3EE"), ox, oy);
   }
 }
 
@@ -246,6 +271,26 @@ void drawFloor(QPainter& p, const QString& floorId, int f, int ox, int oy) {
         px(p, x, y, 1, 4, QColor("#291A0C"), ox, oy);
       }
     }
+  } else if (floorId == QLatin1String("station_grating")) {
+    // Industrial steel deck grating with subtle cyan sub-floor glow
+    px(p, 0, 48, kGridW, 16, QColor("#1E293B"), ox, oy);
+    for (int y = 48; y < 64; y += 3) {
+      px(p, 0, y, kGridW, 1, QColor("#475569"), ox, oy);
+    }
+    for (int x = 0; x < kGridW; x += 4) {
+      px(p, x, 48, 1, 16, QColor("#334155"), ox, oy);
+    }
+    px(p, 0, 48, kGridW, 1, QColor("#38BDF8"), ox, oy);
+  } else if (floorId == QLatin1String("laser_grid_floor")) {
+    // Synthwave glossy purple floor with pulsing pink/cyan neon grid
+    px(p, 0, 48, kGridW, 16, QColor("#120520"), ox, oy);
+    for (int y = 49; y < 64; y += 4) {
+      px(p, 0, y, kGridW, 1, QColor(236, 72, 153, 130), ox, oy);
+    }
+    for (int x = 4; x < kGridW; x += 9) {
+      px(p, x, 48, 1, 16, QColor(34, 211, 238, 110), ox, oy);
+    }
+    px(p, 0, 48, kGridW, 1, (f % 2 == 0) ? QColor("#22D3EE") : QColor("#EC4899"), ox, oy);
   }
 }
 
@@ -328,6 +373,25 @@ void drawWallClock(QPainter& p, const QString& clockId, int f, int ox, int oy) {
     px(p, 28, 7, 6, 6, QColor("#FEF3C7"), ox, oy);    // parchment dial
     px(p, 30, 8, 1, 3, kOutline, ox, oy);             // hour hand
     px(p, 30, 10, (f % 2 == 0) ? 3 : 2, 1, QColor("#DC2626"), ox, oy); // minute hand
+  } else if (clockId == QLatin1String("orbital_clock")) {
+    // Space Station titanium housing with glowing cyan mission elapsed time digits
+    box(p, 24, 6, 15, 8, QColor("#334155"), ox, oy);
+    px(p, 25, 7, 13, 6, QColor("#020617"), ox, oy);
+    px(p, 26, 9, 2, 3, QColor("#38BDF8"), ox, oy);
+    px(p, 29, 9, 2, 3, QColor("#38BDF8"), ox, oy);
+    if (f % 2 == 0) {
+      px(p, 32, 9, 1, 1, QColor("#7DD3FC"), ox, oy);
+      px(p, 32, 11, 1, 1, QColor("#7DD3FC"), ox, oy);
+    }
+    px(p, 34, 9, 3, 3, QColor("#22D3EE"), ox, oy);
+  } else if (clockId == QLatin1String("synth_clock")) {
+    // Glowing 80s synthwave sunset circular wall clock
+    box(p, 26, 5, 11, 11, QColor("#1E1B4B"), ox, oy, QColor("#EC4899"));
+    px(p, 28, 7, 7, 3, QColor("#FACC15"), ox, oy);
+    px(p, 28, 10, 7, 2, QColor("#F97316"), ox, oy);
+    px(p, 28, 12, 7, 2, QColor("#EC4899"), ox, oy);
+    px(p, 31, 8, 1, 3, QColor("#1E1B4B"), ox, oy);
+    px(p, 31, 10, (f % 2 == 0) ? 3 : 2, 1, QColor("#22D3EE"), ox, oy);
   }
 }
 
@@ -672,6 +736,21 @@ void drawSideBackground(QPainter& p, const QString& bgId, const QString& weather
     px(p, 5 + (f % 3), 21, 5, 1, QColor("#38BDF8"), ox, oy);
     px(p, 11 - (f % 3), 23, 6, 1, QColor("#7DD3FC"), ox, oy);
     px(p, 6 + ((f + 1) % 3), 25, 5, 1, QColor("#38BDF8"), ox, oy);
+  } else if (bgId == QLatin1String("mars_porthole")) {
+    // Space Station steel airlock porthole overlooking the red planet Mars & twinkling stars
+    box(p, 2, 9, 20, 22, QColor("#64748B"), ox, oy);
+    px(p, 3, 10, 18, 20, QColor("#94A3B8"), ox, oy);
+    px(p, 5, 12, 14, 16, QColor("#020617"), ox, oy); // deep space
+    // Twinkling stars
+    px(p, 6, 14, 1, 1, (f % 2 == 0) ? QColor("#FFFFFF") : QColor("#38BDF8"), ox, oy);
+    px(p, 16, 13, 1, 1, QColor("#F8FAFC"), ox, oy);
+    px(p, 7, 24, 1, 1, (f % 2 == 1) ? QColor("#FFFFFF") : QColor("#94A3B8"), ox, oy);
+    // Red Planet Mars with polar ice cap & surface bands
+    px(p, 8, 15, 9, 9, QColor("#C2410C"), ox, oy);
+    px(p, 9, 16, 7, 7, QColor("#EA580C"), ox, oy);
+    px(p, 10, 15, 4, 1, QColor("#F8FAFC"), ox, oy); // polar ice cap
+    px(p, 10, 19, 5, 2, QColor("#9A3412"), ox, oy); // canyon band
+    px(p, 15, 16, 2, 2, QColor("#FDBA74"), ox, oy); // sunlit rim
   }
 }
 
@@ -880,6 +959,29 @@ void drawFloorMascot(QPainter& p, const QString& mascotId, int f, int ox, int oy
     // Claws
     px(p, 20, 58, 2, 1, QColor("#78350F"), ox, oy);
     px(p, 24, 58, 2, 1, QColor("#78350F"), ox, oy);
+  } else if (mascotId == QLatin1String("mini_rover")) {
+    // 6-wheeled solar Mars rover with blinking cyan camera mast
+    const int roll = f % 2;
+    box(p, 18, 50, 13, 6, QColor("#CBD5E1"), ox, oy); // chassis
+    px(p, 19, 51, 9, 2, QColor("#1D4ED8"), ox, oy);   // solar panel array
+    px(p, 21, 51, 1, 2, QColor("#38BDF8"), ox, oy);
+    px(p, 25, 51, 1, 2, QColor("#38BDF8"), ox, oy);
+    px(p, 19, 45, 2, 5, QColor("#94A3B8"), ox, oy);   // camera mast
+    box(p, 17, 43, 5, 3, QColor("#E2E8F0"), ox, oy);  // camera head
+    px(p, 18, 44, 2, 1, (f % 2 == 0) ? QColor("#22D3EE") : QColor("#F59E0B"), ox, oy); // lens LED
+    // 3 rugged wheels
+    box(p, 18 + roll, 55, 3, 3, QColor("#1E293B"), ox, oy);
+    box(p, 23 + roll, 55, 3, 3, QColor("#1E293B"), ox, oy);
+    box(p, 28 + roll, 55, 3, 3, QColor("#1E293B"), ox, oy);
+  } else if (mascotId == QLatin1String("neon_cat")) {
+    // Sleek dark synthwave cat with glowing magenta shades & cyan tail
+    box(p, 16, 51, 12, 7, QColor("#18181B"), ox, oy);
+    box(p, 15, 46, 8, 6, QColor("#18181B"), ox, oy);
+    px(p, 15, 44, 2, 2, QColor("#EC4899"), ox, oy); // neon ear tips
+    px(p, 21, 44, 2, 2, QColor("#EC4899"), ox, oy);
+    px(p, 16, 48, 6, 2, QColor("#EC4899"), ox, oy); // glowing synth shades
+    px(p, 17, 48, 2, 1, QColor("#22D3EE"), ox, oy);
+    px(p, 28, (f % 2 == 0) ? 51 : 49, 6, 2, QColor("#22D3EE"), ox, oy); // neon cyan tail
   }
 }
 
@@ -1382,6 +1484,20 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     // Buccaneer mustache/beard trim
     px(p, 26 + hx, 22 + hy, 6, 1, QColor("#451A03"), ox, oy);
     px(p, 27 + hx, 23 + hy, 4, 2, QColor("#451A03"), ox, oy);
+  } else if (cfg.characterId == QLatin1String("neon_rider")) {
+    // Retro 80s Neon Visor Rider: swept dark hair + glowing magenta/cyan wraparound visor
+    px(p, 27 + hx, 24 + hy, 4, 4, skinShadow, ox, oy);
+    box(p, 22 + hx, 12 + hy, 14, 14, skinColor, ox, oy);
+    px(p, 23 + hx, 23 + hy, 12, 2, skinShadow, ox, oy);
+    // Swept 80s retro hair
+    box(p, 20 + hx, 7 + hy, 18, 7, QColor("#1E1B4B"), ox, oy);
+    px(p, 22 + hx, 8 + hy, 12, 2, QColor("#A855F7"), ox, oy); // neon hair highlight
+    px(p, 19 + hx, 12 + hy, 3, 6, QColor("#1E1B4B"), ox, oy);
+    // Glowing wraparound synthwave visor
+    box(p, 22 + hx, 15 + hy, 14, 5, QColor("#EC4899"), ox, oy);
+    px(p, 24 + hx, 16 + hy, 10, 1, QColor("#22D3EE"), ox, oy);
+    px(p, 25 + hx + (f % 3), 17 + hy, 4, 1, QColor("#FEF08A"), ox, oy); // animated visor glint
+    px(p, 27 + hx, 22 + hy, 4, 1, skinShadow.darker(120), ox, oy);
   } else {
     // Humanoid head (office_worker, headphone_dev, pixel_wizard)
     px(p, 27 + hx, 24 + hy, 4, 4, skinShadow, ox, oy); // neck
@@ -1547,6 +1663,19 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     scrY = 20;
     scrW = 13;
     scrH = 12;
+  } else if (cfg.monitorId == QLatin1String("space_hud")) {
+    // Space Station titanium HUD flight-deck display with status LEDs
+    box(p, 44, 34, 5, 6, QColor("#475569"), ox, oy);
+    box(p, 40, 38, 13, 2, QColor("#64748B"), ox, oy);
+    box(p, 38, 17, 17, 18, QColor("#475569"), ox, oy);
+    px(p, 39, 18, 15, 1, QColor("#CBD5E1"), ox, oy);
+    px(p, 40, 33, 2, 1, QColor("#22D3EE"), ox, oy);
+    px(p, 43, 33, 2, 1, (f % 2 == 0) ? QColor("#4ADE80") : QColor("#15803D"), ox, oy);
+    px(p, 51, 33, 2, 1, QColor("#F59E0B"), ox, oy);
+    scrX = 40;
+    scrY = 20;
+    scrW = 13;
+    scrH = 12;
   } else {
     const bool isWhite = (cfg.monitorId == QLatin1String("white"));
     const bool isSilver = (cfg.monitorId == QLatin1String("silver"));
@@ -1703,6 +1832,20 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, scrX + scrW - 4, scrY + 4, 1, 1, xCol, ox, oy);
     px(p, scrX + scrW - 5, scrY + 5, 1, 1, xCol, ox, oy);
     px(p, scrX + scrW - 3, scrY + 5, 1, 1, xCol, ox, oy);
+  } else if (cfg.screenAnimId == QLatin1String("synthwave_sun")) {
+    // 80s Outrun striped golden-pink sun setting over pulsing neon horizon grid
+    px(p, scrX, scrY, scrW, scrH, QColor("#1E1B4B"), ox, oy);
+    const int cx = scrX + scrW / 2;
+    px(p, cx - 3, scrY + 1, 6, 2, QColor("#FACC15"), ox, oy);
+    px(p, cx - 4, scrY + 3, 8, 2, QColor("#F97316"), ox, oy);
+    px(p, cx - 3, scrY + 5, 6, 2, QColor("#EC4899"), ox, oy);
+    // Dark synthwave sun scanline cutouts
+    px(p, cx - 4, scrY + 4, 8, 1, QColor("#1E1B4B"), ox, oy);
+    // Horizon & animated neon grid below
+    px(p, scrX, scrY + 7, scrW, scrH - 7, QColor("#120520"), ox, oy);
+    px(p, scrX, scrY + 7, scrW, 1, QColor("#EC4899"), ox, oy);
+    px(p, scrX, scrY + 9 + (f % 2), scrW, 1, QColor("#22D3EE"), ox, oy);
+    px(p, cx, scrY + 7, 1, scrH - 7, QColor("#EC4899"), ox, oy);
   } else {
     // Default: Live Code Editor
     const QColor screenBg = isOverdrive ? QColor("#14263C")
@@ -1770,6 +1913,14 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, deskX + 3, 44, 1, 1, QColor("#FEF08A"), ox, oy);
     px(p, deskX + deskW - 4, 44, 1, 1, QColor("#FEF08A"), ox, oy);
     px(p, deskX + 10, 40, deskW - 20, 1, QColor("#5C3317"), ox, oy);
+  } else if (cfg.desktopId == QLatin1String("orbital_console")) {
+    // Space Station titanium desk with glowing cyan telemetry status strips
+    px(p, deskX + 4, 42, 10, 1, QColor("#38BDF8"), ox, oy);
+    px(p, deskX + deskW - 14, 42, 10, 1, (f % 2 == 0) ? QColor("#22D3EE") : QColor("#4ADE80"), ox, oy);
+  } else if (cfg.desktopId == QLatin1String("outrun_desk")) {
+    // Outrun neon desk with pulsing hot-pink & cyan light edge
+    px(p, deskX + 2, 42, deskW - 4, 1, (f % 2 == 0) ? QColor("#EC4899") : QColor("#22D3EE"), ox, oy);
+    px(p, deskX + 4, 44, deskW - 8, 1, QColor("#A855F7"), ox, oy);
   }
 
   if (has("desk_mat")) {
@@ -1955,6 +2106,26 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
       px(p, 8, 29, 1, 1, QColor("#FFFFFF"), ox, oy); // treasure glint
       px(p, 14, 31, 1, 1, QColor("#FEF08A"), ox, oy);
     }
+  }
+
+  if (has("holo_planet")) {
+    // Hovering glowing holographic ringed planet above a titanium emitter
+    box(p, 7, 37, 8, 3, QColor("#475569"), ox, oy);
+    px(p, 9, 36, 4, 1, QColor("#38BDF8"), ox, oy);
+    const int bob = (f % 2 == 0) ? 0 : -1;
+    px(p, 9, 29 + bob, 4, 4, QColor("#38BDF8"), ox, oy);
+    px(p, 10, 30 + bob, 2, 2, QColor("#E0F2FE"), ox, oy);
+    px(p, 6, 31 + bob, 10, 1, QColor("#7DD3FC"), ox, oy); // holographic ring
+  }
+
+  if (has("retro_boombox")) {
+    // Classic 80s silver cassette boombox with pulsing neon speakers
+    box(p, 5, 32, 13, 8, QColor("#94A3B8"), ox, oy);
+    px(p, 7, 30, 9, 2, QColor("#475569"), ox, oy); // carry handle
+    const int beat = f % 2;
+    box(p, 6, 34, 4, 4, beat ? QColor("#EC4899") : QColor("#18181B"), ox, oy); // left speaker
+    box(p, 13, 34, 4, 4, beat ? QColor("#22D3EE") : QColor("#18181B"), ox, oy); // right speaker
+    px(p, 10, 35, 3, 2, QColor("#1E293B"), ox, oy); // cassette deck
   }
 
   // 12. Foreground Holiday Props
