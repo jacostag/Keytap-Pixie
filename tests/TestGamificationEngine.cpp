@@ -4,8 +4,10 @@
 #include <KConfigGroup>
 #include <KSharedConfig>
 
+#include "ClockMath.hpp"
 #include "GamificationEngine.hpp"
 #include "SpriteSheetProvider.hpp"
+#include <QSignalSpy>
 
 class TestGamificationEngine : public QObject {
   Q_OBJECT
@@ -121,6 +123,42 @@ private Q_SLOTS:
 
     engine.interactDeskProp(QStringLiteral("mug"));
     QVERIFY(engine.steamBoostActive());
+  }
+
+  void testApproxClockHands() {
+    using keytap::approxClockHands;
+    auto q = [](int h, int m) {
+      const auto c = approxClockHands(QTime(h, m));
+      return qMakePair(c.hourQuad, c.minuteQuad);
+    };
+    QCOMPARE(q(0, 0), qMakePair(0, 0));
+    QCOMPARE(q(3, 0), qMakePair(1, 0));
+    QCOMPARE(q(6, 45), qMakePair(2, 3));
+    QCOMPARE(q(12, 7), qMakePair(0, 0));
+    QCOMPARE(q(12, 8), qMakePair(0, 1));
+    QCOMPARE(q(10, 29), qMakePair(3, 2));
+    QCOMPARE(q(10, 30), qMakePair(0, 2));
+    QCOMPARE(q(23, 52), qMakePair(0, 3));
+    QCOMPARE(q(23, 53), qMakePair(0, 0));
+    QVERIFY(keytap::isAnalogWallClock(QStringLiteral("cuckoo_clock")));
+    QVERIFY(!keytap::isAnalogWallClock(QStringLiteral("digital_led")));
+    QVERIFY(!keytap::isAnalogWallClock(QStringLiteral("none")));
+  }
+
+  void testClockRefreshBumpsSpriteOnlyOnQuadrantChange() {
+    GamificationEngine engine;
+    engine.setPreviewAllUnlocks(true);
+    engine.selectWallClock(QStringLiteral("classic_round"));
+    engine.refreshClockIfNeeded(QTime(3, 0));
+    QSignalSpy spy(&engine, &GamificationEngine::spriteRevisionChanged);
+    engine.refreshClockIfNeeded(QTime(3, 5));   // same {1,0}
+    QCOMPARE(spy.count(), 0);
+    engine.refreshClockIfNeeded(QTime(3, 10));  // {1,1}
+    QCOMPARE(spy.count(), 1);
+    engine.selectWallClock(QStringLiteral("digital_led"));
+    spy.clear();
+    engine.refreshClockIfNeeded(QTime(9, 0));
+    QCOMPARE(spy.count(), 0);
   }
 };
 

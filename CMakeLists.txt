@@ -55,6 +55,7 @@ install(TARGETS keytap-daemon ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
 # 2. Unprivileged Qt6 + Kirigami UI & Wayland Floating Overlay
 add_executable(keytap-ui
     src/main.cpp
+    src/ClockMath.hpp
     src/CustomizationCatalog.hpp
     src/GamificationEngine.hpp
     src/GamificationEngine.cpp
@@ -120,6 +121,7 @@ if(KEYTAP_BUILD_TESTS)
         enable_testing()
         add_executable(keytap-tests
             tests/TestGamificationEngine.cpp
+            src/ClockMath.hpp
             src/CustomizationCatalog.hpp
             src/GamificationEngine.hpp
             src/GamificationEngine.cpp

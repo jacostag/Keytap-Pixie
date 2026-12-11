@@ -310,6 +310,7 @@ public:
   Q_INVOKABLE void loadPreset(const QString& id);
   Q_INVOKABLE void deletePreset(const QString& id);
   Q_INVOKABLE void randomizeSelection();
+  void refreshClockIfNeeded(const QTime& now);
 
 public Q_SLOTS:
   void onKeyPulseBatch(quint32 deltaCount, double rollingKpm);
@@ -362,6 +363,7 @@ private:
   int m_lastLevel = 1;
   QDate m_lastActiveDate;
   int m_lastRenderedHour = -1;
+  int m_lastClockKey = -1;
   QSet<QString> m_unlockedAchievements;
 
   QMap<QString, PeriodBucket> m_hourlyHistory;
