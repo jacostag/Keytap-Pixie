@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+- **3D Printer Workbench**: Added an animated **3D Printer Workbench** side decoration (moving print head, growing print, and filament spools).
+- **Desk Inkjet Printer**: Added an animated **Desk Inkjet Printer** accessory feeding out a fresh page on the right edge of the desk.
+- **Pixel-Accurate Mug & Prop Clicks**: Replaced coarse card-percentage click zones with sprite-grid hit testing (`SceneLayout`), so clicking the coffee mug body or handle triggers the steam burst right above the mug at both 1× and 2× widget scales.
+- **Global Shortcuts (KDE KGlobalAccel)**: Added configurable global shortcuts in **Settings** (and Plasma System Settings → Shortcuts) to **Show / Hide Floating Widget** and **Start / Pause Pomodoro**.
+- **Approximate Real-Time Analog Wall Clocks**: All analog wall clocks now display rounded real local time using 4 hour positions and 4 minute positions, refreshing automatically on quadrant transitions.
+
 ## [v1.3.2] - 2026-12-10
 - **New Minimalist App Icon (`org.kde.keytap`)**: Added a crisp, flat zero-gradient KDE Breeze app icon (dark sculpted keycap on Breeze Blue with companion smile and gold pulse dot) for the application launcher, window icon, and Plasma plasmoid.
 
