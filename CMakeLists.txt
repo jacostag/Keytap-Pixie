@@ -57,6 +57,7 @@ add_executable(keytap-ui
     src/main.cpp
     src/ClockMath.hpp
     src/CustomizationCatalog.hpp
+    src/SceneLayout.hpp
     src/GamificationEngine.hpp
     src/GamificationEngine.cpp
     src/SpriteSheetProvider.hpp
@@ -123,6 +124,7 @@ if(KEYTAP_BUILD_TESTS)
             tests/TestGamificationEngine.cpp
             src/ClockMath.hpp
             src/CustomizationCatalog.hpp
+            src/SceneLayout.hpp
             src/GamificationEngine.hpp
             src/GamificationEngine.cpp
             src/SpriteSheetProvider.hpp
