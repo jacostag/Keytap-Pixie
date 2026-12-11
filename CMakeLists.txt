@@ -33,6 +33,7 @@ find_package(KF6 6.6 REQUIRED COMPONENTS
     Config
     Kirigami
     StatusNotifierItem
+    GlobalAccel
 )
 
 find_package(Plasma REQUIRED)
@@ -64,6 +65,8 @@ add_executable(keytap-ui
     src/SpriteSheetProvider.cpp
     src/DaemonClient.hpp
     src/DaemonClient.cpp
+    src/GlobalShortcuts.hpp
+    src/GlobalShortcuts.cpp
     assets/icons.qrc
 )
 
@@ -92,6 +95,7 @@ target_link_libraries(keytap-ui PRIVATE
     KF6::ConfigCore
     KF6::Kirigami
     KF6::StatusNotifierItem
+    KF6::GlobalAccel
     LayerShellQt::Interface
 )
 install(TARGETS keytap-ui ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})

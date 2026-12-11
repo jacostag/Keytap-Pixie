@@ -1,5 +1,6 @@
 #include "DaemonClient.hpp"
 #include "GamificationEngine.hpp"
+#include "GlobalShortcuts.hpp"
 #include "SpriteSheetProvider.hpp"
 
 #include <KLocalizedQmlContext>
@@ -278,6 +279,8 @@ int main(int argc, char* argv[]) {
     }
 
     QObject::connect(tray, &KStatusNotifierItem::activateRequested, &engine, &GamificationEngine::toggleOverlay);
+
+    new GlobalShortcuts(&engine, &app);
 
     return app.exec();
 }

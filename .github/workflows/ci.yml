@@ -31,6 +31,8 @@ jobs:
             kconfig \
             kirigami \
             kstatusnotifieritem \
+            kglobalaccel \
+            kdeclarative \
             libplasma \
             layer-shell-qt \
             libevdev
