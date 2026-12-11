@@ -4,6 +4,7 @@
 #include <QMap>
 #include <QObject>
 #include <QQmlEngine>
+#include <QRectF>
 #include <QSet>
 #include <QStringList>
 #include <QTimer>
@@ -101,6 +102,7 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(bool previewAllUnlocks READ previewAllUnlocks WRITE setPreviewAllUnlocks NOTIFY customizationChanged)
   Q_PROPERTY(bool dailyRandomize READ dailyRandomize WRITE setDailyRandomize NOTIFY customizationChanged)
   Q_PROPERTY(int spriteRevision READ spriteRevision NOTIFY spriteRevisionChanged)
+  Q_PROPERTY(QRectF mugRect READ mugRect NOTIFY spriteRevisionChanged)
 
   Q_PROPERTY(QVariantList charactersModel READ charactersModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList outfitsModel READ outfitsModel NOTIFY customizationChanged)
@@ -253,6 +255,7 @@ public:
   bool dailyRandomize() const noexcept { return m_dailyRandomize; }
   void setDailyRandomize(bool enabled);
   int spriteRevision() const noexcept { return m_spriteRevision; }
+  QRectF mugRect() const;
 
   QVariantList charactersModel() const;
   QVariantList outfitsModel() const;
@@ -288,6 +291,7 @@ public:
   Q_INVOKABLE void requestShowCompanion() { Q_EMIT companionRequested(); }
   Q_INVOKABLE void petMascot();
   Q_INVOKABLE void interactDeskProp(const QString& zone);
+  Q_INVOKABLE QString hitTestScene(double gx, double gy) const;
   Q_INVOKABLE void togglePomodoro();
   Q_INVOKABLE void resetPomodoro();
   Q_INVOKABLE QString exportStatsCsv() const;

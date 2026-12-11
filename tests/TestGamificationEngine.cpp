@@ -6,6 +6,7 @@
 
 #include "ClockMath.hpp"
 #include "GamificationEngine.hpp"
+#include "SceneLayout.hpp"
 #include "SpriteSheetProvider.hpp"
 #include <QSignalSpy>
 
@@ -159,6 +160,40 @@ private Q_SLOTS:
     spy.clear();
     engine.refreshClockIfNeeded(QTime(9, 0));
     QCOMPARE(spy.count(), 0);
+  }
+
+  void testSceneHitTesting() {
+    using keytap::hitTestScene;
+    using keytap::SceneHitInput;
+    for (bool side : {true, false}) {
+      const int off = side ? 24 : 12;
+      const SceneHitInput withMug{side, true, QStringLiteral("black")};
+      const SceneHitInput noMug{side, false, QStringLiteral("black")};
+      QCOMPARE(hitTestScene(off + 15, 36, withMug), QStringLiteral("mug"));
+      QCOMPARE(hitTestScene(off + 11.5, 36, withMug), QStringLiteral("mug"));     // handle
+      QVERIFY(hitTestScene(off + 21, 36, withMug) != QStringLiteral("mug"));      // right of mug
+      QVERIFY(hitTestScene(off + 15, 28, withMug) != QStringLiteral("mug"));      // above steam
+      QCOMPARE(hitTestScene(off + 15, 36, noMug), QStringLiteral("chest"));       // no phantom mug
+      QCOMPARE(hitTestScene(off + 45, 25, withMug), QStringLiteral("monitor"));
+      QCOMPARE(hitTestScene(off + 36, 25, withMug), QString());
+      QCOMPARE(hitTestScene(off + 36, 25, SceneHitInput{side, true, QStringLiteral("ultrawide")}), QStringLiteral("monitor"));
+      QCOMPARE(hitTestScene(40, 50, withMug), QStringLiteral("mascot"));
+      QCOMPARE(hitTestScene(5, 10, withMug), QString());
+    }
+  }
+
+  void testEngineMugHitFollowsSideBackground() {
+    GamificationEngine engine;
+    engine.setPreviewAllUnlocks(true);
+    if (!engine.equippedAccessories().contains(QStringLiteral("coffee_mug"))) {
+      engine.toggleAccessory(QStringLiteral("coffee_mug"));
+    }
+    engine.selectBackground(QStringLiteral("none"));
+    QCOMPARE(engine.mugRect(), QRectF(23, 30, 10, 10));
+    QCOMPARE(engine.hitTestScene(27, 36), QStringLiteral("mug"));
+    engine.selectBackground(QStringLiteral("city_window"));
+    QCOMPARE(engine.mugRect(), QRectF(35, 30, 10, 10));
+    QCOMPARE(engine.hitTestScene(39, 36), QStringLiteral("mug"));
   }
 };
 

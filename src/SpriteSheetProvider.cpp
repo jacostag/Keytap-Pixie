@@ -1,6 +1,7 @@
 #include "SpriteSheetProvider.hpp"
 #include "ClockMath.hpp"
 #include "CustomizationCatalog.hpp"
+#include "SceneLayout.hpp"
 #include "GamificationEngine.hpp"
 
 #include <QDate>
@@ -997,7 +998,7 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
   };
 
   const bool hasSideBg = !cfg.backgroundId.isEmpty() && cfg.backgroundId != QLatin1String("none");
-  const int ox = cellOx + (hasSideBg ? 24 : 12);
+  const int ox = cellOx + keytap::deskOffsetX(hasSideBg);
   const int oy = cellOy;
 
   // -1. Optional Room Wall & Floor (full width of cell)
@@ -1985,8 +1986,8 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
 
   // 10. Coffee Mug / Valentine Heart Mug
   if (has("coffee_mug") || has("valentine_set")) {
-    const int mugX = isSipping ? 19 : 13;
-    const int mugY = isSipping ? 22 : 33;
+    const int mugX = isSipping ? 19 : keytap::kMugRestX;
+    const int mugY = isSipping ? 22 : keytap::kMugRestY;
     const QColor mugBody = has("valentine_set") ? QColor("#F472B6") : QColor("#F8FAFC");
     const QColor mugShade = has("valentine_set") ? QColor("#DB2777") : QColor("#CBD5E1");
     box(p, mugX, mugY, 7, 7, mugBody, ox, oy);

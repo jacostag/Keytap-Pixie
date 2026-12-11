@@ -1,6 +1,7 @@
 #include "GamificationEngine.hpp"
 #include "ClockMath.hpp"
 #include "CustomizationCatalog.hpp"
+#include "SceneLayout.hpp"
 
 #include <KConfigGroup>
 #include <KSharedConfig>
@@ -952,6 +953,18 @@ void GamificationEngine::interactDeskProp(const QString& zone) {
     m_propReactionTimer.start();
     Q_EMIT reactionChanged();
   }
+}
+
+QRectF GamificationEngine::mugRect() const {
+  const bool hasSideBg = !m_equippedBackgroundId.isEmpty() && m_equippedBackgroundId != QLatin1String("none");
+  return QRectF(keytap::mugHitRect(hasSideBg));
+}
+
+QString GamificationEngine::hitTestScene(double gx, double gy) const {
+  const bool hasSideBg = !m_equippedBackgroundId.isEmpty() && m_equippedBackgroundId != QLatin1String("none");
+  const bool hasMug = m_equippedAccessories.contains(QStringLiteral("coffee_mug"))
+                   || m_equippedAccessories.contains(QStringLiteral("valentine_set"));
+  return keytap::hitTestScene(gx, gy, {hasSideBg, hasMug, m_equippedMonitorId});
 }
 
 bool GamificationEngine::autostartEnabled() const {

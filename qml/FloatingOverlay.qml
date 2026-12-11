@@ -122,15 +122,15 @@ Window {
                 frameFallbackTimer.stop()
                 if (didDrag) {
                     engine.saveWidgetPosition()
-                } else if (mouse.y >= card.height * 0.55) {
-                    // Clicking the lower floor zone pets the floor mascot!
-                    engine.petMascot()
-                } else if (mouse.x >= card.width * 0.62) {
-                    // Clicking the monitor cycles screen animations!
-                    engine.interactDeskProp("monitor")
-                } else if (mouse.x <= card.width * 0.44) {
-                    // Clicking the left desk prop brews fresh coffee steam or sparkles treasure!
-                    engine.interactDeskProp(mouse.y < card.height * 0.42 ? "mug" : "chest")
+                } else {
+                    const pt = sceneItem.mapFromItem(card, mouse.x, mouse.y)
+                    const unit = sceneItem.width / 88
+                    const zone = engine.hitTestScene(pt.x / unit, pt.y / unit)
+                    if (zone === "mascot") {
+                        engine.petMascot()
+                    } else if (zone !== "") {
+                        engine.interactDeskProp(zone)
+                    }
                 }
             }
 
@@ -173,6 +173,7 @@ Window {
 
             // Crisp 88x64 pixel-art character with room background, desktop, mascot, and props
             Item {
+                id: sceneItem
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredWidth: 132 * overlayRoot.s
                 Layout.preferredHeight: 96 * overlayRoot.s
@@ -270,7 +271,7 @@ Window {
                 // Floating steam burst when clicking the coffee mug
                 Text {
                     visible: engine.steamBoostActive
-                    x: 44 * overlayRoot.s
+                    x: (engine.mugRect.x + engine.mugRect.width / 2) * (sceneItem.width / 88) - width / 2
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 38 * overlayRoot.s
                     text: "♨"
