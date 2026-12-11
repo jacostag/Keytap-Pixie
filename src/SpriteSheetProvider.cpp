@@ -1,4 +1,5 @@
 #include "SpriteSheetProvider.hpp"
+#include "ClockMath.hpp"
 #include "CustomizationCatalog.hpp"
 #include "GamificationEngine.hpp"
 
@@ -295,10 +296,25 @@ void drawFloor(QPainter& p, const QString& floorId, int f, int ox, int oy) {
 }
 
 // Draws 5 wall clock styles mounted beside the window / bookshelf (x = 25..37, y = 4..18)
+void drawClockHands(QPainter& p, int cx, int cy, int hourLen, int minLen,
+                    const QColor& hourColor, const QColor& minColor,
+                    const keytap::ClockHands& h, int ox, int oy) {
+  auto drawHand = [&](int quad, int len, const QColor& col) {
+    if (quad == 0) px(p, cx, cy - len, 1, len + 1, col, ox, oy);
+    else if (quad == 1) px(p, cx, cy, len + 1, 1, col, ox, oy);
+    else if (quad == 2) px(p, cx, cy, 1, len + 1, col, ox, oy);
+    else px(p, cx - len, cy, len + 1, 1, col, ox, oy);
+  };
+  drawHand(h.minuteQuad, minLen, minColor);
+  drawHand(h.hourQuad, hourLen, hourColor);
+  px(p, cx, cy, 1, 1, hourColor, ox, oy);
+}
+
 void drawWallClock(QPainter& p, const QString& clockId, int f, int ox, int oy) {
   if (clockId == QLatin1String("none") || clockId.isEmpty()) return;
 
   const QTime now = QTime::currentTime();
+  const keytap::ClockHands hands = keytap::approxClockHands(now);
   if (clockId == QLatin1String("classic_round")) {
     // Classic white round analog wall clock with live hour/minute hands
     box(p, 26, 5, 11, 11, QColor("#F8FAFC"), ox, oy);
@@ -306,19 +322,7 @@ void drawWallClock(QPainter& p, const QString& clockId, int f, int ox, int oy) {
     px(p, 35, 10, 1, 1, QColor("#64748B"), ox, oy); // 3
     px(p, 31, 14, 1, 1, QColor("#64748B"), ox, oy); // 6
     px(p, 27, 10, 1, 1, QColor("#64748B"), ox, oy); // 9
-    // Hour & minute hands (simplified 4-quadrant crisp pixel hands)
-    const int hQuad = (now.hour() % 12) / 3;
-    const int mQuad = now.minute() / 15;
-    if (hQuad == 0) px(p, 31, 8, 1, 3, kOutline, ox, oy);
-    else if (hQuad == 1) px(p, 31, 10, 3, 1, kOutline, ox, oy);
-    else if (hQuad == 2) px(p, 31, 10, 1, 3, kOutline, ox, oy);
-    else px(p, 29, 10, 3, 1, kOutline, ox, oy);
-
-    if (mQuad == 0) px(p, 31, 7, 1, 4, QColor("#DC2626"), ox, oy);
-    else if (mQuad == 1) px(p, 31, 10, 4, 1, QColor("#DC2626"), ox, oy);
-    else if (mQuad == 2) px(p, 31, 10, 1, 4, QColor("#DC2626"), ox, oy);
-    else px(p, 28, 10, 4, 1, QColor("#DC2626"), ox, oy);
-    px(p, 31, 10, 1, 1, kOutline, ox, oy);
+    drawClockHands(p, 31, 10, 2, 3, kOutline, QColor("#DC2626"), hands, ox, oy);
   } else if (clockId == QLatin1String("digital_led")) {
     // Sleek black digital LED wall clock with glowing red digits & blinking colon
     box(p, 24, 7, 15, 7, QColor("#0F172A"), ox, oy);
@@ -335,8 +339,8 @@ void drawWallClock(QPainter& p, const QString& clockId, int f, int ox, int oy) {
     px(p, 28, 3, 7, 2, QColor("#B45309"), ox, oy);
     box(p, 27, 7, 9, 9, QColor("#78350F"), ox, oy); // chalet body
     px(p, 30, 8, 3, 2, QColor("#FDE047"), ox, oy);  // cuckoo window
-    px(p, 29, 11, 5, 4, QColor("#FEF3C7"), ox, oy); // dial
-    px(p, 31, 12, 1, 2, kOutline, ox, oy);
+    px(p, 29, 10, 5, 5, QColor("#FEF3C7"), ox, oy); // dial
+    drawClockHands(p, 31, 12, 1, 2, kOutline, QColor("#DC2626"), hands, ox, oy);
     // Swinging brass pendulum
     const int pShift = (f == 1) ? -1 : ((f == 3) ? 1 : 0);
     px(p, 31 + pShift, 16, 1, 3, QColor("#D97706"), ox, oy);
@@ -345,9 +349,7 @@ void drawWallClock(QPainter& p, const QString& clockId, int f, int ox, int oy) {
     // Glowing cyan/magenta minimalist neon wall clock
     const QColor ring = (f % 2 == 0) ? QColor("#38BDF8") : QColor("#EC4899");
     box(p, 26, 5, 11, 11, QColor("#0F172A"), ox, oy, ring);
-    px(p, 31, 7, 1, 4, QColor("#38BDF8"), ox, oy);
-    px(p, 31, 10, 3, 1, QColor("#EC4899"), ox, oy);
-    px(p, 31, 10, 1, 1, QColor("#FFFFFF"), ox, oy);
+    drawClockHands(p, 31, 10, 2, 3, QColor("#38BDF8"), QColor("#EC4899"), hands, ox, oy);
   } else if (clockId == QLatin1String("cat_pendulum")) {
     // Retro Kit-Cat black wall clock with wagging tail pendulum!
     px(p, 27, 3, 2, 2, QColor("#18181B"), ox, oy); // ears
@@ -356,8 +358,8 @@ void drawWallClock(QPainter& p, const QString& clockId, int f, int ox, int oy) {
     px(p, 29, 7, 1, 1, QColor("#FACC15"), ox, oy);  // yellow cat eyes
     px(p, 32, 7, 1, 1, QColor("#FACC15"), ox, oy);
     box(p, 27, 10, 8, 7, QColor("#18181B"), ox, oy); // body dial
-    px(p, 29, 11, 4, 4, QColor("#F8FAFC"), ox, oy);  // white clock face
-    px(p, 31, 12, 1, 2, kOutline, ox, oy);
+    px(p, 29, 11, 5, 5, QColor("#F8FAFC"), ox, oy);  // white clock face
+    drawClockHands(p, 31, 13, 1, 2, kOutline, QColor("#DC2626"), hands, ox, oy);
     // Animated wagging cat-tail pendulum
     const int tailX = (f == 1) ? 29 : ((f == 3) ? 32 : 30);
     px(p, tailX, 17, 2, 4, QColor("#18181B"), ox, oy);
@@ -371,8 +373,7 @@ void drawWallClock(QPainter& p, const QString& clockId, int f, int ox, int oy) {
     px(p, 34, 13, 2, 2, QColor("#92400E"), ox, oy);
     box(p, 26, 5, 10, 10, QColor("#D97706"), ox, oy); // brass rim
     px(p, 28, 7, 6, 6, QColor("#FEF3C7"), ox, oy);    // parchment dial
-    px(p, 30, 8, 1, 3, kOutline, ox, oy);             // hour hand
-    px(p, 30, 10, (f % 2 == 0) ? 3 : 2, 1, QColor("#DC2626"), ox, oy); // minute hand
+    drawClockHands(p, 30, 9, 1, 2, kOutline, QColor("#DC2626"), hands, ox, oy);
   } else if (clockId == QLatin1String("orbital_clock")) {
     // Space Station titanium housing with glowing cyan mission elapsed time digits
     box(p, 24, 6, 15, 8, QColor("#334155"), ox, oy);
@@ -390,8 +391,7 @@ void drawWallClock(QPainter& p, const QString& clockId, int f, int ox, int oy) {
     px(p, 28, 7, 7, 3, QColor("#FACC15"), ox, oy);
     px(p, 28, 10, 7, 2, QColor("#F97316"), ox, oy);
     px(p, 28, 12, 7, 2, QColor("#EC4899"), ox, oy);
-    px(p, 31, 8, 1, 3, QColor("#1E1B4B"), ox, oy);
-    px(p, 31, 10, (f % 2 == 0) ? 3 : 2, 1, QColor("#22D3EE"), ox, oy);
+    drawClockHands(p, 31, 10, 2, 3, QColor("#1E1B4B"), QColor("#22D3EE"), hands, ox, oy);
   }
 }
 

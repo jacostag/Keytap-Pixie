@@ -1,4 +1,5 @@
 #include "GamificationEngine.hpp"
+#include "ClockMath.hpp"
 #include "CustomizationCatalog.hpp"
 
 #include <KConfigGroup>
@@ -115,6 +116,7 @@ GamificationEngine::GamificationEngine(QObject* parent) : QObject(parent) {
   m_lastUnlockedCount = countUnlockedItems();
   m_lastKeystrokeMs = QDateTime::currentMSecsSinceEpoch();
   m_lastRenderedHour = QTime::currentTime().hour();
+  m_lastClockKey = keytap::clockKey(keytap::approxClockHands(QTime::currentTime()));
 
   m_comboDecayTimer.setSingleShot(true);
   m_comboDecayTimer.setInterval(kComboDecayMs);
@@ -131,6 +133,7 @@ GamificationEngine::GamificationEngine(QObject* parent) : QObject(parent) {
     checkDailyRollover();
     updateInactivityState();
     tickPomodoro();
+    refreshClockIfNeeded(QTime::currentTime());
     const int curHour = QTime::currentTime().hour();
     if (curHour != m_lastRenderedHour) {
       m_lastRenderedHour = curHour;
@@ -1023,6 +1026,15 @@ int GamificationEngine::countUnlockedItems() const {
 void GamificationEngine::bumpSpriteRevision() {
   ++m_spriteRevision;
   Q_EMIT spriteRevisionChanged();
+}
+
+void GamificationEngine::refreshClockIfNeeded(const QTime& now) {
+  const int key = keytap::clockKey(keytap::approxClockHands(now));
+  if (key == m_lastClockKey) return;
+  m_lastClockKey = key;
+  if (keytap::isAnalogWallClock(m_equippedWallClockId)) {
+    bumpSpriteRevision();
+  }
 }
 
 void GamificationEngine::setShowCoffeeSteam(bool enabled) {
