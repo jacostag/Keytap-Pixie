@@ -758,6 +758,30 @@ void GamificationEngine::setOverlayVisible(bool visible) {
   Q_EMIT overlayChanged();
 }
 
+void GamificationEngine::toggleOverlay() {
+  setOverlayVisible(!m_overlayVisible);
+}
+
+void GamificationEngine::setToggleWidgetShortcut(const QKeySequence& seq) {
+  if (m_toggleWidgetShortcut == seq) return;
+  m_toggleWidgetShortcut = seq;
+  auto cfg = KSharedConfig::openConfig(QStringLiteral("keytaprc"));
+  KConfigGroup scGroup = cfg->group(QStringLiteral("Shortcuts"));
+  scGroup.writeEntry("ToggleWidget", m_toggleWidgetShortcut.toString(QKeySequence::PortableText));
+  cfg->sync();
+  Q_EMIT shortcutsChanged();
+}
+
+void GamificationEngine::setPomodoroShortcut(const QKeySequence& seq) {
+  if (m_pomodoroShortcut == seq) return;
+  m_pomodoroShortcut = seq;
+  auto cfg = KSharedConfig::openConfig(QStringLiteral("keytaprc"));
+  KConfigGroup scGroup = cfg->group(QStringLiteral("Shortcuts"));
+  scGroup.writeEntry("TogglePomodoro", m_pomodoroShortcut.toString(QKeySequence::PortableText));
+  cfg->sync();
+  Q_EMIT shortcutsChanged();
+}
+
 void GamificationEngine::setWidgetScale(int scale) {
   const int clamped = (scale >= 2) ? 2 : 1;
   if (m_widgetScale == clamped) return;
@@ -1749,6 +1773,10 @@ void GamificationEngine::loadFromKConfig() {
   m_targetScreenName = uiGroup.readEntry("TargetScreen", QString());
   m_autoHideFullscreen = uiGroup.readEntry("AutoHideFullscreen", true);
   m_onboardingDismissed = uiGroup.readEntry("OnboardingDismissed", false);
+
+  KConfigGroup scGroup = cfg->group(QStringLiteral("Shortcuts"));
+  m_toggleWidgetShortcut = QKeySequence::fromString(scGroup.readEntry("ToggleWidget", QString()), QKeySequence::PortableText);
+  m_pomodoroShortcut = QKeySequence::fromString(scGroup.readEntry("TogglePomodoro", QString()), QKeySequence::PortableText);
 
   KConfigGroup customGroup = cfg->group(QStringLiteral("Customization"));
   m_equippedCharacterId = customGroup.readEntry("Character", QStringLiteral("office_worker"));

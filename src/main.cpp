@@ -35,7 +35,7 @@ public Q_SLOTS:
     Q_SCRIPTABLE QString speedTierLabel() const { return m_engine ? m_engine->speedTierLabel() : QStringLiteral("Idle"); }
     Q_SCRIPTABLE bool overlayVisible() const { return m_engine ? m_engine->effectiveOverlayVisible() : false; }
     Q_SCRIPTABLE void toggleOverlay() {
-        if (m_engine) m_engine->setOverlayVisible(!m_engine->overlayVisible());
+        if (m_engine) m_engine->toggleOverlay();
     }
     Q_SCRIPTABLE void showCompanion() {
         if (m_engine) m_engine->requestShowCompanion();
@@ -191,9 +191,7 @@ int main(int argc, char* argv[]) {
         menu->insertAction(menu->actions().isEmpty() ? nullptr : menu->actions().constFirst(), openCompanionAction);
 
         auto* toggleWidgetAction = new QAction(i18n("Toggle Floating Widget"), menu);
-        QObject::connect(toggleWidgetAction, &QAction::triggered, &engine, [&engine]() {
-            engine.setOverlayVisible(!engine.overlayVisible());
-        });
+        QObject::connect(toggleWidgetAction, &QAction::triggered, &engine, &GamificationEngine::toggleOverlay);
         menu->insertAction(menu->actions().size() > 1 ? menu->actions().at(1) : nullptr, toggleWidgetAction);
 
         auto* dndAction = new QAction(i18n("Pause Overlay (Do Not Disturb)"), menu);
@@ -279,9 +277,7 @@ int main(int argc, char* argv[]) {
         menu->insertAction(menu->actions().size() > 8 ? menu->actions().at(8) : nullptr, pomoAction);
     }
 
-    QObject::connect(tray, &KStatusNotifierItem::activateRequested, &engine, [&engine]() {
-        engine.setOverlayVisible(!engine.overlayVisible());
-    });
+    QObject::connect(tray, &KStatusNotifierItem::activateRequested, &engine, &GamificationEngine::toggleOverlay);
 
     return app.exec();
 }

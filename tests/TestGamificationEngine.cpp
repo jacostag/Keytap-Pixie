@@ -264,6 +264,37 @@ private Q_SLOTS:
     QVERIFY(cellRegionDiffers(without, with, 1, 0, printerRect));
     QVERIFY(framesDiffer(with, 1, 0, 3, printerRect));
   }
+
+  void testShortcutSettingsPersist() {
+    {
+      GamificationEngine engine;
+      engine.setToggleWidgetShortcut(QKeySequence());
+      engine.setPomodoroShortcut(QKeySequence());
+      QSignalSpy spy(&engine, &GamificationEngine::shortcutsChanged);
+      engine.setToggleWidgetShortcut(QKeySequence(QStringLiteral("Meta+Shift+K")));
+      engine.setToggleWidgetShortcut(QKeySequence(QStringLiteral("Meta+Shift+K")));
+      QCOMPARE(spy.count(), 1);
+      engine.setPomodoroShortcut(QKeySequence(QStringLiteral("Meta+Shift+P")));
+      QCOMPARE(spy.count(), 2);
+    }
+    {
+      GamificationEngine reloaded;
+      QCOMPARE(reloaded.toggleWidgetShortcut(), QKeySequence(QStringLiteral("Meta+Shift+K")));
+      QCOMPARE(reloaded.pomodoroShortcut(), QKeySequence(QStringLiteral("Meta+Shift+P")));
+      reloaded.setPomodoroShortcut(QKeySequence());
+    }
+    GamificationEngine cleared;
+    QVERIFY(cleared.pomodoroShortcut().isEmpty());
+  }
+
+  void testToggleOverlayFlipsVisibility() {
+    GamificationEngine engine;
+    engine.setOverlayVisible(true);
+    engine.toggleOverlay();
+    QVERIFY(!engine.overlayVisible());
+    engine.toggleOverlay();
+    QVERIFY(engine.overlayVisible());
+  }
 };
 
 QTEST_MAIN(TestGamificationEngine)
