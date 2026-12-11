@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.kquickcontrols as KQControls
 import org.kde.keytap
 
 Kirigami.ApplicationWindow {
@@ -1728,6 +1729,22 @@ Kirigami.ApplicationWindow {
             Kirigami.FormData.label: i18n("Start on Plasma Login:")
             checked: engine.autostartEnabled
             onToggled: engine.autostartEnabled = checked
+          }
+
+          KQControls.KeySequenceItem {
+            Kirigami.FormData.label: i18n("Show/Hide Widget Shortcut:")
+            keySequence: engine.toggleWidgetShortcut
+            modifierlessAllowed: false
+            checkForConflictsAgainst: KQControls.ShortcutType.StandardShortcuts
+            onKeySequenceModified: engine.toggleWidgetShortcut = keySequence
+          }
+
+          KQControls.KeySequenceItem {
+            Kirigami.FormData.label: i18n("Start/Pause Pomodoro Shortcut:")
+            keySequence: engine.pomodoroShortcut
+            modifierlessAllowed: false
+            checkForConflictsAgainst: KQControls.ShortcutType.StandardShortcuts
+            onKeySequenceModified: engine.pomodoroShortcut = keySequence
           }
         }
       }

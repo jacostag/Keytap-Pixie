@@ -19,6 +19,7 @@ BuildRequires:  kf6-ki18n-devel >= 6.6
 BuildRequires:  kf6-kconfig-devel >= 6.6
 BuildRequires:  kf6-kirigami-devel >= 6.6
 BuildRequires:  kf6-kstatusnotifieritem-devel >= 6.6
+BuildRequires:  kf6-kglobalaccel-devel >= 6.6
 BuildRequires:  libplasma-devel
 BuildRequires:  layer-shell-qt-devel
 BuildRequires:  libevdev-devel
@@ -26,6 +27,7 @@ BuildRequires:  libevdev-devel
 Requires:       qt6-qtdeclarative >= 6.7
 Requires:       kf6-kirigami >= 6.6
 Requires:       kf6-ki18n >= 6.6
+Requires:       kf6-kdeclarative >= 6.6
 Requires:       layer-shell-qt
 Requires:       libplasma
 Requires:       libevdev
