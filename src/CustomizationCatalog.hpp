@@ -371,6 +371,7 @@ inline const std::vector<AccessoryDef>& allAccessories() {
     {"pomodoro_clock", "Mini Desk Timer", "Compact focus timer on the right edge.", 800, 0, 0, "", "#DA4453"},
     {"rgb_strip", "Under-Desk RGB Strip", "Animated ambient LED underglow.", 1000, 0, 0, "", "#A855F7"},
     {"dual_monitor", "Vertical Monitor", "Secondary vertical display for logs.", 1500, 0, 0, "", "#0EA5E9"},
+    {"desk_printer", "Desk Inkjet Printer", "Compact office printer feeding out a fresh page.", 550, 0, 0, "", "#94A3B8"},
     // Special Pack Accessories
     {"hero_beacon", "Hero Signal Beacon", "Superhero Pack — glowing mini sky-signal lamp.", 300, 0, 0, "", "#FACC15"},
     {"crystal_ball", "Glowing Crystal Ball", "Fantasy Pack — swirling arcane orb on brass stand.", 300, 0, 0, "", "#A855F7"},

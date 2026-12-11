@@ -248,6 +248,22 @@ private Q_SLOTS:
     QVERIFY(cellRegionDiffers(plain, printer, 0, 0, sideColumn));
     QVERIFY(framesDiffer(printer, 0, 0, 2, QRect(4, 13, 16, 20)));
   }
+
+  void testDeskPrinterAccessoryRendersAndAnimates() {
+    GamificationEngine engine;
+    engine.setPreviewAllUnlocks(true);
+    engine.selectBackground(QStringLiteral("none"));          // desk offset = 12
+    if (engine.equippedAccessories().contains(QStringLiteral("desk_printer"))) {
+      engine.toggleAccessory(QStringLiteral("desk_printer"));
+    }
+    const QImage without = renderSheet(engine);
+    engine.toggleAccessory(QStringLiteral("desk_printer"));
+    QVERIFY(engine.equippedAccessories().contains(QStringLiteral("desk_printer")));
+    const QImage with = renderSheet(engine);
+    const QRect printerRect(12 + 54, 31, 8, 12);
+    QVERIFY(cellRegionDiffers(without, with, 1, 0, printerRect));
+    QVERIFY(framesDiffer(with, 1, 0, 3, printerRect));
+  }
 };
 
 QTEST_MAIN(TestGamificationEngine)

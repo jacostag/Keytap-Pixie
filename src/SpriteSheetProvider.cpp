@@ -2090,6 +2090,14 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, 54, 36, 3, 2, isTyping ? QColor("#EF4444") : QColor("#94A3B8"), ox, oy);
   }
 
+  if (has("desk_printer")) {
+    px(p, 55, 31, 6, 3, QColor("#F8FAFC"), ox, oy); // paper in rear tray
+    box(p, 54, 34, 8, 5, QColor("#CBD5E1"), ox, oy); // printer body
+    px(p, 55, 37, 6, 1, kOutline, ox, oy); // output slot
+    px(p, 55, 38, 6, 1 + f, QColor("#FFFFFF"), ox, oy); // emerging page
+    px(p, 60, 35, 1, 1, (f % 2 == 0) ? QColor("#22C55E") : QColor("#15803D"), ox, oy); // status LED
+  }
+
   if (has("mini_globe")) {
     // Brass-mounted spinning Earth globe on right side of desk
     box(p, 46, 38, 6, 2, QColor("#D97706"), ox, oy); // brass base
