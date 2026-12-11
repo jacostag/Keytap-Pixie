@@ -10,6 +10,46 @@
 #include "SpriteSheetProvider.hpp"
 #include <QSignalSpy>
 
+namespace {
+
+static QImage renderSheet(GamificationEngine& e) {
+  SpriteSheetProvider provider(&e);
+  QSize sz;
+  return provider.requestImage(QStringLiteral("sheet"), &sz, QSize());
+}
+
+static bool cellRegionDiffers(const QImage& a, const QImage& b, int row, int col, const QRect& grid) {
+  const int baseAx = col * 88 * 3;
+  const int baseAy = row * 64 * 3;
+  for (int gy = grid.y(); gy < grid.y() + grid.height(); ++gy) {
+    for (int gx = grid.x(); gx < grid.x() + grid.width(); ++gx) {
+      const int px = baseAx + gx * 3 + 1;
+      const int py = baseAy + gy * 3 + 1;
+      if (a.pixel(px, py) != b.pixel(px, py)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+static bool framesDiffer(const QImage& img, int row, int colA, int colB, const QRect& grid) {
+  const int baseAx = colA * 88 * 3;
+  const int baseBx = colB * 88 * 3;
+  const int baseY = row * 64 * 3;
+  for (int gy = grid.y(); gy < grid.y() + grid.height(); ++gy) {
+    for (int gx = grid.x(); gx < grid.x() + grid.width(); ++gx) {
+      const int py = baseY + gy * 3 + 1;
+      if (img.pixel(baseAx + gx * 3 + 1, py) != img.pixel(baseBx + gx * 3 + 1, py)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+} // namespace
+
 class TestGamificationEngine : public QObject {
   Q_OBJECT
 
@@ -194,6 +234,19 @@ private Q_SLOTS:
     engine.selectBackground(QStringLiteral("city_window"));
     QCOMPARE(engine.mugRect(), QRectF(35, 30, 10, 10));
     QCOMPARE(engine.hitTestScene(39, 36), QStringLiteral("mug"));
+  }
+
+  void testPrinterWorkbenchBackgroundRendersAndAnimates() {
+    GamificationEngine engine;
+    engine.setPreviewAllUnlocks(true);
+    engine.selectBackground(QStringLiteral("none"));
+    const QImage plain = renderSheet(engine);
+    engine.selectBackground(QStringLiteral("printer_workbench"));
+    QCOMPARE(engine.equippedBackgroundId(), QStringLiteral("printer_workbench"));
+    const QImage printer = renderSheet(engine);
+    const QRect sideColumn(1, 6, 22, 52);
+    QVERIFY(cellRegionDiffers(plain, printer, 0, 0, sideColumn));
+    QVERIFY(framesDiffer(printer, 0, 0, 2, QRect(4, 13, 16, 20)));
   }
 };
 
