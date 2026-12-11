@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QDate>
+#include <QKeySequence>
 #include <QMap>
 #include <QObject>
 #include <QQmlEngine>
@@ -69,6 +70,8 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(bool onboardingDismissed READ onboardingDismissed NOTIFY overlayChanged)
   Q_PROPERTY(bool autostartEnabled READ autostartEnabled WRITE setAutostartEnabled NOTIFY configChanged)
   Q_PROPERTY(bool notificationsEnabled READ notificationsEnabled WRITE setNotificationsEnabled NOTIFY configChanged)
+  Q_PROPERTY(QKeySequence toggleWidgetShortcut READ toggleWidgetShortcut WRITE setToggleWidgetShortcut NOTIFY shortcutsChanged)
+  Q_PROPERTY(QKeySequence pomodoroShortcut READ pomodoroShortcut WRITE setPomodoroShortcut NOTIFY shortcutsChanged)
 
   // Living reactions & celebrations
   Q_PROPERTY(bool mascotHappy READ mascotHappy NOTIFY reactionChanged)
@@ -184,6 +187,10 @@ public:
 
   bool overlayVisible() const noexcept { return m_overlayVisible; }
   void setOverlayVisible(bool visible);
+  QKeySequence toggleWidgetShortcut() const noexcept { return m_toggleWidgetShortcut; }
+  void setToggleWidgetShortcut(const QKeySequence& seq);
+  QKeySequence pomodoroShortcut() const noexcept { return m_pomodoroShortcut; }
+  void setPomodoroShortcut(const QKeySequence& seq);
   int widgetMarginRight() const noexcept { return m_marginRight; }
   int widgetMarginBottom() const noexcept { return m_marginBottom; }
   int widgetScale() const noexcept { return m_widgetScale; }
@@ -294,6 +301,7 @@ public:
   Q_INVOKABLE QString hitTestScene(double gx, double gy) const;
   Q_INVOKABLE void togglePomodoro();
   Q_INVOKABLE void resetPomodoro();
+  Q_INVOKABLE void toggleOverlay();
   Q_INVOKABLE QString exportStatsCsv() const;
   Q_INVOKABLE QString exportStatsJson() const;
 
@@ -330,6 +338,7 @@ Q_SIGNALS:
   void reactionChanged();
   void pomodoroChanged();
   void presetsChanged();
+  void shortcutsChanged();
 
 private:
   void loadFromKConfig();
@@ -380,6 +389,8 @@ private:
   QTimer m_historyFlushTimer;
 
   bool m_overlayVisible = true;
+  QKeySequence m_toggleWidgetShortcut;
+  QKeySequence m_pomodoroShortcut;
   int m_marginRight = 28;
   int m_marginBottom = 56;
   int m_widgetScale = 1;
