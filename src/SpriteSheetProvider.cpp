@@ -752,6 +752,35 @@ void drawSideBackground(QPainter& p, const QString& bgId, const QString& weather
     px(p, 10, 15, 4, 1, QColor("#F8FAFC"), ox, oy); // polar ice cap
     px(p, 10, 19, 5, 2, QColor("#9A3412"), ox, oy); // canyon band
     px(p, 15, 16, 2, 2, QColor("#FDBA74"), ox, oy); // sunlit rim
+  } else if (bgId == QLatin1String("printer_workbench")) {
+    // Sturdy workbench table with an animated 3D printer
+    box(p, 1, 36, 22, 3, QColor("#8C6D53"), ox, oy);
+    px(p, 3, 39, 2, 19, QColor("#5C4534"), ox, oy);
+    px(p, 19, 39, 2, 19, QColor("#5C4534"), ox, oy);
+    // Filament spools on lower shelf
+    px(p, 3, 47, 18, 1, QColor("#5C4534"), ox, oy);
+    box(p, 5, 48, 5, 5, QColor("#F97316"), ox, oy);
+    box(p, 12, 48, 5, 5, QColor("#22C55E"), ox, oy);
+    // Printer uprights + top bar
+    px(p, 3, 12, 2, 24, QColor("#334155"), ox, oy);
+    px(p, 19, 12, 2, 24, QColor("#334155"), ox, oy);
+    px(p, 3, 12, 18, 2, QColor("#334155"), ox, oy);
+    // Base + LCD
+    box(p, 3, 33, 18, 3, QColor("#475569"), ox, oy);
+    px(p, 15, 34, 4, 1, QColor("#38BDF8"), ox, oy);
+    // Print bed + growing print
+    px(p, 5, 31, 14, 2, QColor("#64748B"), ox, oy);
+    const int h = 2 + f;
+    const int gantryY = 29 - h;
+    const int nx = 6 + (f * 3) % 10;
+    px(p, 10, 31 - h, 4, h, QColor("#F97316"), ox, oy);
+    // Gantry, head, hot tip
+    px(p, 5, gantryY, 14, 1, QColor("#94A3B8"), ox, oy);
+    box(p, nx, gantryY - 2, 4, 4, QColor("#E2E8F0"), ox, oy);
+    px(p, nx + 1, gantryY + 2, 2, 1, QColor("#EF4444"), ox, oy);
+    // Spool on top
+    box(p, 9, 7, 6, 5, QColor("#F97316"), ox, oy);
+    px(p, 11, 9, 2, 1, QColor("#1E293B"), ox, oy);
   }
 }
 

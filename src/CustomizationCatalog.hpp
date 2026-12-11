@@ -432,6 +432,7 @@ inline const std::vector<BackgroundDef>& allBackgrounds() {
     {"vinyl_corner", "Vinyl Record & Speaker", "Spinning turntable & pulsing hi-fi tower speaker.", 750, "#78350F", "#F59E0B"},
     {"plant_wall", "Indoor Plant Shelf", "Tiered wooden shelves with hanging vines & ferns.", 800, "#15803D", "#84CC16"},
     {"neon_studio", "Neon Accent Wall", "Acoustic studio panels with glowing LED strip.", 850, "#1E1B4B", "#EC4899"},
+    {"printer_workbench", "3D Printer Workbench", "Sturdy workbench with a busy 3D printer layering a tiny print.", 600, "#334155", "#F97316"},
     // Special Pack Side Backgrounds
     {"hero_rooftop", "Hero Rooftop Signal", "Superhero Pack — dramatic night city with sky spotlight.", 300, "#0F172A", "#FACC15"},
     {"castle_tower", "Wizard Castle Arch", "Fantasy Pack — stone arch with floating magic lanterns.", 300, "#312E81", "#A855F7"},
