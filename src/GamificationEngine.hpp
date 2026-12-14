@@ -109,6 +109,9 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(bool dailyRandomize READ dailyRandomize WRITE setDailyRandomize NOTIFY customizationChanged)
   Q_PROPERTY(int spriteRevision READ spriteRevision NOTIFY spriteRevisionChanged)
   Q_PROPERTY(QRectF mugRect READ mugRect NOTIFY spriteRevisionChanged)
+  Q_PROPERTY(bool mascotOnDesktop READ mascotOnDesktop NOTIFY customizationChanged)
+  Q_PROPERTY(bool mascotCanRoam READ mascotCanRoam NOTIFY customizationChanged)
+  Q_PROPERTY(QRectF mascotRect READ mascotRect NOTIFY spriteRevisionChanged)
 
   Q_PROPERTY(QVariantList charactersModel READ charactersModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList outfitsModel READ outfitsModel NOTIFY customizationChanged)
@@ -275,6 +278,9 @@ public:
   void setDailyRandomize(bool enabled);
   int spriteRevision() const noexcept { return m_spriteRevision; }
   QRectF mugRect() const;
+  bool mascotOnDesktop() const;
+  bool mascotCanRoam() const;
+  QRectF mascotRect() const;
 
   QVariantList charactersModel() const;
   QVariantList outfitsModel() const;

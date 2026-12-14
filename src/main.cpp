@@ -375,7 +375,20 @@ int main(int argc, char* argv[]) {
   tray->setCategory(KStatusNotifierItem::ApplicationStatus);
   tray->setTitle(QStringLiteral("Keytap"));
 
-  auto updateTrayIcon = [tray, &app, &engine]() {
+  auto buildTrayIcon = [](const QString& iconRes) {
+    const QIcon svgIcon(iconRes);
+    QIcon multiSize;
+    for (int sz : {22, 32, 48, 64}) {
+      const QPixmap pm = svgIcon.pixmap(sz, sz);
+      if (!pm.isNull()) {
+        multiSize.addPixmap(pm);
+      }
+    }
+    return multiSize.isNull() ? svgIcon : multiSize;
+  };
+
+  QAction* toggleWidgetAction = nullptr;
+  auto updateTrayIcon = [tray, &app, &engine, buildTrayIcon, &toggleWidgetAction]() {
     const Qt::ColorScheme scheme = QGuiApplication::styleHints()->colorScheme();
     const bool isDark = (scheme == Qt::ColorScheme::Dark)
       || (scheme == Qt::ColorScheme::Unknown && app.palette().color(QPalette::Window).lightness() < 128);
@@ -392,14 +405,19 @@ int main(int argc, char* argv[]) {
         : QStringLiteral(":/icons/tray-disabled-light.svg");
     }
 
-    const QIcon trayIcon(iconRes);
+    const QIcon trayIcon = buildTrayIcon(iconRes);
     tray->setIconByPixmap(trayIcon);
-    tray->setStatus(enabled ? KStatusNotifierItem::Active : KStatusNotifierItem::Passive);
+    // Keep Active status so Plasma 6 always displays the enabled/disabled icon in the panel
+    // instead of hiding the disabled icon into the expanded tray drawer.
+    tray->setStatus(KStatusNotifierItem::Active);
     const QString subtitle = engine.inputPermissionDenied()
       ? i18n("Keyboard input permission needed — open Companion for setup")
-      : (enabled ? i18n("Active — tracking keystroke cadence locally")
-                 : i18n("Paused / Hidden — click to show floating widget"));
+      : (enabled ? i18n("Enabled — click to hide floating widget")
+                 : i18n("Disabled / Hidden — click to show floating widget"));
     tray->setToolTip(trayIcon, QStringLiteral("Keytap"), subtitle);
+    if (toggleWidgetAction) {
+      toggleWidgetAction->setText(enabled ? i18n("Hide Floating Widget") : i18n("Show Floating Widget"));
+    }
   };
   updateTrayIcon();
   QObject::connect(&engine, &GamificationEngine::overlayChanged, tray, updateTrayIcon);
@@ -413,7 +431,10 @@ int main(int argc, char* argv[]) {
     QObject::connect(openCompanionAction, &QAction::triggered, &app, showCompanion);
     menu->insertAction(menu->actions().isEmpty() ? nullptr : menu->actions().constFirst(), openCompanionAction);
 
-    auto* toggleWidgetAction = new QAction(i18n("Toggle Floating Widget"), menu);
+    toggleWidgetAction = new QAction(
+      engine.effectiveOverlayVisible() ? i18n("Hide Floating Widget") : i18n("Show Floating Widget"),
+      menu
+    );
     QObject::connect(toggleWidgetAction, &QAction::triggered, &engine, &GamificationEngine::toggleOverlay);
     menu->insertAction(menu->actions().size() > 1 ? menu->actions().at(1) : nullptr, toggleWidgetAction);
 

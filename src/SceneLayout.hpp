@@ -34,6 +34,34 @@ inline bool isWeatherWindowBackground(const QString& backgroundId) {
       || backgroundId == QLatin1String("day_window");
 }
 
+inline bool isCatMascot(const QString& mascotId) {
+  return mascotId == QLatin1String("floor_cat")
+      || mascotId == QLatin1String("calico_cat")
+      || mascotId == QLatin1String("orange_cat")
+      || mascotId == QLatin1String("neon_cat");
+}
+
+inline bool isDesktopMascot(const QString& mascotId) {
+  return isCatMascot(mascotId) || mascotId == QLatin1String("fish_bowl");
+}
+
+inline bool mascotCanRoam(const QString& mascotId) {
+  return !mascotId.isEmpty()
+      && mascotId != QLatin1String("none")
+      && mascotId != QLatin1String("fish_bowl");
+}
+
+inline QRect desktopMascotHitRect(bool hasSideBackground, const QString& mascotId) {
+  const int off = deskOffsetX(hasSideBackground);
+  if (isCatMascot(mascotId)) {
+    return QRect(43 + off, 27, 19, 15);
+  }
+  if (mascotId == QLatin1String("fish_bowl")) {
+    return QRect(46 + off, 29, 12, 13);
+  }
+  return QRect();
+}
+
 inline QRect wallClockHitRect(const QString& wallClockId) {
   if (wallClockId.isEmpty() || wallClockId == QLatin1String("none")) {
     return QRect();
@@ -148,6 +176,8 @@ struct SceneHitInput {
   QString wallClockId;
   QString backgroundId;
   bool hasMascot = true;
+  QString mascotId;
+  bool mascotRoaming = false;
 };
 
 struct SceneHitResult {
@@ -191,6 +221,14 @@ inline QRect scenePropRect(const QString& zone, const SceneHitInput& in) {
 }
 
 inline SceneHitResult hitTestSceneDetailed(double gx, double gy, const SceneHitInput& in) {
+  // 0. Stationary desktop mascot (cats & fishbowl sit on top of the desk in foreground)
+  if (in.hasMascot && isDesktopMascot(in.mascotId) && (!in.mascotRoaming || !mascotCanRoam(in.mascotId))) {
+    const QRect deskMascot = desktopMascotHitRect(in.hasSideBackground, in.mascotId);
+    if (containsHalfOpen(deskMascot, gx, gy)) {
+      return {QStringLiteral("mascot"), deskMascot};
+    }
+  }
+
   // 1. Coffee Mug (highest priority — behavior preserved unchanged)
   if (in.hasMug) {
     const QRect mug = mugHitRect(in.hasSideBackground);
@@ -267,8 +305,8 @@ inline SceneHitResult hitTestSceneDetailed(double gx, double gy, const SceneHitI
     }
   }
 
-  // 8. Floor Mascot
-  if (in.hasMascot && gy >= 44.0) {
+  // 8. Floor Mascot (stationary floor mascots, or roaming floor mascot fallback)
+  if (in.hasMascot && !isDesktopMascot(in.mascotId) && gy >= 44.0) {
     return {QStringLiteral("mascot"), QRect()};
   }
 

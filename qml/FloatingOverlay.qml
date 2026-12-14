@@ -126,12 +126,18 @@ Window {
                     engine.saveWidgetPosition()
                 } else {
                     const pt = sceneItem.mapFromItem(card, mouse.x, mouse.y)
-                    const unit = sceneItem.width / 88
-                    const zone = engine.hitTestScene(pt.x / unit, pt.y / unit)
-                    if (zone === "mascot") {
+                    if (roamingMascot.visible
+                            && pt.x >= roamingMascot.x && pt.x <= roamingMascot.x + roamingMascot.width
+                            && pt.y >= roamingMascot.y && pt.y <= roamingMascot.y + roamingMascot.height) {
                         engine.petMascot()
-                    } else if (zone !== "") {
-                        engine.interactDeskProp(zone)
+                    } else {
+                        const unit = sceneItem.width / 88
+                        const zone = engine.hitTestScene(pt.x / unit, pt.y / unit)
+                        if (zone === "mascot") {
+                            engine.petMascot()
+                        } else if (zone !== "") {
+                            engine.interactDeskProp(zone)
+                        }
                     }
                 }
             }
@@ -196,14 +202,32 @@ Window {
                     running: true
                 }
 
-                // Roaming floor mascot (smoothly walks from one side to the other when enabled)
+                // State-reactive roaming mascot (cats roam along top of the desk; floor mascots roam the floor; Fish in Globe stays stationary on desk)
                 Item {
                     id: roamingMascot
-                    visible: engine.mascotRoaming && engine.equippedMascotId !== "none"
+                    visible: engine.mascotRoaming && engine.mascotCanRoam
+                    readonly property real unit: sceneItem.width / 88
+                    readonly property bool hasSideBg: engine.equippedBackgroundId !== "" && engine.equippedBackgroundId !== "none"
+                    readonly property real deskMinX: (hasSideBg ? 26 : 14) * unit - 10 * overlayRoot.s
+                    readonly property real deskMaxX: Math.min(sceneItem.width - width - 2 * overlayRoot.s, (hasSideBg ? 84 : 72) * unit - width + 10 * overlayRoot.s)
+                    readonly property real minX: engine.mascotOnDesktop ? Math.max(0, deskMinX) : 2 * overlayRoot.s
+                    readonly property real maxX: engine.mascotOnDesktop ? Math.max(minX + 8 * overlayRoot.s, deskMaxX) : 82 * overlayRoot.s
+                    readonly property bool isSnoozing: engine.speedTierRow === 6
+                    readonly property int walkDuration: engine.speedTierRow === 3 ? 1700
+                        : (engine.speedTierRow === 2 ? 2500
+                        : (engine.speedTierRow === 1 ? 3300 : 4400))
+                    readonly property int pauseDuration: engine.speedTierRow === 3 ? 350
+                        : (engine.speedTierRow === 2 ? 750 : 1400)
+                    readonly property double roamFps: isSnoozing ? 2.0
+                        : (engine.speedTierRow === 3 ? 9.5
+                        : (engine.speedTierRow === 2 ? 7.0
+                        : (engine.speedTierRow === 1 ? 5.5 : 4.0)))
                     width: 48 * overlayRoot.s
                     height: 30 * overlayRoot.s
-                    y: parent.height - height - 2 * overlayRoot.s
-                    x: 2 * overlayRoot.s
+                    y: engine.mascotOnDesktop
+                        ? Math.round(41.5 * unit - height)
+                        : (parent.height - height - 2 * overlayRoot.s)
+                    x: minX
                     property bool facingRight: true
 
                     transform: Scale {
@@ -213,60 +237,75 @@ Window {
 
                     AnimatedSprite {
                         anchors.fill: parent
-                        source: roamingMascot.visible ? ("image://keytap/mascot?" + engine.spriteRevision) : ""
+                        source: roamingMascot.visible
+                            ? ("image://keytap/mascot/" + engine.speedTierRow + "?" + engine.spriteRevision)
+                            : ""
                         frameWidth: 96
                         frameHeight: 60
                         frameCount: 4
-                        frameRate: 5
+                        frameRate: roamingMascot.roamFps
                         smooth: false
                         interpolate: false
                         running: roamingMascot.visible
                     }
 
                     SequentialAnimation {
-                        running: roamingMascot.visible
+                        running: roamingMascot.visible && !roamingMascot.isSnoozing
                         loops: Animation.Infinite
                         ScriptAction { script: roamingMascot.facingRight = true }
-                        PauseAnimation { duration: 1400 }
+                        PauseAnimation { duration: roamingMascot.pauseDuration }
                         NumberAnimation {
                             target: roamingMascot
                             property: "x"
-                            from: 2 * overlayRoot.s
-                            to: 82 * overlayRoot.s
-                            duration: 4200
+                            from: roamingMascot.minX
+                            to: roamingMascot.maxX
+                            duration: roamingMascot.walkDuration
                             easing.type: Easing.InOutSine
                         }
                         ScriptAction { script: roamingMascot.facingRight = false }
-                        PauseAnimation { duration: 1400 }
+                        PauseAnimation { duration: roamingMascot.pauseDuration }
                         NumberAnimation {
                             target: roamingMascot
                             property: "x"
-                            from: 82 * overlayRoot.s
-                            to: 2 * overlayRoot.s
-                            duration: 4200
+                            from: roamingMascot.maxX
+                            to: roamingMascot.minX
+                            duration: roamingMascot.walkDuration
                             easing.type: Easing.InOutSine
                         }
                     }
                 }
 
-                // Floating hearts when petting the floor mascot
+                // Floating hearts when petting the mascot (tracks roaming, desktop cats/fishbowl, or floor mascots)
                 Text {
+                    id: mascotHearts
                     visible: engine.mascotHappy
-                    x: roamingMascot.visible
-                        ? (roamingMascot.x + (roamingMascot.width - width) / 2)
-                        : ((parent.width - width) / 2)
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 18 * overlayRoot.s
+                    readonly property real unit: sceneItem.width / 88
+                    readonly property real baseY: roamingMascot.visible
+                        ? Math.max(6 * overlayRoot.s, roamingMascot.y + 4 * overlayRoot.s - height)
+                        : (engine.mascotRect.width > 0
+                            ? Math.max(6 * overlayRoot.s, engine.mascotRect.y * unit - height + 2 * overlayRoot.s)
+                            : (sceneItem.height - 28 * overlayRoot.s))
+                    property real floatOffset: 0
+                    onVisibleChanged: if (!visible) floatOffset = 0
+                    x: Math.max(0, Math.min(
+                        sceneItem.width - width,
+                        roamingMascot.visible
+                            ? (roamingMascot.x + (roamingMascot.width - width) / 2)
+                            : (engine.mascotRect.width > 0
+                                ? ((engine.mascotRect.x + engine.mascotRect.width / 2) * unit - width / 2)
+                                : ((parent.width - width) / 2))
+                    ))
+                    y: Math.max(0, baseY - floatOffset)
                     text: "♥  ♥"
                     color: "#EC4899"
                     font.pixelSize: 12 * overlayRoot.s
                     font.bold: true
 
-                    SequentialAnimation on anchors.bottomMargin {
-                        running: engine.mascotHappy
+                    SequentialAnimation on floatOffset {
+                        running: mascotHearts.visible
                         loops: Animation.Infinite
-                        NumberAnimation { from: 16 * overlayRoot.s; to: 28 * overlayRoot.s; duration: 600 }
-                        NumberAnimation { from: 28 * overlayRoot.s; to: 16 * overlayRoot.s; duration: 600 }
+                        NumberAnimation { from: 0; to: 10 * overlayRoot.s; duration: 600 }
+                        NumberAnimation { from: 10 * overlayRoot.s; to: 0; duration: 600 }
                     }
                 }
 
