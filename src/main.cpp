@@ -208,6 +208,9 @@ int main(int argc, char* argv[]) {
   QApplication app(argc, argv);
   KLocalizedString::setApplicationDomain(QByteArrayLiteral("keytap"));
   app.setApplicationName(QStringLiteral("keytap"));
+#ifdef KEYTAP_VERSION
+  app.setApplicationVersion(QStringLiteral(KEYTAP_VERSION));
+#endif
   app.setDesktopFileName(QStringLiteral("org.kde.keytap"));
   app.setWindowIcon(QIcon(QStringLiteral(":/icons/org.kde.keytap.svg")));
 

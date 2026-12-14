@@ -22,6 +22,7 @@ find_package(Qt6 6.7 REQUIRED COMPONENTS
     Quick
     QuickControls2
     DBus
+    Network
 )
 
 qt_policy(SET QTP0001 NEW)
@@ -47,6 +48,7 @@ add_executable(keytap-ui
     src/ClockMath.hpp
     src/CustomizationCatalog.hpp
     src/SceneLayout.hpp
+    src/UpdateChecker.hpp
     src/GamificationEngine.hpp
     src/GamificationEngine.cpp
     src/SpriteSheetProvider.hpp
@@ -69,6 +71,9 @@ qt_add_qml_module(keytap-ui
 target_include_directories(keytap-ui PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
+target_compile_definitions(keytap-ui PRIVATE
+    KEYTAP_VERSION="${PROJECT_VERSION}"
+)
 
 target_link_libraries(keytap-ui PRIVATE
     Qt6::Core
@@ -77,6 +82,7 @@ target_link_libraries(keytap-ui PRIVATE
     Qt6::Quick
     Qt6::QuickControls2
     Qt6::DBus
+    Qt6::Network
     KF6::CoreAddons
     KF6::I18n
     KF6::I18nQml
@@ -105,6 +111,7 @@ if(KEYTAP_BUILD_TESTS)
             src/ClockMath.hpp
             src/CustomizationCatalog.hpp
             src/SceneLayout.hpp
+            src/UpdateChecker.hpp
             src/GamificationEngine.hpp
             src/GamificationEngine.cpp
             src/KeyPulseMonitor.hpp
@@ -113,11 +120,15 @@ if(KEYTAP_BUILD_TESTS)
             src/SpriteSheetProvider.cpp
         )
         target_include_directories(keytap-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+        target_compile_definitions(keytap-tests PRIVATE
+            KEYTAP_VERSION="${PROJECT_VERSION}"
+        )
         target_link_libraries(keytap-tests PRIVATE
             Qt6::Core
             Qt6::Gui
             Qt6::Quick
             Qt6::DBus
+            Qt6::Network
             Qt6::Test
             KF6::ConfigCore
             PkgConfig::LIBEVDEV

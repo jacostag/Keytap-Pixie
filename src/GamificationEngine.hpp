@@ -11,6 +11,8 @@
 #include <QTimer>
 #include <QVariantList>
 
+class QNetworkAccessManager;
+
 struct PeriodBucket {
   quint64 keys = 0;
   quint64 xp = 0;
@@ -73,6 +75,16 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(bool notificationsEnabled READ notificationsEnabled WRITE setNotificationsEnabled NOTIFY configChanged)
   Q_PROPERTY(QKeySequence toggleWidgetShortcut READ toggleWidgetShortcut WRITE setToggleWidgetShortcut NOTIFY shortcutsChanged)
   Q_PROPERTY(QKeySequence pomodoroShortcut READ pomodoroShortcut WRITE setPomodoroShortcut NOTIFY shortcutsChanged)
+
+  // On-demand Update Checker
+  Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
+  Q_PROPERTY(bool updateChecking READ updateChecking NOTIFY updateStatusChanged)
+  Q_PROPERTY(bool updateAvailable READ updateAvailable NOTIFY updateStatusChanged)
+  Q_PROPERTY(QString latestReleaseVersion READ latestReleaseVersion NOTIFY updateStatusChanged)
+  Q_PROPERTY(QString latestReleaseUrl READ latestReleaseUrl NOTIFY updateStatusChanged)
+  Q_PROPERTY(QString updateMessage READ updateMessage NOTIFY updateStatusChanged)
+  Q_PROPERTY(QString updateMessageType READ updateMessageType NOTIFY updateStatusChanged)
+  Q_PROPERTY(bool updateMessageVisible READ updateMessageVisible NOTIFY updateStatusChanged)
 
   // Living reactions & celebrations
   Q_PROPERTY(bool mascotHappy READ mascotHappy NOTIFY reactionChanged)
@@ -240,6 +252,16 @@ public:
   bool notificationsEnabled() const noexcept { return m_notificationsEnabled; }
   void setNotificationsEnabled(bool enabled);
 
+  QString appVersion() const;
+  bool updateChecking() const noexcept { return m_updateChecking; }
+  bool updateAvailable() const noexcept { return m_updateAvailable; }
+  QString latestReleaseVersion() const { return m_latestReleaseVersion; }
+  QString latestReleaseUrl() const { return m_latestReleaseUrl; }
+  QString updateMessage() const { return m_updateMessage; }
+  QString updateMessageType() const { return m_updateMessageType; }
+  bool updateMessageVisible() const noexcept { return m_updateMessageVisible; }
+  void applyUpdateCheckPayload(const QByteArray& payload, const QString& errorMessage = QString());
+
   bool mascotHappy() const noexcept { return m_mascotHappy; }
   bool propSparkleActive() const noexcept { return m_propSparkleActive; }
   QRectF propSparkleRect() const noexcept { return m_propSparkleRect; }
@@ -321,6 +343,8 @@ public:
   Q_INVOKABLE void togglePomodoro();
   Q_INVOKABLE void resetPomodoro();
   Q_INVOKABLE void toggleOverlay();
+  Q_INVOKABLE void checkForUpdates();
+  Q_INVOKABLE void dismissUpdateMessage();
   Q_INVOKABLE QString exportStatsCsv() const;
   Q_INVOKABLE QString exportStatsJson() const;
 
@@ -361,6 +385,7 @@ Q_SIGNALS:
   void pomodoroChanged();
   void presetsChanged();
   void shortcutsChanged();
+  void updateStatusChanged();
   void externalConfigSaved();
   void pomodoroActionRequested(const QString& action);
 
@@ -436,6 +461,16 @@ private:
   int m_monitoredKeyboards = 0;
   bool m_inputPermissionDenied = false;
   bool m_notificationsEnabled = true;
+
+  QNetworkAccessManager* m_networkManager = nullptr;
+  bool m_updateChecking = false;
+  bool m_updateAvailable = false;
+  QString m_latestReleaseVersion;
+  QString m_latestReleaseUrl;
+  QString m_updateMessage;
+  QString m_updateMessageType = QStringLiteral("info");
+  bool m_updateMessageVisible = false;
+  QTimer m_updateMessageTimer;
 
   bool m_mascotHappy = false;
   QTimer m_mascotReactionTimer;
