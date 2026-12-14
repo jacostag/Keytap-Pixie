@@ -1,56 +1,150 @@
 <p align="center">
-  <img src="assets/icons/org.kde.keytap.svg" alt="Keytap App Icon" width="96" height="96" />
+  <img src="assets/icons/org.kde.keytap.svg" alt="Keytap App Icon" width="128" height="128" />
 </p>
 
 <h1 align="center">Keytap — KDE Plasma 6 Typing Companion</h1>
 
-Lightweight, privacy-first gamified keystroke companion for **Linux Wayland** and **KDE Plasma 6** built with **Qt6**, **Kirigami 6**, **LayerShellQt**, and **libevdev**.
+<p align="center">
+  Lightweight, privacy-first gamified keystroke companion for <strong>Linux Wayland</strong> and <strong>KDE Plasma 6</strong> built with <strong>Qt6</strong>, <strong>Kirigami 6</strong>, <strong>LayerShellQt</strong>, and <strong>libevdev</strong>.
+</p>
 
 ## Live Preview
 
 <p align="center">
-  <img src="assets/screenshots/demo-loop.gif" alt="Keytap-Pixie Live Overdrive, Matrix Digital Rain & Roaming Pixel Parrot" width="360" />
+  <img src="assets/screenshots/demo-loop.gif" alt="Keytap Live Overdrive, Matrix Digital Rain & Roaming Pixel Parrot" width="360" />
 </p>
 
 ## Screenshots
 
-### Dark Mode (KDE Breeze Dark)
+> Screenshots automatically match your GitHub **Dark** or **Light** theme.
 
 <p align="center">
-  <img src="assets/screenshots/showcase.png" alt="Keytap-Pixie Dark Mode Floating Widget Showcase" width="760" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/showcase.png" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/showcase-light.png" />
+    <img alt="Keytap Floating Widget Showcase" src="assets/screenshots/showcase.png" width="760" />
+  </picture>
 </p>
 
-| Cozy Workspace | High Seas Pirate | Space Station | Retro 80s Synthwave | Superheroes | Fantasy Realm |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| ![Cozy Workspace Dark](assets/screenshots/widget-default.png) | ![High Seas Pirate Pack Dark](assets/screenshots/widget-pirate.png) | ![Space Station Pack](assets/screenshots/widget-space.png) | ![Retro 80s Synthwave Pack](assets/screenshots/widget-synthwave.png) | ![Superheroes Pack Dark](assets/screenshots/widget-superheroes.png) | ![Fantasy Realm Pack Dark](assets/screenshots/widget-fantasy.png) |
+<table>
+  <tr>
+    <th align="center">Cozy Workspace</th>
+    <th align="center">High Seas Pirate</th>
+    <th align="center">Space Station</th>
+    <th align="center">Retro 80s Synthwave</th>
+  </tr>
+  <tr>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/widget-default.png" />
+        <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/widget-default-light.png" />
+        <img alt="Cozy Workspace" src="assets/screenshots/widget-default.png" />
+      </picture>
+    </td>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/widget-pirate.png" />
+        <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/widget-pirate-light.png" />
+        <img alt="High Seas Pirate Pack" src="assets/screenshots/widget-pirate.png" />
+      </picture>
+    </td>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/widget-space.png" />
+        <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/widget-space-light.png" />
+        <img alt="Space Station Pack" src="assets/screenshots/widget-space.png" />
+      </picture>
+    </td>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/widget-synthwave.png" />
+        <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/widget-synthwave-light.png" />
+        <img alt="Retro 80s Synthwave Pack" src="assets/screenshots/widget-synthwave.png" />
+      </picture>
+    </td>
+  </tr>
+</table>
 
-| Theme Packs & Presets (Dark) | Statistics & Activity Heatmap (Dark) | Settings & Label Colors (Dark) |
-| :---: | :---: | :---: |
-| ![Companion Packs Dark](assets/screenshots/companion-packs.png) | ![Companion Statistics Dark](assets/screenshots/companion-stats.png) | ![Companion Settings Dark](assets/screenshots/companion-settings.png) |
+<table align="center">
+  <tr>
+    <th align="center">Superheroes</th>
+    <th align="center">Fantasy Realm</th>
+    <th align="center">Halloween Horrors</th>
+  </tr>
+  <tr>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/widget-superheroes.png" />
+        <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/widget-superheroes-light.png" />
+        <img alt="Superheroes Pack" src="assets/screenshots/widget-superheroes.png" />
+      </picture>
+    </td>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/widget-fantasy.png" />
+        <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/widget-fantasy-light.png" />
+        <img alt="Fantasy Realm Pack" src="assets/screenshots/widget-fantasy.png" />
+      </picture>
+    </td>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/widget-halloween.png" />
+        <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/widget-halloween-light.png" />
+        <img alt="Halloween Horrors Pack" src="assets/screenshots/widget-halloween.png" />
+      </picture>
+    </td>
+  </tr>
+</table>
 
-### Light Mode (KDE Breeze Light)
+<table>
+  <tr>
+    <th align="center">Theme Packs &amp; Presets</th>
+    <th align="center">Statistics &amp; Activity Heatmap</th>
+    <th align="center">Settings &amp; Updates</th>
+  </tr>
+  <tr>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/companion-packs.png" />
+        <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/companion-packs-light.png" />
+        <img alt="Companion Theme Packs & Presets" src="assets/screenshots/companion-packs.png" />
+      </picture>
+    </td>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/companion-stats.png" />
+        <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/companion-stats-light.png" />
+        <img alt="Companion Statistics & Activity Heatmap" src="assets/screenshots/companion-stats.png" />
+      </picture>
+    </td>
+    <td align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/companion-settings.png" />
+        <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/companion-settings-light.png" />
+        <img alt="Companion Settings & Updates" src="assets/screenshots/companion-settings.png" />
+      </picture>
+    </td>
+  </tr>
+</table>
 
-<p align="center">
-  <img src="assets/screenshots/showcase-light.png" alt="Keytap-Pixie Light Mode Floating Widget Showcase" width="760" />
-</p>
+## Architecture
 
-| Cozy Workspace | High Seas Pirate Pack | Superheroes Pack | Fantasy Realm Pack | Halloween Horrors Pack |
-| :---: | :---: | :---: | :---: | :---: |
-| ![Cozy Workspace Light](assets/screenshots/widget-default-light.png) | ![High Seas Pirate Pack Light](assets/screenshots/widget-pirate-light.png) | ![Superheroes Pack Light](assets/screenshots/widget-superheroes-light.png) | ![Fantasy Realm Pack Light](assets/screenshots/widget-fantasy-light.png) | ![Halloween Horrors Pack Light](assets/screenshots/widget-halloween-light.png) |
-
-| Theme Packs & Presets (Light) | Statistics & Activity Heatmap (Light) | Settings & Label Colors (Light) |
-| :---: | :---: | :---: |
-| ![Companion Packs Light](assets/screenshots/companion-packs-light.png) | ![Companion Statistics Light](assets/screenshots/companion-stats-light.png) | ![Companion Settings Light](assets/screenshots/companion-settings-light.png) |
+- **Single-Process Resident Overlay (No Systemd Daemon)**: `keytap-ui` reads kernel `EV_KEY` press pulses directly in-process via `libevdev`, automatically attaches newly connected USB/Bluetooth keyboards with `/dev/input` hot-plug watching, and guards against duplicate launches via session D-Bus (`org.kde.keytap.UI`).
+- **Low-Memory Renderer Split**: The resident floating widget uses Qt Quick's Software renderer (`QSGRendererInterface::Software`) with zero Kirigami, QQC2, or Mesa/GPU driver overhead and renders on-demand single-row (`1056×192`) procedural sprite strips (`image://keytap/row/<0..7>`) — keeping resident usage around **~37 MB PSS (~15 MB Private Dirty)**.
+- **On-Demand Companion Subprocess**: Opening **Companion / Settings** spawns `keytap-ui --companion` as a separate GPU-accelerated Kirigami 6 process with lazy-loaded tabs and live session D-Bus sync to the overlay; closing the window immediately returns 100% of its memory to the OS.
+- **Native KDE Plasma 6 Integration**: `LayerShellQt` floating surface with multi-monitor & click-through support, `KStatusNotifierItem` tray icon with live Light/Dark and enabled/disabled states, `KGlobalAccel` shortcuts, fullscreen/game auto-hide via `org.freedesktop.PowerManagement.Inhibit`, and an optional Plasma 6 panel plasmoid speaking over `org.kde.keytap.UI`.
 
 ## Privacy Guarantee
-`keytap-ui` reads kernel `EV_KEY` press events (`value == 1`) in-process via `libevdev` and **immediately discards `ev.code`**. No characters, keycodes, or window titles are ever stored, logged, or transmitted.
+
+`keytap-ui` reads kernel `EV_KEY` press events (`value == 1`) in-process via `libevdev` and **immediately discards `ev.code`**. No characters, keycodes, or window titles are ever stored, logged, or transmitted. There is zero background network traffic — **Check for Updates** in Settings runs strictly on demand when you click **Check Now**.
 
 ## Features
+
 - **Procedural 88×64 Pixel-Art Renderer**: Dynamic `SpriteSheetProvider` with 1× and 2× crisp widget scaling, click-through lock mode, opacity control, and floating frameless mode.
-- **Rich Customization**: 18 characters, signature character outfits + seasonal holiday outfits (including Lunar New Year Silk Tunic), 12 color swatches, 17 desktop finishes (Short / Normal / Long), 8 monitors (Black, Silver, White, Retro CRT, Curved Ultrawide, Holographic Glass, Brass Nautical, Orbital HUD), 10 live screen animations (including Matrix Digital Rain), 21 state-reactive mascots (desktop cats, desk fishbowl, dangling web spider, snake, rat, and more — clickable to pet!), 8 wall clocks (with approximate real-time analog hands), 14 walls, 14 floors, 18 side backgrounds (including Live Day/Night, Rainy Mountain window, and **3D Printer Workbench**), and 28 everyday & holiday desk accessories (including **Desk Inkjet Printer**).
-- **Special Packs & Saved Presets**: One-click Superheroes, Fantasy Realm, Halloween Horrors, High Seas Pirate, **Space Station**, and **Retro 80s Synthwave** bundles (with matching room walls, floors, and wall clocks), plus **Mascot Roaming**, pixel-accurate interactive clickable desk props, customizable counter/status label colors, multi-monitor & corner snap, fullscreen/game auto-hide, configurable KDE global shortcuts (show/hide widget & start/pause Pomodoro), live Plasma 6 Panel Plasmoid, save/load/delete custom presets, and optional **Randomize Look Each Day**.
+- **Rich Customization**: 18 characters, signature & seasonal holiday outfits (including Lunar New Year Silk Tunic), 12 color swatches, 17 desktop finishes (Short / Normal / Long), 8 monitors (Black, Silver, White, Retro CRT, Curved Ultrawide, Holographic Glass, Brass Nautical, Orbital HUD), 10 live screen animations (including Matrix Digital Rain), 21 state-reactive mascots (desktop cats, desk fish in globe, dangling web spider, snake, rat, and more — clickable to pet!), 8 wall clocks (with real-time analog hands), 14 walls, 14 floors, 18 side backgrounds (including Live Day/Night, Rainy Mountain window, and **3D Printer Workbench**), and 28 everyday & holiday desk accessories (including **Desk Inkjet Printer**).
+- **Theme Packs, Interactive Props & Desktop Controls**: One-click Superheroes, Fantasy Realm, Halloween Horrors, High Seas Pirate, **Space Station**, and **Retro 80s Synthwave** bundles, **Mascot Roaming**, pixel-accurate interactive desk props (coffee steam burst, architect lamp beam toggle, window weather cycling, and random monitor screen switching), tray left-click show/hide toggle with live enabled/disabled icon state, customizable counter/status label colors, multi-monitor & corner snap, fullscreen/game auto-hide, configurable KDE global shortcuts, live Plasma 6 Panel Plasmoid, custom saved presets, and optional **Randomize Look Each Day**.
 - **Inactivity States & Focus**: 2 min Looking Around → 5 min Standing & Stretching → 10 min Snoozing → Back-to-Work transition, plus a built-in 25/5 Pomodoro focus timer.
-- **Statistics & Achievements**: Automatic daily counter reset, Hourly / Daily / Weekly / Monthly / Yearly counts & XP scores, 20-week activity heatmap, CSV/JSON export, and 10 unlockable achievements with Plasma desktop notifications.
+- **Statistics, Achievements & Updates**: Automatic daily counter reset, Hourly / Daily / Weekly / Monthly / Yearly counts & XP scores, 20-week activity heatmap, CSV/JSON export, 10 unlockable achievements with Plasma desktop notifications, and on-demand **Check for Updates** in Settings.
 
 ## Installation
 
@@ -136,9 +230,9 @@ sudo usermod -aG input "$USER"
 keytap-ui &
 ```
 
-Enable **Start on Plasma Login** inside **Companion → Settings** to launch Keytap automatically on login (and newly plugged-in USB/Bluetooth keyboards attach automatically via `/dev/input` hot-plug watching).
+Enable **Start on Plasma Login** inside **Companion → Settings** to launch Keytap automatically on login (newly plugged-in USB/Bluetooth keyboards attach automatically via `/dev/input` hot-plug watching).
 
-Double-click the floating widget (or right-click the **Keytap** system tray icon → **Open Companion / Settings**) to customize your desk and view statistics.
+Left-click the **Keytap** system tray icon to show or hide the floating widget; double-click the widget (or right-click the tray icon → **Open Companion / Settings**) to customize your desk and view statistics.
 
 ## License
 
