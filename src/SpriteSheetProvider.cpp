@@ -2330,11 +2330,6 @@ QImage SpriteSheetProvider::requestImage(const QString& id, QSize* size, const Q
     return strip;
   }
 
-  constexpr int kSheetW = kGridW * 4 * kCellScale;       // 1056 (4 cols * 264)
-  constexpr int kSheetH = kGridH * kRows * kCellScale;   // 1536 (8 rows * 192)
-  QImage sheet(kSheetW, kSheetH, QImage::Format_ARGB32_Premultiplied);
-  sheet.fill(Qt::transparent);
-
   RenderConfig cfg;
   if (m_engine) {
     cfg.characterId = m_engine->equippedCharacterId();
@@ -2355,6 +2350,38 @@ QImage SpriteSheetProvider::requestImage(const QString& id, QSize* size, const Q
     cfg.showCoffeeSteam = m_engine->showCoffeeSteam();
     cfg.mascotRoaming = m_engine->mascotRoaming();
   }
+
+  constexpr int kSheetW = kGridW * 4 * kCellScale;       // 1056 (4 cols * 264)
+
+  // Single-row on-demand strip ("row/<0..7>?<rev>"): 1056x192 (~0.8 MB vs 6.5 MB full sheet)
+  if (id.startsWith(QLatin1String("row/"))) {
+    const int qIdx = id.indexOf(QLatin1Char('?'));
+    const QString rowStr = (qIdx > 4) ? id.mid(4, qIdx - 4) : id.mid(4);
+    bool ok = false;
+    int row = rowStr.toInt(&ok);
+    if (!ok || row < 0 || row >= kRows) {
+      row = 0;
+    }
+
+    constexpr int kRowH = kGridH * kCellScale;           // 192
+    QImage strip(kSheetW, kRowH, QImage::Format_ARGB32_Premultiplied);
+    strip.fill(Qt::transparent);
+
+    QPainter painter(&strip);
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    for (int col = 0; col < 4; ++col) {
+      drawWorkerFrame(painter, row, col, cfg, col * kGridW, 0);
+    }
+
+    if (size) {
+      *size = strip.size();
+    }
+    return strip;
+  }
+
+  constexpr int kSheetH = kGridH * kRows * kCellScale;   // 1536 (8 rows * 192)
+  QImage sheet(kSheetW, kSheetH, QImage::Format_ARGB32_Premultiplied);
+  sheet.fill(Qt::transparent);
 
   QPainter painter(&sheet);
   painter.setRenderHint(QPainter::Antialiasing, false);

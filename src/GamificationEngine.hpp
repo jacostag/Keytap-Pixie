@@ -157,6 +157,11 @@ public:
   explicit GamificationEngine(QObject* parent = nullptr);
   ~GamificationEngine() override;
 
+  void setCompanionMode(bool enabled);
+  void reloadConfigFromDisk();
+  QVariantMap liveStateSnapshot() const;
+  void applyRemoteLiveState(const QVariantMap& state);
+
   quint64 totalKeystrokes() const noexcept { return m_totalKeystrokes; }
   quint64 todayKeystrokes() const noexcept { return m_todayKeystrokes; }
   quint64 todayXp() const noexcept { return m_todayXp; }
@@ -345,6 +350,8 @@ Q_SIGNALS:
   void pomodoroChanged();
   void presetsChanged();
   void shortcutsChanged();
+  void externalConfigSaved();
+  void pomodoroActionRequested(const QString& action);
 
 private:
   void loadFromKConfig();
@@ -392,6 +399,8 @@ private:
   QMap<QString, PeriodBucket> m_yearlyHistory;
   QVariantList m_savedPresets;
   bool m_historyDirty = false;
+  int m_historyRevision = 0;
+  bool m_companionMode = false;
   QTimer m_historyFlushTimer;
 
   bool m_overlayVisible = true;

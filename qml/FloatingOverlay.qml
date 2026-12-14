@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
 import org.kde.keytap
 
@@ -8,6 +7,9 @@ Window {
     id: overlayRoot
 
     required property GamificationEngine engine
+
+    SystemPalette { id: activePalette; colorGroup: SystemPalette.Active }
+    SystemPalette { id: disabledPalette; colorGroup: SystemPalette.Disabled }
 
     // Plasma 6.8 Wayland layer-shell configuration
     LayerShell.Window.scope: "keytap-floating-widget"
@@ -38,9 +40,9 @@ Window {
         color: engine.hideCardBackground
             ? "transparent"
             : Qt.rgba(
-                Kirigami.Theme.backgroundColor.r,
-                Kirigami.Theme.backgroundColor.g,
-                Kirigami.Theme.backgroundColor.b,
+                activePalette.window.r,
+                activePalette.window.g,
+                activePalette.window.b,
                 engine.widgetOpacity
             )
         border.width: engine.hideCardBackground ? 0 : overlayRoot.s
@@ -49,9 +51,9 @@ Window {
             : (engine.speedTier === "overdrive"
                 ? "#F67400"
                 : Qt.rgba(
-                    Kirigami.Theme.textColor.r,
-                    Kirigami.Theme.textColor.g,
-                    Kirigami.Theme.textColor.b,
+                    activePalette.windowText.r,
+                    activePalette.windowText.g,
+                    activePalette.windowText.b,
                     0.20
                 ))
 
@@ -183,11 +185,11 @@ Window {
                 AnimatedSprite {
                     id: workerSprite
                     anchors.fill: parent
-                    source: "image://keytap/sheet?" + engine.spriteRevision
+                    source: "image://keytap/row/" + engine.speedTierRow + "?" + engine.spriteRevision
                     frameWidth: 264
                     frameHeight: 192
                     frameCount: 4
-                    frameY: engine.speedTierRow * 192
+                    frameY: 0
                     frameRate: engine.animationFps
                     smooth: false
                     interpolate: false
@@ -211,7 +213,7 @@ Window {
 
                     AnimatedSprite {
                         anchors.fill: parent
-                        source: "image://keytap/mascot?" + engine.spriteRevision
+                        source: roamingMascot.visible ? ("image://keytap/mascot?" + engine.spriteRevision) : ""
                         frameWidth: 96
                         frameHeight: 60
                         frameCount: 4
@@ -333,7 +335,7 @@ Window {
                 visible: engine.showKeystrokes
                 Layout.alignment: Qt.AlignHCenter
                 text: engine.todayKeystrokes.toLocaleString(Qt.locale(), 'f', 0)
-                color: engine.counterColorHex !== "" ? engine.counterColorHex : Kirigami.Theme.textColor
+                color: engine.counterColorHex !== "" ? engine.counterColorHex : activePalette.windowText
                 font.family: "JetBrains Mono"
                 font.pixelSize: 13 * overlayRoot.s
                 font.weight: Font.DemiBold
@@ -346,7 +348,7 @@ Window {
                 text: engine.speedTierLabel + (engine.comboMultiplier > 1.0
                     ? " · " + engine.comboMultiplier.toFixed(1) + "x"
                     : "")
-                color: engine.statusColorHex !== "" ? engine.statusColorHex : Kirigami.Theme.disabledTextColor
+                color: engine.statusColorHex !== "" ? engine.statusColorHex : disabledPalette.windowText
                 font.pixelSize: 10 * overlayRoot.s
             }
 

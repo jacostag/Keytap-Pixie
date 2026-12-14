@@ -91,11 +91,11 @@ Kirigami.ApplicationWindow {
             anchors.centerIn: parent
             width: 132
             height: 96
-            source: "image://keytap/sheet?" + engine.spriteRevision
+            source: "image://keytap/row/" + engine.speedTierRow + "?" + engine.spriteRevision
             frameWidth: 264
             frameHeight: 192
             frameCount: 4
-            frameY: engine.speedTierRow * 192
+            frameY: 0
             frameRate: engine.animationFps
             smooth: false
             interpolate: false
@@ -219,11 +219,30 @@ Kirigami.ApplicationWindow {
         QQC2.TabButton { text: i18n("Settings") }
       }
 
-      StackLayout {
+      Loader {
+        id: activeTabLoader
         Layout.fillWidth: true
-        currentIndex: customTabs.currentIndex
+        Layout.preferredHeight: item ? item.implicitHeight : 0
+        sourceComponent: {
+          switch (customTabs.currentIndex) {
+            case 0: return tabPacksComponent
+            case 1: return tabCharactersComponent
+            case 2: return tabDesktopsComponent
+            case 3: return tabOutfitsComponent
+            case 4: return tabAccessoriesComponent
+            case 5: return tabMascotsComponent
+            case 6: return tabRoomDecorComponent
+            case 7: return tabHolidaysComponent
+            case 8: return tabAchievementsComponent
+            case 9: return tabStatsComponent
+            default: return tabSettingsComponent
+          }
+        }
+      }
 
-        // 0. Special Theme Packs & Saved Presets Tab
+      // 0. Special Theme Packs & Saved Presets Tab
+      Component {
+        id: tabPacksComponent
         ColumnLayout {
           spacing: Kirigami.Units.largeSpacing
 
@@ -382,8 +401,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 1. Characters Tab
+      // 1. Characters Tab
+      Component {
+        id: tabCharactersComponent
         GridLayout {
           columns: 2
           columnSpacing: Kirigami.Units.mediumSpacing
@@ -437,8 +459,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 2. Desktops, Monitors & Screen Animations Tab
+      // 2. Desktops, Monitors & Screen Animations Tab
+      Component {
+        id: tabDesktopsComponent
         ColumnLayout {
           spacing: Kirigami.Units.largeSpacing
 
@@ -639,8 +664,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 3. Outfits & Colors Tab
+      // 3. Outfits & Colors Tab
+      Component {
+        id: tabOutfitsComponent
         ColumnLayout {
           spacing: Kirigami.Units.largeSpacing
 
@@ -732,8 +760,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 4. Everyday Accessories Tab
+      // 4. Everyday Accessories Tab
+      Component {
+        id: tabAccessoriesComponent
         GridLayout {
           columns: 2
           columnSpacing: Kirigami.Units.mediumSpacing
@@ -787,8 +818,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 5. Floor Mascots Tab
+      // 5. Floor Mascots Tab
+      Component {
+        id: tabMascotsComponent
         GridLayout {
           columns: 2
           columnSpacing: Kirigami.Units.mediumSpacing
@@ -842,8 +876,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 6. Room Backgrounds Tab (with Window Weather selector)
+      // 6. Room Backgrounds Tab (with Window Weather selector)
+      Component {
+        id: tabRoomDecorComponent
         ColumnLayout {
           spacing: Kirigami.Units.mediumSpacing
 
@@ -1102,8 +1139,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 7. Holidays Tab (Seasonal Outfits + Holiday Hats & Props)
+      // 7. Holidays Tab (Seasonal Outfits + Holiday Hats & Props)
+      Component {
+        id: tabHolidaysComponent
         ColumnLayout {
           spacing: Kirigami.Units.largeSpacing
 
@@ -1230,8 +1270,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 8. Achievements Tab
+      // 8. Achievements Tab
+      Component {
+        id: tabAchievementsComponent
         ColumnLayout {
           spacing: Kirigami.Units.mediumSpacing
 
@@ -1297,8 +1340,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 9. Statistics Tab (Hourly, Daily, Weekly, Monthly, Yearly + Heatmap + Export)
+      // 9. Statistics Tab (Hourly, Daily, Weekly, Monthly, Yearly + Heatmap + Export)
+      Component {
+        id: tabStatsComponent
         ColumnLayout {
           id: statsTab
           property int selectedPeriod: 1
@@ -1514,8 +1560,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 10. Settings & Desktop Ergonomics Tab
+      // 10. Settings & Desktop Ergonomics Tab
+      Component {
+        id: tabSettingsComponent
         Kirigami.FormLayout {
           Layout.fillWidth: true
 
