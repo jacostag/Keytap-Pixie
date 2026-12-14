@@ -164,10 +164,19 @@ private Q_SLOTS:
     const QString beforeAnim = engine.equippedScreenAnimId();
     engine.interactDeskProp(QStringLiteral("monitor"));
     QVERIFY(engine.equippedScreenAnimId() != beforeAnim);
-    QVERIFY(engine.propSparkleActive());
+    QVERIFY(!engine.propSparkleActive());
+
+    // Repeated monitor clicks always pick a different animation and never show sparkle
+    for (int i = 0; i < 6; ++i) {
+      const QString prev = engine.equippedScreenAnimId();
+      engine.interactDeskProp(QStringLiteral("monitor"));
+      QVERIFY(engine.equippedScreenAnimId() != prev);
+      QVERIFY(!engine.propSparkleActive());
+    }
 
     engine.interactDeskProp(QStringLiteral("mug"));
     QVERIFY(engine.steamBoostActive());
+    QVERIFY(!engine.propSparkleActive());
   }
 
   void testApproxClockHands() {
@@ -211,19 +220,105 @@ private Q_SLOTS:
     using keytap::SceneHitInput;
     for (bool side : {true, false}) {
       const int off = side ? 24 : 12;
-      const SceneHitInput withMug{side, true, QStringLiteral("black")};
-      const SceneHitInput noMug{side, false, QStringLiteral("black")};
+      const QString bg = side ? QStringLiteral("city_window") : QStringLiteral("none");
+      const SceneHitInput withMug{
+        side, true, QStringLiteral("black"),
+        {QStringLiteral("coffee_mug"), QStringLiteral("desk_printer"), QStringLiteral("dual_monitor")},
+        QStringLiteral("classic_round"), bg, true
+      };
+      const SceneHitInput emptyDesk{
+        side, false, QStringLiteral("black"),
+        {QStringLiteral("desk_mat"), QStringLiteral("mech_keyboard"), QStringLiteral("rgb_strip"), QStringLiteral("party_set")},
+        QStringLiteral("none"), QStringLiteral("none"), true
+      };
+
+      // Coffee mug (untouched priority & exact bounds)
       QCOMPARE(hitTestScene(off + 15, 36, withMug), QStringLiteral("mug"));
       QCOMPARE(hitTestScene(off + 11.5, 36, withMug), QStringLiteral("mug"));     // handle
       QVERIFY(hitTestScene(off + 21, 36, withMug) != QStringLiteral("mug"));      // right of mug
       QVERIFY(hitTestScene(off + 15, 28, withMug) != QStringLiteral("mug"));      // above steam
-      QCOMPARE(hitTestScene(off + 15, 36, noMug), QStringLiteral("chest"));       // no phantom mug
+
+      // No phantom accessory hit when desk spot is empty or only flat/worn items equipped
+      QCOMPARE(hitTestScene(off + 15, 36, emptyDesk), QString());
+      QCOMPARE(hitTestScene(off + 8, 35, emptyDesk), QString());
+
+      // Foreground accessory (desk_printer) beats monitor/dual_monitor behind it
+      QCOMPARE(hitTestScene(off + 57, 35, withMug), QStringLiteral("desk_printer"));
+      // Main monitor beats dual_monitor where they overlap; exposed dual_monitor strip still hits
       QCOMPARE(hitTestScene(off + 45, 25, withMug), QStringLiteral("monitor"));
+      QCOMPARE(hitTestScene(off + 58, 20, withMug), QStringLiteral("dual_monitor"));
       QCOMPARE(hitTestScene(off + 36, 25, withMug), QString());
-      QCOMPARE(hitTestScene(off + 36, 25, SceneHitInput{side, true, QStringLiteral("ultrawide")}), QStringLiteral("monitor"));
+      QCOMPARE(hitTestScene(off + 36, 25, SceneHitInput{
+        side, true, QStringLiteral("ultrawide"), {}, QStringLiteral("none"), bg, true
+      }), QStringLiteral("monitor"));
+
+      // Wall clock & side background only hit when equipped
+      QCOMPARE(hitTestScene(31, 10, withMug), QStringLiteral("wall_clock"));
+      QCOMPARE(hitTestScene(31, 10, emptyDesk), QString());
+      QCOMPARE(hitTestScene(10, 20, withMug), side ? QStringLiteral("background") : QString());
+
+      // Floor mascot
       QCOMPARE(hitTestScene(40, 50, withMug), QStringLiteral("mascot"));
-      QCOMPARE(hitTestScene(5, 10, withMug), QString());
+      QCOMPARE(hitTestScene(5, 10, emptyDesk), QString());
     }
+  }
+
+  void testAccessorySparkleRectAndFunctionalShortcuts() {
+    GamificationEngine engine;
+    engine.setPreviewAllUnlocks(true);
+    engine.selectBackground(QStringLiteral("city_window"));
+    engine.selectWallClock(QStringLiteral("classic_round"));
+    if (!engine.equippedAccessories().contains(QStringLiteral("desk_printer"))) {
+      engine.toggleAccessory(QStringLiteral("desk_printer"));
+    }
+    if (!engine.equippedAccessories().contains(QStringLiteral("desk_lamp"))) {
+      engine.toggleAccessory(QStringLiteral("desk_lamp"));
+    }
+
+    // Clicking desk_printer places sparkle directly on top of the printer
+    const QString printerZone = engine.hitTestScene(24 + 57, 35);
+    QCOMPARE(printerZone, QStringLiteral("desk_printer"));
+    engine.interactDeskProp(printerZone);
+    QVERIFY(engine.propSparkleActive());
+    QCOMPARE(engine.propSparkleRect(), QRectF(24 + 54, 31, 8, 11));
+
+    // Clicking wall_clock moves sparkle on top of the clock
+    const QString clockZone = engine.hitTestScene(31, 10);
+    QCOMPARE(clockZone, QStringLiteral("wall_clock"));
+    engine.interactDeskProp(clockZone);
+    QVERIFY(engine.propSparkleActive());
+    QCOMPARE(engine.propSparkleRect(), QRectF(26, 5, 11, 11));
+
+    // Clicking a weather window cycles auto -> clear -> rain -> snow -> auto and positions sparkle
+    engine.setWindowWeather(QStringLiteral("auto"));
+    const QString bgZone = engine.hitTestScene(10, 20);
+    QCOMPARE(bgZone, QStringLiteral("background"));
+    engine.interactDeskProp(bgZone);
+    QCOMPARE(engine.windowWeather(), QStringLiteral("clear"));
+    QCOMPARE(engine.propSparkleRect(), QRectF(1, 6, 22, 34));
+    engine.interactDeskProp(bgZone);
+    QCOMPARE(engine.windowWeather(), QStringLiteral("rain"));
+    engine.interactDeskProp(bgZone);
+    QCOMPARE(engine.windowWeather(), QStringLiteral("snow"));
+    engine.interactDeskProp(bgZone);
+    QCOMPARE(engine.windowWeather(), QStringLiteral("auto"));
+
+    // Non-weather side background (3D printer workbench) sparkles without altering weather
+    engine.selectBackground(QStringLiteral("printer_workbench"));
+    engine.interactDeskProp(QStringLiteral("background"));
+    QCOMPARE(engine.windowWeather(), QStringLiteral("auto"));
+    QCOMPARE(engine.propSparkleRect(), QRectF(1, 7, 22, 51));
+
+    // Clicking desk_lamp toggles its warm glow beam and visibly updates the rendered sprite
+    engine.setDeskLampOn(true);
+    const QImage litSheet = renderSheet(engine);
+    const QString lampZone = engine.hitTestScene(24 + 14, 19);
+    QCOMPARE(lampZone, QStringLiteral("desk_lamp"));
+    engine.interactDeskProp(lampZone);
+    QVERIFY(!engine.deskLampOn());
+    QCOMPARE(engine.propSparkleRect(), QRectF(24 + 11, 17, 8, 6));
+    const QImage darkSheet = renderSheet(engine);
+    QVERIFY(cellRegionDiffers(litSheet, darkSheet, 0, 0, QRect(24 + 8, 21, 13, 9)));
   }
 
   void testEngineMugHitFollowsSideBackground() {

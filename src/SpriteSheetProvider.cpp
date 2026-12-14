@@ -35,6 +35,7 @@ struct RenderConfig {
   QSet<QString> accessories;
   QString customColorHex;
   bool showCoffeeSteam = true;
+  bool deskLampOn = true;
   bool mascotRoaming = false;
 };
 
@@ -1087,9 +1088,13 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, 6, 19, 2, 17, QColor("#64748B"), ox, oy);
     px(p, 6, 17, 9, 2, QColor("#64748B"), ox, oy);
     box(p, 12, 17, 7, 5, QColor("#94A3B8"), ox, oy);
-    px(p, 13, 21, 5, 2, QColor("#FBBF24"), ox, oy);
-    px(p, 10, 23, 10, 3, QColor(251, 191, 36, 55), ox, oy);
-    px(p, 8, 26, 13, 4, QColor(251, 191, 36, 30), ox, oy);
+    if (cfg.deskLampOn) {
+      px(p, 13, 21, 5, 2, QColor("#FBBF24"), ox, oy);
+      px(p, 10, 23, 10, 3, QColor(251, 191, 36, 55), ox, oy);
+      px(p, 8, 26, 13, 4, QColor(251, 191, 36, 30), ox, oy);
+    } else {
+      px(p, 13, 21, 5, 2, QColor("#475569"), ox, oy);
+    }
   }
 
   if (has("santa_set")) {
@@ -2348,6 +2353,7 @@ QImage SpriteSheetProvider::requestImage(const QString& id, QSize* size, const Q
     cfg.accessories = QSet<QString>(acc.begin(), acc.end());
     cfg.customColorHex = m_engine->customColorHex();
     cfg.showCoffeeSteam = m_engine->showCoffeeSteam();
+    cfg.deskLampOn = m_engine->deskLampOn();
     cfg.mascotRoaming = m_engine->mascotRoaming();
   }
 

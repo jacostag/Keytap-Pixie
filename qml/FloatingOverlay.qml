@@ -289,22 +289,32 @@ Window {
                     }
                 }
 
-                // Floating coin/magic sparkle when clicking monitor or treasure chest
+                // Floating sparkle centered directly on top of the clicked accessory or room item
                 Text {
-                    visible: engine.propSparkleActive
-                    x: 84 * overlayRoot.s
-                    anchors.top: parent.top
-                    anchors.topMargin: 16 * overlayRoot.s
+                    id: propSparkle
+                    visible: engine.propSparkleActive && engine.propSparkleRect.width > 0
+                    readonly property real unit: sceneItem.width / 88
+                    readonly property real baseY: Math.max(
+                        6 * overlayRoot.s,
+                        engine.propSparkleRect.y * unit - height + 2 * overlayRoot.s
+                    )
+                    property real floatOffset: 0
+                    onVisibleChanged: if (!visible) floatOffset = 0
+                    x: Math.max(0, Math.min(
+                        sceneItem.width - width,
+                        (engine.propSparkleRect.x + engine.propSparkleRect.width / 2) * unit - width / 2
+                    ))
+                    y: Math.max(0, baseY - floatOffset)
                     text: "✦ ✧"
                     color: "#FACC15"
                     font.pixelSize: 11 * overlayRoot.s
                     font.bold: true
 
-                    SequentialAnimation on anchors.topMargin {
-                        running: engine.propSparkleActive
+                    SequentialAnimation on floatOffset {
+                        running: propSparkle.visible
                         loops: Animation.Infinite
-                        NumberAnimation { from: 22 * overlayRoot.s; to: 8 * overlayRoot.s; duration: 600 }
-                        NumberAnimation { from: 8 * overlayRoot.s; to: 22 * overlayRoot.s; duration: 600 }
+                        NumberAnimation { from: 0; to: 8 * overlayRoot.s; duration: 600 }
+                        NumberAnimation { from: 8 * overlayRoot.s; to: 0; duration: 600 }
                     }
                 }
 

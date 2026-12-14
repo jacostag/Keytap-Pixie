@@ -260,6 +260,7 @@ void GamificationEngine::reloadConfigFromDisk() {
   );
   m_customColorHex = customGroup.readEntry("CustomColorHex", QString());
   m_showCoffeeSteam = customGroup.readEntry("ShowCoffeeSteam", true);
+  m_deskLampOn = customGroup.readEntry("DeskLampOn", true);
   m_previewAllUnlocks = customGroup.readEntry("PreviewAllUnlocks", false);
   m_dailyRandomize = customGroup.readEntry("DailyRandomize", false);
   m_notificationsEnabled = customGroup.readEntry("NotificationsEnabled", true);
@@ -1154,31 +1155,63 @@ void GamificationEngine::pollFullscreenInhibit() {
 }
 
 void GamificationEngine::interactDeskProp(const QString& zone) {
+  if (zone.isEmpty()) return;
+
   if (zone == QLatin1String("monitor")) {
-    // Cycle to the next unlocked screen animation!
-    QStringList unlocked;
+    // Randomly pick a different unlocked screen animation with no sparkle overlay
+    QStringList candidates;
     for (const auto& anim : keytap::allScreenAnims()) {
-      if (isItemUnlocked(anim.minTotalKeys)) {
-        unlocked.append(QString::fromLatin1(anim.id));
+      const QString id = QString::fromLatin1(anim.id);
+      if (isItemUnlocked(anim.minTotalKeys) && id != m_equippedScreenAnimId) {
+        candidates.append(id);
       }
     }
-    if (!unlocked.isEmpty()) {
-      const int curIdx = unlocked.indexOf(m_equippedScreenAnimId);
-      const QString nextId = unlocked.at((curIdx + 1) % unlocked.size());
-      selectScreenAnim(nextId);
+    if (!candidates.isEmpty()) {
+      const int idx = QRandomGenerator::global()->bounded(candidates.size());
+      selectScreenAnim(candidates.at(idx));
     }
-    m_propSparkleActive = true;
-    m_propReactionTimer.start();
-    Q_EMIT reactionChanged();
-  } else if (zone == QLatin1String("mug")) {
+    return;
+  }
+
+  if (zone == QLatin1String("mug")) {
     m_steamBoostActive = true;
     m_propReactionTimer.start();
     Q_EMIT reactionChanged();
-  } else {
-    m_propSparkleActive = true;
-    m_propReactionTimer.start();
-    Q_EMIT reactionChanged();
+    return;
   }
+
+  if (zone == QLatin1String("background") && keytap::isWeatherWindowBackground(m_equippedBackgroundId)) {
+    static const QStringList kWeatherCycle = {
+      QStringLiteral("auto"),
+      QStringLiteral("clear"),
+      QStringLiteral("rain"),
+      QStringLiteral("snow"),
+    };
+    const int curIdx = kWeatherCycle.indexOf(m_windowWeather);
+    const QString nextWeather = kWeatherCycle.at((curIdx + 1) % kWeatherCycle.size());
+    setWindowWeather(nextWeather);
+  } else if (zone == QLatin1String("desk_lamp")) {
+    setDeskLampOn(!m_deskLampOn);
+  }
+
+  const bool hasSideBg = !m_equippedBackgroundId.isEmpty() && m_equippedBackgroundId != QLatin1String("none");
+  const bool hasMug = m_equippedAccessories.contains(QStringLiteral("coffee_mug"))
+                   || m_equippedAccessories.contains(QStringLiteral("valentine_set"));
+  const bool hasMascot = !m_equippedMascotId.isEmpty() && m_equippedMascotId != QLatin1String("none");
+  const keytap::SceneHitInput hitInput{
+    hasSideBg,
+    hasMug,
+    m_equippedMonitorId,
+    m_equippedAccessories,
+    m_equippedWallClockId,
+    m_equippedBackgroundId,
+    hasMascot,
+  };
+  const QRect targetRect = keytap::scenePropRect(zone, hitInput);
+  m_propSparkleRect = targetRect.isValid() ? QRectF(targetRect) : QRectF();
+  m_propSparkleActive = true;
+  m_propReactionTimer.start();
+  Q_EMIT reactionChanged();
 }
 
 QRectF GamificationEngine::mugRect() const {
@@ -1190,7 +1223,16 @@ QString GamificationEngine::hitTestScene(double gx, double gy) const {
   const bool hasSideBg = !m_equippedBackgroundId.isEmpty() && m_equippedBackgroundId != QLatin1String("none");
   const bool hasMug = m_equippedAccessories.contains(QStringLiteral("coffee_mug"))
                    || m_equippedAccessories.contains(QStringLiteral("valentine_set"));
-  return keytap::hitTestScene(gx, gy, {hasSideBg, hasMug, m_equippedMonitorId});
+  const bool hasMascot = !m_equippedMascotId.isEmpty() && m_equippedMascotId != QLatin1String("none");
+  return keytap::hitTestScene(gx, gy, {
+    hasSideBg,
+    hasMug,
+    m_equippedMonitorId,
+    m_equippedAccessories,
+    m_equippedWallClockId,
+    m_equippedBackgroundId,
+    hasMascot,
+  });
 }
 
 bool GamificationEngine::autostartEnabled() const {
@@ -1237,6 +1279,14 @@ void GamificationEngine::setInputStatus(int keyboardCount, bool permissionDenied
 void GamificationEngine::setWindowWeather(const QString& weather) {
   if (m_windowWeather == weather) return;
   m_windowWeather = weather;
+  persistCustomization();
+  Q_EMIT customizationChanged();
+  bumpSpriteRevision();
+}
+
+void GamificationEngine::setDeskLampOn(bool on) {
+  if (m_deskLampOn == on) return;
+  m_deskLampOn = on;
   persistCustomization();
   Q_EMIT customizationChanged();
   bumpSpriteRevision();
@@ -2008,6 +2058,7 @@ void GamificationEngine::loadFromKConfig() {
   );
   m_customColorHex = customGroup.readEntry("CustomColorHex", QString());
   m_showCoffeeSteam = customGroup.readEntry("ShowCoffeeSteam", true);
+  m_deskLampOn = customGroup.readEntry("DeskLampOn", true);
   m_previewAllUnlocks = customGroup.readEntry("PreviewAllUnlocks", false);
   m_dailyRandomize = customGroup.readEntry("DailyRandomize", false);
   m_notificationsEnabled = customGroup.readEntry("NotificationsEnabled", true);
@@ -2144,6 +2195,7 @@ void GamificationEngine::persistCustomization() {
   customGroup.writeEntry("Accessories", m_equippedAccessories);
   customGroup.writeEntry("CustomColorHex", m_customColorHex);
   customGroup.writeEntry("ShowCoffeeSteam", m_showCoffeeSteam);
+  customGroup.writeEntry("DeskLampOn", m_deskLampOn);
   customGroup.writeEntry("PreviewAllUnlocks", m_previewAllUnlocks);
   customGroup.writeEntry("DailyRandomize", m_dailyRandomize);
   customGroup.writeEntry("NotificationsEnabled", m_notificationsEnabled);
