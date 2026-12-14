@@ -1,6 +1,6 @@
-#include "DaemonClient.hpp"
 #include "GamificationEngine.hpp"
 #include "GlobalShortcuts.hpp"
+#include "KeyPulseMonitor.hpp"
 #include "SpriteSheetProvider.hpp"
 
 #include <KLocalizedQmlContext>
@@ -10,6 +10,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QDBusConnection>
+#include <QDBusInterface>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QMargins>
@@ -61,16 +62,45 @@ int main(int argc, char* argv[]) {
     app.setWindowIcon(QIcon(QStringLiteral(":/icons/org.kde.keytap.svg")));
     app.setQuitOnLastWindowClosed(false);
 
-    GamificationEngine engine;
-    DaemonClient daemonClient;
-    if (!smokeTest) {
-        daemonClient.connectToDaemon();
+    // Single-instance guard via session D-Bus: if Keytap is already running, raise its Companion window and exit
+    auto sessionBus = QDBusConnection::sessionBus();
+    if (!smokeTest && sessionBus.isConnected()) {
+        if (!sessionBus.registerService(QStringLiteral("org.kde.keytap.UI"))) {
+            QDBusInterface existingUi(
+                QStringLiteral("org.kde.keytap.UI"),
+                QStringLiteral("/UI"),
+                QStringLiteral("org.kde.keytap.UI"),
+                sessionBus
+            );
+            if (existingUi.isValid()) {
+                existingUi.call(QStringLiteral("showCompanion"));
+            }
+            qInfo("Keytap is already running; activated existing instance.");
+            return 0;
+        }
     }
 
+    GamificationEngine engine;
+    KeyPulseMonitor pulseMonitor;
+
     QObject::connect(
-        &daemonClient, &DaemonClient::keyPulseBatch,
+        &pulseMonitor, &KeyPulseMonitor::keyPulseBatch,
         &engine, &GamificationEngine::onKeyPulseBatch
     );
+    QObject::connect(
+        &pulseMonitor, &KeyPulseMonitor::statusChanged,
+        &engine, &GamificationEngine::setInputStatus
+    );
+    QObject::connect(
+        &engine, &GamificationEngine::rescanKeyboardsRequested,
+        &pulseMonitor, &KeyPulseMonitor::rescanKeyboards
+    );
+
+    if (!smokeTest) {
+        if (!pulseMonitor.start()) {
+            qWarning("No readable keyboard devices in /dev/input. Add your user to the 'input' group (sudo usermod -aG input $USER) and re-login.");
+        }
+    }
 
     QQmlApplicationEngine qmlEngine;
     auto* spriteProvider = new SpriteSheetProvider(&engine);
@@ -99,10 +129,9 @@ int main(int argc, char* argv[]) {
         ? qobject_cast<QQuickWindow*>(qmlEngine.rootObjects().constLast())
         : nullptr;
 
-    // Register lightweight session D-Bus service for the Plasma 6 Panel Plasmoid
+    // Expose lightweight session D-Bus object for the Plasma 6 Panel Plasmoid & single-instance activation
     auto* dbusBridge = new KeytapDBusBridge(&engine, &app);
-    QDBusConnection::sessionBus().registerService(QStringLiteral("org.kde.keytap.UI"));
-    QDBusConnection::sessionBus().registerObject(
+    sessionBus.registerObject(
         QStringLiteral("/UI"), dbusBridge, QDBusConnection::ExportScriptableSlots
     );
 
@@ -173,15 +202,15 @@ int main(int argc, char* argv[]) {
         const QIcon trayIcon(iconRes);
         tray->setIconByPixmap(trayIcon);
         tray->setStatus(enabled ? KStatusNotifierItem::Active : KStatusNotifierItem::Passive);
-        tray->setToolTip(
-            trayIcon,
-            QStringLiteral("Keytap"),
-            enabled ? i18n("Active — tracking keystroke cadence locally")
-                    : i18n("Paused / Hidden — click to show floating widget")
-        );
+        const QString subtitle = engine.inputPermissionDenied()
+            ? i18n("Keyboard input permission needed — open Companion for setup")
+            : (enabled ? i18n("Active — tracking keystroke cadence locally")
+                       : i18n("Paused / Hidden — click to show floating widget"));
+        tray->setToolTip(trayIcon, QStringLiteral("Keytap"), subtitle);
     };
     updateTrayIcon();
     QObject::connect(&engine, &GamificationEngine::overlayChanged, tray, updateTrayIcon);
+    QObject::connect(&engine, &GamificationEngine::inputStatusChanged, tray, updateTrayIcon);
     QObject::connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, tray, [updateTrayIcon](Qt::ColorScheme) {
         updateTrayIcon();
     });

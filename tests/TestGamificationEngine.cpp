@@ -6,9 +6,13 @@
 
 #include "ClockMath.hpp"
 #include "GamificationEngine.hpp"
+#include "KeyPulseMonitor.hpp"
 #include "SceneLayout.hpp"
 #include "SpriteSheetProvider.hpp"
+#include <QFile>
 #include <QSignalSpy>
+#include <linux/input-event-codes.h>
+#include <unistd.h>
 
 namespace {
 
@@ -294,6 +298,76 @@ private Q_SLOTS:
     QVERIFY(!engine.overlayVisible());
     engine.toggleOverlay();
     QVERIFY(engine.overlayVisible());
+  }
+
+  void testKeyPulseMonitorPrivacyFilterAndStatus() {
+    QVERIFY(KeyPulseMonitor::isCountableKeyEvent(EV_KEY, KEY_A, 1));
+    QVERIFY(KeyPulseMonitor::isCountableKeyEvent(EV_KEY, KEY_SPACE, 1));
+    QVERIFY(!KeyPulseMonitor::isCountableKeyEvent(EV_KEY, KEY_A, 0));     // key up
+    QVERIFY(!KeyPulseMonitor::isCountableKeyEvent(EV_KEY, KEY_A, 2));     // auto-repeat
+    QVERIFY(!KeyPulseMonitor::isCountableKeyEvent(EV_KEY, BTN_LEFT, 1));  // mouse button
+    QVERIFY(!KeyPulseMonitor::isCountableKeyEvent(EV_REL, KEY_A, 1));     // non-key event
+
+    QTemporaryDir fakeInputDir;
+    QVERIFY(fakeInputDir.isValid());
+    KeyPulseMonitor monitor(fakeInputDir.path());
+    QSignalSpy statusSpy(&monitor, &KeyPulseMonitor::statusChanged);
+
+    QVERIFY(!monitor.start());
+    QCOMPARE(monitor.keyboardCount(), 0);
+    QVERIFY(!monitor.permissionDenied());
+    QCOMPARE(statusSpy.count(), 1);
+
+    // Create an unreadable event0 node to verify permissionDenied detection (non-root)
+    const QString blockedPath = fakeInputDir.filePath(QStringLiteral("event0"));
+    QFile f(blockedPath);
+    QVERIFY(f.open(QIODevice::WriteOnly));
+    f.close();
+    QVERIFY(f.setPermissions(QFileDevice::Permissions{}));
+
+    QVERIFY(!monitor.rescanKeyboards());
+    QCOMPARE(monitor.keyboardCount(), 0);
+    if (::geteuid() != 0) {
+      QVERIFY(monitor.permissionDenied());
+      QCOMPARE(statusSpy.count(), 2);
+    }
+
+    // Restore permissions so QTemporaryDir cleanup succeeds cleanly
+    f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    monitor.stop();
+  }
+
+  void testInputStatusAndAutostartDesktopFile() {
+    GamificationEngine engine;
+    QSignalSpy statusSpy(&engine, &GamificationEngine::inputStatusChanged);
+    QSignalSpy rescanSpy(&engine, &GamificationEngine::rescanKeyboardsRequested);
+
+    engine.setInputStatus(0, true);
+    QCOMPARE(engine.monitoredKeyboards(), 0);
+    QVERIFY(engine.inputPermissionDenied());
+    QCOMPARE(statusSpy.count(), 1);
+
+    engine.requestRescanKeyboards();
+    QCOMPARE(rescanSpy.count(), 1);
+
+    engine.setInputStatus(2, false);
+    QCOMPARE(engine.monitoredKeyboards(), 2);
+    QVERIFY(!engine.inputPermissionDenied());
+    QCOMPARE(statusSpy.count(), 2);
+
+    engine.setAutostartEnabled(true);
+    QVERIFY(engine.autostartEnabled());
+    const QString desktopPath = m_tempDir.path() + QStringLiteral("/cfg/autostart/org.kde.keytap.desktop");
+    QFile autostartFile(desktopPath);
+    QVERIFY(autostartFile.open(QIODevice::ReadOnly | QIODevice::Text));
+    const QString content = QString::fromUtf8(autostartFile.readAll());
+    QVERIFY(content.contains(QStringLiteral("Exec=keytap-ui")));
+    QVERIFY(content.contains(QStringLiteral("Icon=org.kde.keytap")));
+    autostartFile.close();
+
+    engine.setAutostartEnabled(false);
+    QVERIFY(!engine.autostartEnabled());
+    QVERIFY(!QFile::exists(desktopPath));
   }
 };
 

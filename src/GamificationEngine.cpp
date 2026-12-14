@@ -1007,7 +1007,7 @@ void GamificationEngine::setAutostartEnabled(bool enabled) {
           << "Name=Keytap\n"
           << "Comment=Privacy-first gamified keystroke companion for KDE Plasma 6\n"
           << "Exec=keytap-ui\n"
-          << "Icon=input-keyboard\n"
+          << "Icon=org.kde.keytap\n"
           << "X-KDE-autostart-phase=2\n";
     }
   } else {
@@ -1021,6 +1021,15 @@ void GamificationEngine::setNotificationsEnabled(bool enabled) {
   m_notificationsEnabled = enabled;
   persistCustomization();
   Q_EMIT configChanged();
+}
+
+void GamificationEngine::setInputStatus(int keyboardCount, bool permissionDenied) {
+  if (m_monitoredKeyboards == keyboardCount && m_inputPermissionDenied == permissionDenied) {
+    return;
+  }
+  m_monitoredKeyboards = keyboardCount;
+  m_inputPermissionDenied = permissionDenied;
+  Q_EMIT inputStatusChanged();
 }
 
 void GamificationEngine::setWindowWeather(const QString& weather) {

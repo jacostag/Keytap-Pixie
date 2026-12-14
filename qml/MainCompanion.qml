@@ -28,6 +28,21 @@ Kirigami.ApplicationWindow {
     ColumnLayout {
       spacing: Kirigami.Units.largeSpacing
 
+      // Keyboard Input Permission Banner (shown when /dev/input/event* is not readable)
+      Kirigami.InlineMessage {
+        Layout.fillWidth: true
+        visible: engine.inputPermissionDenied
+        type: Kirigami.MessageType.Warning
+        text: i18n("Keyboard pulse tracking is inactive because your user cannot read /dev/input/event*. Run \"sudo usermod -aG input $USER\" and log out and back in once.")
+        actions: [
+          Kirigami.Action {
+            text: i18n("Retry Detection")
+            icon.name: "view-refresh"
+            onTriggered: engine.requestRescanKeyboards()
+          }
+        ]
+      }
+
       // First-Run Onboarding Tip (dismissible one-time card)
       Kirigami.InlineMessage {
         Layout.fillWidth: true

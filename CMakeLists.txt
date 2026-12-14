@@ -41,19 +41,7 @@ find_package(LayerShellQt REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(LIBEVDEV REQUIRED IMPORTED_TARGET libevdev)
 
-# 1. Privacy-first background key pulse daemon (~4 MB RSS, zero keycode storage)
-add_executable(keytap-daemon
-    daemon/KeyCounterDaemon.hpp
-    daemon/KeyCounterDaemon.cpp
-)
-target_link_libraries(keytap-daemon PRIVATE
-    Qt6::Core
-    Qt6::DBus
-    PkgConfig::LIBEVDEV
-)
-install(TARGETS keytap-daemon ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
-
-# 2. Unprivileged Qt6 + Kirigami UI & Wayland Floating Overlay
+# 1. Privacy-first Qt6 + Kirigami UI, Wayland Floating Overlay & In-Process Key Pulse Monitor
 add_executable(keytap-ui
     src/main.cpp
     src/ClockMath.hpp
@@ -63,8 +51,8 @@ add_executable(keytap-ui
     src/GamificationEngine.cpp
     src/SpriteSheetProvider.hpp
     src/SpriteSheetProvider.cpp
-    src/DaemonClient.hpp
-    src/DaemonClient.cpp
+    src/KeyPulseMonitor.hpp
+    src/KeyPulseMonitor.cpp
     src/GlobalShortcuts.hpp
     src/GlobalShortcuts.cpp
     assets/icons.qrc
@@ -97,6 +85,7 @@ target_link_libraries(keytap-ui PRIVATE
     KF6::StatusNotifierItem
     KF6::GlobalAccel
     LayerShellQt::Interface
+    PkgConfig::LIBEVDEV
 )
 install(TARGETS keytap-ui ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
 install(PROGRAMS org.kde.keytap.desktop DESTINATION ${KDE_INSTALL_APPDIR})
@@ -107,19 +96,10 @@ install(FILES assets/icons/tray-disabled-dark.svg RENAME keytap-tray-disabled-da
 install(FILES assets/icons/tray-enabled-light.svg RENAME keytap-tray-enabled-light.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/status)
 install(FILES assets/icons/tray-disabled-light.svg RENAME keytap-tray-disabled-light.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/status)
 
-configure_file(
-    daemon/keytap-daemon.service.in
-    ${CMAKE_CURRENT_BINARY_DIR}/keytap-daemon.service
-    @ONLY
-)
-install(FILES ${CMAKE_CURRENT_BINARY_DIR}/keytap-daemon.service
-    DESTINATION ${KDE_INSTALL_SYSTEMDUSERUNITDIR}
-)
-
-# 3. Optional Plasma 6 Plasmoid Applet wrapper
+# 2. Optional Plasma 6 Plasmoid Applet wrapper
 plasma_install_package(plasmoid org.kde.keytap.applet)
 
-# 4. Lightweight Qt6::Test unit tests
+# 3. Lightweight Qt6::Test unit tests
 if(KEYTAP_BUILD_TESTS)
     find_package(Qt6 6.7 QUIET COMPONENTS Test)
     if(Qt6Test_FOUND)
@@ -131,6 +111,8 @@ if(KEYTAP_BUILD_TESTS)
             src/SceneLayout.hpp
             src/GamificationEngine.hpp
             src/GamificationEngine.cpp
+            src/KeyPulseMonitor.hpp
+            src/KeyPulseMonitor.cpp
             src/SpriteSheetProvider.hpp
             src/SpriteSheetProvider.cpp
         )
@@ -142,6 +124,7 @@ if(KEYTAP_BUILD_TESTS)
             Qt6::DBus
             Qt6::Test
             KF6::ConfigCore
+            PkgConfig::LIBEVDEV
         )
         add_test(NAME keytap-tests COMMAND keytap-tests)
         set_tests_properties(keytap-tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

@@ -28,7 +28,6 @@ echo "Building Keytap ${VERSION} (${ARCH})..."
 cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX=/usr/local \
-  -DKDE_INSTALL_SYSTEMDUSERUNITDIR=lib/systemd/user \
   -DBUILD_TESTING=OFF
 
 cmake --build "${BUILD_DIR}" -j"$(nproc)"
@@ -38,16 +37,6 @@ echo "Assembling tarball staging tree..."
 mkdir -p "${PKG_DIR}"
 cp -a "${STAGE_DIR}/usr/local/bin" "${PKG_DIR}/"
 cp -a "${STAGE_DIR}/usr/local/share" "${PKG_DIR}/"
-
-mkdir -p "${PKG_DIR}/lib/systemd/user"
-if [[ -f "${STAGE_DIR}/usr/local/lib/systemd/user/keytap-daemon.service" ]]; then
-  cp -a "${STAGE_DIR}/usr/local/lib/systemd/user/keytap-daemon.service" "${PKG_DIR}/lib/systemd/user/"
-elif [[ -f "${STAGE_DIR}/usr/lib/systemd/user/keytap-daemon.service" ]]; then
-  cp -a "${STAGE_DIR}/usr/lib/systemd/user/keytap-daemon.service" "${PKG_DIR}/lib/systemd/user/"
-else
-  echo "Error: keytap-daemon.service not found in staging directory." >&2
-  exit 1
-fi
 
 cp -a "${ROOT_DIR}/README.md" "${PKG_DIR}/"
 cp -a "${ROOT_DIR}/LICENSE" "${PKG_DIR}/"
