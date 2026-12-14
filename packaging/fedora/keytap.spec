@@ -11,7 +11,6 @@ BuildRequires:  cmake >= 3.22
 BuildRequires:  extra-cmake-modules >= 6.0.0
 BuildRequires:  gcc-c++
 BuildRequires:  pkgconfig
-BuildRequires:  systemd-rpm-macros
 BuildRequires:  qt6-qtbase-devel >= 6.7
 BuildRequires:  qt6-qtdeclarative-devel >= 6.7
 BuildRequires:  kf6-kcoreaddons-devel >= 6.6
@@ -35,9 +34,9 @@ Requires:       libevdev
 %description
 Keytap is a lightweight, privacy-first gamified keystroke companion for
 Linux Wayland and KDE Plasma 6 built with Qt6, Kirigami 6, LayerShellQt,
-and libevdev. Its background daemon counts kernel EV_KEY press events and
+and libevdev. It counts kernel EV_KEY press events in-process and
 immediately discards keycodes so no characters, keycodes, or window titles
-are ever stored, logged, or transmitted over D-Bus.
+are ever stored, logged, or transmitted.
 
 %prep
 %autosetup
@@ -55,27 +54,26 @@ cat << 'EOF'
 ====================================================================
 Keytap has been installed!
 
-To enable the privacy-first background keystroke counter on Wayland:
+To enable privacy-first keystroke tracking on Wayland:
   1. Add your user to the 'input' group (re-login required once):
        sudo usermod -aG input "$USER"
-  2. Enable and start the systemd user daemon:
-       systemctl --user daemon-reload
-       systemctl --user enable --now keytap-daemon.service
-  3. Launch the floating widget and Plasma tray icon:
+  2. Launch Keytap from your application menu or terminal:
        keytap-ui &
+  (Enable "Start on Plasma Login" in Settings for automatic startup — no systemd service needed!)
+
+If upgrading from v1.3.x or earlier, disable the old user daemon:
+  systemctl --user disable --now keytap-daemon.service 2>/dev/null || true
 ====================================================================
 EOF
 
 %files
 %license LICENSE
 %doc README.md
-%{_bindir}/keytap-daemon
 %{_bindir}/keytap-ui
 %{_datadir}/applications/org.kde.keytap.desktop
 %{_datadir}/icons/hicolor/scalable/apps/org.kde.keytap.svg
 %{_datadir}/icons/hicolor/256x256/apps/org.kde.keytap.png
 %{_datadir}/icons/hicolor/scalable/status/keytap-tray-*.svg
-%{_userunitdir}/keytap-daemon.service
 %{_datadir}/plasma/plasmoids/org.kde.keytap.applet
 
 %changelog

@@ -210,7 +210,6 @@ jobs:
             libplasma-devel \
             layer-shell-qt-devel \
             libevdev-devel \
-            systemd-rpm-macros \
             kf6-rpm-macros \
             tar \
             gzip

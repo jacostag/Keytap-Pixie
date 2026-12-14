@@ -68,6 +68,8 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(bool dndPaused READ dndPaused WRITE setDndPaused NOTIFY overlayChanged)
   Q_PROPERTY(bool effectiveOverlayVisible READ effectiveOverlayVisible NOTIFY overlayChanged)
   Q_PROPERTY(bool onboardingDismissed READ onboardingDismissed NOTIFY overlayChanged)
+  Q_PROPERTY(int monitoredKeyboards READ monitoredKeyboards NOTIFY inputStatusChanged)
+  Q_PROPERTY(bool inputPermissionDenied READ inputPermissionDenied NOTIFY inputStatusChanged)
   Q_PROPERTY(bool autostartEnabled READ autostartEnabled WRITE setAutostartEnabled NOTIFY configChanged)
   Q_PROPERTY(bool notificationsEnabled READ notificationsEnabled WRITE setNotificationsEnabled NOTIFY configChanged)
   Q_PROPERTY(QKeySequence toggleWidgetShortcut READ toggleWidgetShortcut WRITE setToggleWidgetShortcut NOTIFY shortcutsChanged)
@@ -223,6 +225,8 @@ public:
     return m_overlayVisible && !m_dndPaused && !(m_autoHideFullscreen && m_fullscreenSuppressed);
   }
   bool onboardingDismissed() const noexcept { return m_onboardingDismissed; }
+  int monitoredKeyboards() const noexcept { return m_monitoredKeyboards; }
+  bool inputPermissionDenied() const noexcept { return m_inputPermissionDenied; }
   bool autostartEnabled() const;
   void setAutostartEnabled(bool enabled);
   bool notificationsEnabled() const noexcept { return m_notificationsEnabled; }
@@ -295,6 +299,7 @@ public:
   Q_INVOKABLE void snapToCorner(const QString& corner, int screenW, int screenH, int winW, int winH);
   Q_INVOKABLE void resetWidgetPosition();
   Q_INVOKABLE void dismissOnboarding();
+  Q_INVOKABLE void requestRescanKeyboards() { Q_EMIT rescanKeyboardsRequested(); }
   Q_INVOKABLE void requestShowCompanion() { Q_EMIT companionRequested(); }
   Q_INVOKABLE void petMascot();
   Q_INVOKABLE void interactDeskProp(const QString& zone);
@@ -326,6 +331,7 @@ public:
 
 public Q_SLOTS:
   void onKeyPulseBatch(quint32 deltaCount, double rollingKpm);
+  void setInputStatus(int keyboardCount, bool permissionDenied);
 
 Q_SIGNALS:
   void statsChanged();
@@ -333,6 +339,8 @@ Q_SIGNALS:
   void configChanged();
   void overlayChanged();
   void companionRequested();
+  void inputStatusChanged();
+  void rescanKeyboardsRequested();
   void customizationChanged();
   void spriteRevisionChanged();
   void reactionChanged();
@@ -407,6 +415,8 @@ private:
   bool m_fullscreenSuppressed = false;
   bool m_dndPaused = false;
   bool m_onboardingDismissed = false;
+  int m_monitoredKeyboards = 0;
+  bool m_inputPermissionDenied = false;
   bool m_notificationsEnabled = true;
 
   bool m_mascotHappy = false;

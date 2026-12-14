@@ -7,14 +7,15 @@ case "$1" in
 ====================================================================
 Keytap has been installed!
 
-To enable the privacy-first background keystroke counter on Wayland:
+To enable privacy-first keystroke tracking on Wayland:
   1. Add your user to the 'input' group (re-login required once):
        sudo usermod -aG input "$USER"
-  2. Enable and start the systemd user daemon:
-       systemctl --user daemon-reload
-       systemctl --user enable --now keytap-daemon.service
-  3. Launch the floating widget and Plasma tray icon:
+  2. Launch Keytap from your application menu or terminal:
        keytap-ui &
+  (Enable "Start on Plasma Login" in Settings for automatic startup — no systemd service needed!)
+
+If upgrading from v1.3.x or earlier, disable the old user daemon:
+  systemctl --user disable --now keytap-daemon.service 2>/dev/null || true
 ====================================================================
 EOF
     ;;

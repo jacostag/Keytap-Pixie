@@ -39,7 +39,7 @@ Lightweight, privacy-first gamified keystroke companion for **Linux Wayland** an
 | ![Companion Packs Light](assets/screenshots/companion-packs-light.png) | ![Companion Statistics Light](assets/screenshots/companion-stats-light.png) | ![Companion Settings Light](assets/screenshots/companion-settings-light.png) |
 
 ## Privacy Guarantee
-`keytap-daemon` reads kernel `EV_KEY` press events (`value == 1`) and **immediately discards `ev.code`**. No characters, keycodes, or window titles are ever stored, logged, or sent over D-Bus.
+`keytap-ui` reads kernel `EV_KEY` press events (`value == 1`) in-process via `libevdev` and **immediately discards `ev.code`**. No characters, keycodes, or window titles are ever stored, logged, or transmitted.
 
 ## Features
 - **Procedural 88×64 Pixel-Art Renderer**: Dynamic `SpriteSheetProvider` with 1× and 2× crisp widget scaling, click-through lock mode, opacity control, and floating frameless mode.
@@ -122,23 +122,17 @@ cmake --build build -j$(nproc)
 sudo cmake --install build
 ```
 
-## Enable Background Counter on Wayland
+## Getting Started on Wayland
 
 ```bash
-# Grant read-only keyboard pulse access (re-login required once)
+# 1. Grant read-only keyboard pulse access (re-login required once)
 sudo usermod -aG input "$USER"
 
-# Enable and start the lightweight systemd user daemon (with 5s boot delay)
-systemctl --user daemon-reload
-# For distro packages (.pkg.tar.zst, .rpm, .deb installed to /usr):
-systemctl --user enable --now keytap-daemon
-# For tarball or source builds installed to /usr/local:
-# systemctl --user reenable /usr/local/lib/systemd/user/keytap-daemon.service
-# systemctl --user restart keytap-daemon
-
-# Launch the floating widget + Plasma tray icon
+# 2. Launch Keytap (single process — no systemd service needed!)
 keytap-ui &
 ```
+
+Enable **Start on Plasma Login** inside **Companion → Settings** to launch Keytap automatically on login (and newly plugged-in USB/Bluetooth keyboards attach automatically via `/dev/input` hot-plug watching).
 
 Double-click the floating widget (or right-click the **Keytap** system tray icon → **Open Companion / Settings**) to customize your desk and view statistics.
 
