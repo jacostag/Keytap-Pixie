@@ -43,7 +43,6 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(quint64 xp READ xp NOTIFY statsChanged)
   Q_PROPERTY(int level READ level NOTIFY statsChanged)
   Q_PROPERTY(QString rankTitle READ rankTitle NOTIFY statsChanged)
-  Q_PROPERTY(int comboCount READ comboCount NOTIFY activityChanged)
   Q_PROPERTY(double comboMultiplier READ comboMultiplier NOTIFY activityChanged)
   Q_PROPERTY(int currentStreakDays READ currentStreakDays NOTIFY statsChanged)
   Q_PROPERTY(int dailyGoal READ dailyGoal WRITE setDailyGoal NOTIFY configChanged)
@@ -181,7 +180,6 @@ public:
   quint64 xp() const noexcept { return m_xp; }
   int level() const noexcept;
   QString rankTitle() const;
-  int comboCount() const noexcept { return m_comboCount; }
   double comboMultiplier() const noexcept;
   int currentStreakDays() const noexcept { return m_currentStreakDays; }
   int dailyGoal() const noexcept { return m_dailyGoal; }

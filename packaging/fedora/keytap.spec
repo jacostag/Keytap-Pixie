@@ -73,7 +73,6 @@ EOF
 %{_datadir}/applications/org.kde.keytap.desktop
 %{_datadir}/icons/hicolor/scalable/apps/org.kde.keytap.svg
 %{_datadir}/icons/hicolor/256x256/apps/org.kde.keytap.png
-%{_datadir}/icons/hicolor/scalable/status/keytap-tray-*.svg
 %{_datadir}/plasma/plasmoids/org.kde.keytap.applet
 
 %changelog

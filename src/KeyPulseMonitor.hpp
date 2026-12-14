@@ -41,8 +41,6 @@ public:
 
   int keyboardCount() const noexcept { return static_cast<int>(m_devices.size()); }
   bool permissionDenied() const noexcept { return m_permissionDenied; }
-  quint64 sessionCount() const noexcept { return m_sessionTotal; }
-  double rollingKpm() const noexcept { return m_lastRollingKpm; }
 
   static bool isCountableKeyEvent(unsigned int type, unsigned int code, int value) noexcept;
 
@@ -84,6 +82,5 @@ private:
   std::map<QString, std::unique_ptr<DeviceHandle>> m_devices;
   std::deque<qint64> m_pulseWindowMs;
   quint32 m_pendingDelta = 0;
-  quint64 m_sessionTotal = 0;
   double m_lastRollingKpm = 0.0;
 };

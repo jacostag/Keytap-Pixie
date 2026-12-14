@@ -1,8 +1,6 @@
 #pragma once
 
-#include <QPointF>
 #include <QRect>
-#include <QRectF>
 #include <QString>
 
 namespace keytap {
