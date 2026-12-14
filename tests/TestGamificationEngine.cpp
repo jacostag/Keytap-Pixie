@@ -224,12 +224,12 @@ private Q_SLOTS:
       const SceneHitInput withMug{
         side, true, QStringLiteral("black"),
         {QStringLiteral("coffee_mug"), QStringLiteral("desk_printer"), QStringLiteral("dual_monitor")},
-        QStringLiteral("classic_round"), bg, true
+        QStringLiteral("classic_round"), bg, true, QStringLiteral("corgi_pup"), false
       };
       const SceneHitInput emptyDesk{
         side, false, QStringLiteral("black"),
         {QStringLiteral("desk_mat"), QStringLiteral("mech_keyboard"), QStringLiteral("rgb_strip"), QStringLiteral("party_set")},
-        QStringLiteral("none"), QStringLiteral("none"), true
+        QStringLiteral("none"), QStringLiteral("none"), true, QStringLiteral("corgi_pup"), false
       };
 
       // Coffee mug (untouched priority & exact bounds)
@@ -249,7 +249,7 @@ private Q_SLOTS:
       QCOMPARE(hitTestScene(off + 58, 20, withMug), QStringLiteral("dual_monitor"));
       QCOMPARE(hitTestScene(off + 36, 25, withMug), QString());
       QCOMPARE(hitTestScene(off + 36, 25, SceneHitInput{
-        side, true, QStringLiteral("ultrawide"), {}, QStringLiteral("none"), bg, true
+        side, true, QStringLiteral("ultrawide"), {}, QStringLiteral("none"), bg, true, QStringLiteral("corgi_pup"), false
       }), QStringLiteral("monitor"));
 
       // Wall clock & side background only hit when equipped
@@ -509,6 +509,103 @@ private Q_SLOTS:
     companion.applyRemoteLiveState(resident.liveStateSnapshot());
     QCOMPARE(companion.todayKeystrokes(), resident.todayKeystrokes());
     QVERIFY(companion.inputPermissionDenied());
+  }
+
+  void testNewMascotsAndStateReactiveBehavior() {
+    GamificationEngine engine;
+    engine.setPreviewAllUnlocks(true);
+    engine.selectBackground(QStringLiteral("none"));
+    engine.setMascotRoaming(false);
+
+    // Every new mascot renders visibly and reacts differently across states (Idle vs Overdrive vs Snooze)
+    const QStringList newMascots = {
+      QStringLiteral("pixel_snake"),
+      QStringLiteral("fish_bowl"),
+      QStringLiteral("pixel_rat"),
+      QStringLiteral("pixel_spider"),
+    };
+    engine.selectMascot(QStringLiteral("none"));
+    const QImage noMascotSheet = renderSheet(engine);
+
+    for (const QString& id : newMascots) {
+      engine.selectMascot(id);
+      QCOMPARE(engine.equippedMascotId(), id);
+      const QImage sheet = renderSheet(engine);
+      const QRect region = keytap::isDesktopMascot(id)
+        ? QRect(12 + 44, 24, 18, 19)
+        : QRect(12 + 10, 42, 46, 18);
+      QVERIFY2(cellRegionDiffers(noMascotSheet, sheet, 0, 0, region), qPrintable(id));
+
+      // State-reactive check: row 6 (Snoozing) differs from row 3 (Overdrive)
+      const QImage idleCell = sheet.copy(0, 0 * 192, 264, 192);
+      const QImage overdriveCell = sheet.copy(0, 3 * 192, 264, 192);
+      const QImage snoozeCell = sheet.copy(0, 6 * 192, 264, 192);
+      const QRect pxRect(region.x() * 3, region.y() * 3, region.width() * 3, region.height() * 3);
+      QVERIFY2(overdriveCell.copy(pxRect) != snoozeCell.copy(pxRect), qPrintable(id));
+      QVERIFY2(idleCell.copy(pxRect) != snoozeCell.copy(pxRect), qPrintable(id));
+
+      // Roaming strip also reflects state row
+      SpriteSheetProvider provider(&engine);
+      QSize sz;
+      const QImage stripOverdrive = provider.requestImage(QStringLiteral("mascot/3?1"), &sz, QSize());
+      const QImage stripSnooze = provider.requestImage(QStringLiteral("mascot/6?1"), &sz, QSize());
+      QCOMPARE(sz, QSize(384, 60));
+      QVERIFY2(stripOverdrive != stripSnooze, qPrintable(id));
+    }
+  }
+
+  void testDesktopCatsAndFishBowlPlacement() {
+    GamificationEngine engine;
+    engine.setPreviewAllUnlocks(true);
+    engine.selectBackground(QStringLiteral("none")); // desk offset = 12
+    engine.setMascotRoaming(false);
+
+    engine.selectMascot(QStringLiteral("none"));
+    const QImage plain = renderSheet(engine);
+
+    const QStringList cats = {
+      QStringLiteral("floor_cat"),
+      QStringLiteral("calico_cat"),
+      QStringLiteral("orange_cat"),
+      QStringLiteral("neon_cat"),
+    };
+    for (const QString& catId : cats) {
+      engine.selectMascot(catId);
+      QVERIFY(engine.mascotOnDesktop());
+      QVERIFY(engine.mascotCanRoam());
+      QCOMPARE(engine.hitTestScene(12 + 50, 34), QStringLiteral("mascot"));
+      const QImage sheet = renderSheet(engine);
+      // Cat renders on top of the desk (y=26..42), NOT on the floor (y=46..58)
+      QVERIFY2(cellRegionDiffers(plain, sheet, 0, 0, QRect(12 + 42, 26, 20, 16)), qPrintable(catId));
+      QVERIFY2(!cellRegionDiffers(plain, sheet, 0, 0, QRect(12 + 12, 46, 40, 13)), qPrintable(catId));
+    }
+
+    // Fish in Globe sits on top of the desk and stays stationary even with Mascot Roaming enabled
+    engine.selectMascot(QStringLiteral("fish_bowl"));
+    QVERIFY(engine.mascotOnDesktop());
+    QVERIFY(!engine.mascotCanRoam());
+    engine.setMascotRoaming(true);
+    const QImage bowlRoaming = renderSheet(engine);
+    QVERIFY(cellRegionDiffers(plain, bowlRoaming, 0, 0, QRect(12 + 45, 28, 14, 14)));
+    QCOMPARE(engine.hitTestScene(12 + 51, 35), QStringLiteral("mascot"));
+  }
+
+  void testToggleOverlayClearsDndPause() {
+    GamificationEngine engine;
+    engine.setOverlayVisible(true);
+    engine.setDndPaused(true);
+    QVERIFY(!engine.effectiveOverlayVisible());
+
+    // Left-clicking tray while paused/hidden immediately restores visibility and clears DND
+    engine.toggleOverlay();
+    QVERIFY(engine.overlayVisible());
+    QVERIFY(!engine.dndPaused());
+    QVERIFY(engine.effectiveOverlayVisible());
+
+    // Left-clicking again hides/disables overlay
+    engine.toggleOverlay();
+    QVERIFY(!engine.overlayVisible());
+    QVERIFY(!engine.effectiveOverlayVisible());
   }
 };
 

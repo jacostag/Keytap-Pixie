@@ -958,7 +958,17 @@ void GamificationEngine::setOverlayVisible(bool visible) {
 }
 
 void GamificationEngine::toggleOverlay() {
-  setOverlayVisible(!m_overlayVisible);
+  if (effectiveOverlayVisible()) {
+    setOverlayVisible(false);
+    return;
+  }
+  const bool changed = !m_overlayVisible || m_dndPaused;
+  m_dndPaused = false;
+  m_overlayVisible = true;
+  if (changed) {
+    saveWidgetPosition();
+    Q_EMIT overlayChanged();
+  }
 }
 
 void GamificationEngine::setToggleWidgetShortcut(const QKeySequence& seq) {
@@ -1206,6 +1216,8 @@ void GamificationEngine::interactDeskProp(const QString& zone) {
     m_equippedWallClockId,
     m_equippedBackgroundId,
     hasMascot,
+    m_equippedMascotId,
+    m_mascotRoaming,
   };
   const QRect targetRect = keytap::scenePropRect(zone, hitInput);
   m_propSparkleRect = targetRect.isValid() ? QRectF(targetRect) : QRectF();
@@ -1217,6 +1229,20 @@ void GamificationEngine::interactDeskProp(const QString& zone) {
 QRectF GamificationEngine::mugRect() const {
   const bool hasSideBg = !m_equippedBackgroundId.isEmpty() && m_equippedBackgroundId != QLatin1String("none");
   return QRectF(keytap::mugHitRect(hasSideBg));
+}
+
+bool GamificationEngine::mascotOnDesktop() const {
+  return keytap::isDesktopMascot(m_equippedMascotId);
+}
+
+bool GamificationEngine::mascotCanRoam() const {
+  return keytap::mascotCanRoam(m_equippedMascotId);
+}
+
+QRectF GamificationEngine::mascotRect() const {
+  const bool hasSideBg = !m_equippedBackgroundId.isEmpty() && m_equippedBackgroundId != QLatin1String("none");
+  const QRect deskRect = keytap::desktopMascotHitRect(hasSideBg, m_equippedMascotId);
+  return deskRect.isValid() ? QRectF(deskRect) : QRectF();
 }
 
 QString GamificationEngine::hitTestScene(double gx, double gy) const {
@@ -1232,6 +1258,8 @@ QString GamificationEngine::hitTestScene(double gx, double gy) const {
     m_equippedWallClockId,
     m_equippedBackgroundId,
     hasMascot,
+    m_equippedMascotId,
+    m_mascotRoaming,
   });
 }
 
