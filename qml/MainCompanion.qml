@@ -1810,6 +1810,51 @@ Kirigami.ApplicationWindow {
             checkForConflictsAgainst: KQControls.ShortcutType.StandardShortcuts
             onKeySequenceModified: engine.pomodoroShortcut = keySequence
           }
+
+          ColumnLayout {
+            Kirigami.FormData.label: i18n("Updates:")
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            RowLayout {
+              spacing: 10
+              QQC2.Label {
+                text: i18n("v%1", engine.appVersion)
+                font.family: "JetBrains Mono"
+                opacity: 0.8
+              }
+              QQC2.Button {
+                text: engine.updateChecking ? i18n("Checking…") : i18n("Check Now")
+                icon.name: "view-refresh"
+                enabled: !engine.updateChecking
+                onClicked: engine.checkForUpdates()
+              }
+              QQC2.Button {
+                visible: engine.updateAvailable && engine.latestReleaseUrl !== ""
+                text: i18n("Go to v%1 Release", engine.latestReleaseVersion)
+                icon.name: "internet-web-browser"
+                highlighted: true
+                onClicked: Qt.openUrlExternally(engine.latestReleaseUrl)
+              }
+            }
+
+            Kirigami.InlineMessage {
+              Layout.fillWidth: true
+              visible: engine.updateMessageVisible && engine.updateMessage !== ""
+              type: engine.updateMessageType === "positive"
+                ? Kirigami.MessageType.Positive
+                : (engine.updateMessageType === "error"
+                    ? Kirigami.MessageType.Error
+                    : Kirigami.MessageType.Information)
+              text: engine.updateMessage
+              showCloseButton: true
+              onVisibleChanged: {
+                if (!visible && engine.updateMessageVisible) {
+                  engine.dismissUpdateMessage()
+                }
+              }
+            }
+          }
         }
       }
     }

@@ -2,6 +2,7 @@
 #include "ClockMath.hpp"
 #include "CustomizationCatalog.hpp"
 #include "SceneLayout.hpp"
+#include "UpdateChecker.hpp"
 
 #include <KConfigGroup>
 #include <KSharedConfig>
@@ -16,6 +17,9 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QRandomGenerator>
 #include <QScreen>
 #include <QStandardPaths>
@@ -188,6 +192,10 @@ GamificationEngine::GamificationEngine(QObject* parent) : QObject(parent) {
     m_celebrationMessage.clear();
     Q_EMIT reactionChanged();
   });
+
+  m_updateMessageTimer.setSingleShot(true);
+  m_updateMessageTimer.setInterval(5000);
+  connect(&m_updateMessageTimer, &QTimer::timeout, this, &GamificationEngine::dismissUpdateMessage);
 
   m_historyFlushTimer.setInterval(2000);
   m_historyFlushTimer.setSingleShot(true);
@@ -1293,6 +1301,93 @@ void GamificationEngine::setNotificationsEnabled(bool enabled) {
   m_notificationsEnabled = enabled;
   persistCustomization();
   Q_EMIT configChanged();
+}
+
+QString GamificationEngine::appVersion() const {
+#ifdef KEYTAP_VERSION
+  return QStringLiteral(KEYTAP_VERSION);
+#else
+  return QStringLiteral("0.0.0");
+#endif
+}
+
+void GamificationEngine::dismissUpdateMessage() {
+  m_updateMessageTimer.stop();
+  if (!m_updateMessageVisible) {
+    return;
+  }
+  m_updateMessageVisible = false;
+  Q_EMIT updateStatusChanged();
+}
+
+void GamificationEngine::applyUpdateCheckPayload(const QByteArray& payload, const QString& errorMessage) {
+  m_updateChecking = false;
+
+  if (!errorMessage.isEmpty()) {
+    m_updateMessage = QStringLiteral("Could not check for updates: %1").arg(errorMessage);
+    m_updateMessageType = QStringLiteral("error");
+    m_updateMessageVisible = true;
+    m_updateMessageTimer.start();
+    Q_EMIT updateStatusChanged();
+    return;
+  }
+
+  const keytap::LatestReleaseInfo info = keytap::parseLatestReleaseJson(payload);
+  if (!info.valid) {
+    m_updateMessage = QStringLiteral("Could not read latest release information.");
+    m_updateMessageType = QStringLiteral("error");
+    m_updateMessageVisible = true;
+    m_updateMessageTimer.start();
+    Q_EMIT updateStatusChanged();
+    return;
+  }
+
+  if (keytap::compareVersions(info.version, appVersion()) > 0) {
+    m_updateAvailable = true;
+    m_latestReleaseVersion = info.version;
+    m_latestReleaseUrl = info.releaseUrl;
+    m_updateMessage = QStringLiteral("New version v%1 is available (current: v%2).").arg(info.version, appVersion());
+    m_updateMessageType = QStringLiteral("positive");
+  } else {
+    m_updateAvailable = false;
+    m_latestReleaseVersion = info.version;
+    m_latestReleaseUrl = info.releaseUrl;
+    m_updateMessage = QStringLiteral("You're up to date (v%1).").arg(appVersion());
+    m_updateMessageType = QStringLiteral("info");
+  }
+
+  m_updateMessageVisible = true;
+  m_updateMessageTimer.start();
+  Q_EMIT updateStatusChanged();
+}
+
+void GamificationEngine::checkForUpdates() {
+  if (m_updateChecking) {
+    return;
+  }
+
+  m_updateChecking = true;
+  m_updateMessageTimer.stop();
+  m_updateMessageVisible = false;
+  Q_EMIT updateStatusChanged();
+
+  if (!m_networkManager) {
+    m_networkManager = new QNetworkAccessManager(this);
+  }
+
+  QNetworkRequest request{QUrl(keytap::latestReleaseApiUrl())};
+  request.setTransferTimeout(10000);
+  request.setRawHeader("Accept", "application/vnd.github+json");
+  request.setRawHeader("User-Agent", QStringLiteral("Keytap/%1").arg(appVersion()).toUtf8());
+
+  QNetworkReply* reply = m_networkManager->get(request);
+  connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+    const QByteArray body = reply->readAll();
+    const auto err = reply->error();
+    const QString errStr = (err == QNetworkReply::NoError) ? QString() : reply->errorString();
+    reply->deleteLater();
+    applyUpdateCheckPayload(body, errStr);
+  });
 }
 
 void GamificationEngine::setInputStatus(int keyboardCount, bool permissionDenied) {

@@ -9,6 +9,7 @@
 #include "KeyPulseMonitor.hpp"
 #include "SceneLayout.hpp"
 #include "SpriteSheetProvider.hpp"
+#include "UpdateChecker.hpp"
 #include <QFile>
 #include <QSignalSpy>
 #include <linux/input-event-codes.h>
@@ -606,6 +607,66 @@ private Q_SLOTS:
     engine.toggleOverlay();
     QVERIFY(!engine.overlayVisible());
     QVERIFY(!engine.effectiveOverlayVisible());
+  }
+
+  void testUpdateCheckerParsingAndState() {
+    using keytap::compareVersions;
+    using keytap::parseLatestReleaseJson;
+
+    QVERIFY(compareVersions(QStringLiteral("v1.4.0"), QStringLiteral("1.3.2")) > 0);
+    QVERIFY(compareVersions(QStringLiteral("1.3.2"), QStringLiteral("v1.3.2")) == 0);
+    QVERIFY(compareVersions(QStringLiteral("1.3.1"), QStringLiteral("1.3.2")) < 0);
+    QVERIFY(compareVersions(QStringLiteral("1.4.0"), QStringLiteral("1.4.0-rc1")) > 0);
+
+    const auto parsed = parseLatestReleaseJson(QByteArrayLiteral(
+      "{\"tag_name\":\"v9.9.9\",\"html_url\":\"https://github.com/jacostag/Keytap-Pixie/releases/tag/v9.9.9\"}"
+    ));
+    QVERIFY(parsed.valid);
+    QCOMPARE(parsed.version, QStringLiteral("9.9.9"));
+    QCOMPARE(parsed.releaseUrl, QStringLiteral("https://github.com/jacostag/Keytap-Pixie/releases/tag/v9.9.9"));
+
+    // Untrusted non-GitHub URL falls back to official releases/latest page
+    const auto fallback = parseLatestReleaseJson(QByteArrayLiteral(
+      "{\"tag_name\":\"v2.0.0\",\"html_url\":\"http://example.com/phish\"}"
+    ));
+    QVERIFY(fallback.valid);
+    QCOMPARE(fallback.releaseUrl, keytap::latestReleaseWebUrl());
+    QVERIFY(!parseLatestReleaseJson(QByteArrayLiteral("not json")).valid);
+
+    GamificationEngine engine;
+    QVERIFY(!engine.appVersion().isEmpty());
+
+    // Newer release sets updateAvailable + visible positive message
+    engine.applyUpdateCheckPayload(QByteArrayLiteral(
+      "{\"tag_name\":\"v99.0.0\",\"html_url\":\"https://github.com/jacostag/Keytap-Pixie/releases/tag/v99.0.0\"}"
+    ));
+    QVERIFY(engine.updateAvailable());
+    QCOMPARE(engine.latestReleaseVersion(), QStringLiteral("99.0.0"));
+    QCOMPARE(engine.latestReleaseUrl(), QStringLiteral("https://github.com/jacostag/Keytap-Pixie/releases/tag/v99.0.0"));
+    QVERIFY(engine.updateMessageVisible());
+    QCOMPARE(engine.updateMessageType(), QStringLiteral("positive"));
+
+    // Dismissing the 5-second message hides the banner while preserving the release button
+    engine.dismissUpdateMessage();
+    QVERIFY(!engine.updateMessageVisible());
+    QVERIFY(engine.updateAvailable());
+    QCOMPARE(engine.latestReleaseVersion(), QStringLiteral("99.0.0"));
+
+    // Up-to-date release clears updateAvailable and shows info message
+    engine.applyUpdateCheckPayload(
+      QStringLiteral("{\"tag_name\":\"v%1\",\"html_url\":\"https://github.com/jacostag/Keytap-Pixie/releases/tag/v%1\"}")
+        .arg(engine.appVersion())
+        .toUtf8()
+    );
+    QVERIFY(!engine.updateAvailable());
+    QVERIFY(engine.updateMessageVisible());
+    QCOMPARE(engine.updateMessageType(), QStringLiteral("info"));
+
+    // Network error shows error message
+    engine.applyUpdateCheckPayload(QByteArray(), QStringLiteral("Host not found"));
+    QVERIFY(engine.updateMessageVisible());
+    QCOMPARE(engine.updateMessageType(), QStringLiteral("error"));
+    QVERIFY(engine.updateMessage().contains(QStringLiteral("Host not found")));
   }
 };
 
