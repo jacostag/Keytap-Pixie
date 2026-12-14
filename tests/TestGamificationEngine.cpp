@@ -369,6 +369,52 @@ private Q_SLOTS:
     QVERIFY(!engine.autostartEnabled());
     QVERIFY(!QFile::exists(desktopPath));
   }
+
+  void testSingleRowSpriteMatchesFullSheet() {
+    GamificationEngine engine;
+    engine.setPreviewAllUnlocks(true);
+    engine.equipPack(QStringLiteral("space_station"));
+    SpriteSheetProvider provider(&engine);
+
+    QSize fullSz;
+    const QImage fullSheet = provider.requestImage(QStringLiteral("sheet?1"), &fullSz, QSize());
+    QCOMPARE(fullSz, QSize(1056, 1536));
+
+    QSize rowSz;
+    const QImage row2 = provider.requestImage(QStringLiteral("row/2?1"), &rowSz, QSize());
+    QCOMPARE(rowSz, QSize(1056, 192));
+    QCOMPARE(row2, fullSheet.copy(0, 2 * 192, 1056, 192));
+  }
+
+  void testCompanionModeSyncAndConfigReload() {
+    GamificationEngine resident;
+    resident.onKeyPulseBatch(42, 120.0);
+    resident.setInputStatus(0, true);
+    const quint64 residentKeysBefore = resident.todayKeystrokes();
+
+    GamificationEngine companion;
+    companion.setCompanionMode(true);
+    QSignalSpy savedSpy(&companion, &GamificationEngine::externalConfigSaved);
+    QSignalSpy pomoSpy(&companion, &GamificationEngine::pomodoroActionRequested);
+
+    companion.setDailyGoal(7500);
+    QCOMPARE(savedSpy.count(), 1);
+    companion.selectMonitor(QStringLiteral("crt"));
+    QVERIFY(savedSpy.count() >= 2);
+    companion.togglePomodoro();
+    QCOMPARE(pomoSpy.count(), 1);
+
+    // Resident reloads config from disk without losing live keystroke totals
+    resident.reloadConfigFromDisk();
+    QCOMPARE(resident.dailyGoal(), 7500);
+    QCOMPARE(resident.equippedMonitorId(), QStringLiteral("crt"));
+    QCOMPARE(resident.todayKeystrokes(), residentKeysBefore);
+
+    // Companion pulls live runtime snapshot from resident
+    companion.applyRemoteLiveState(resident.liveStateSnapshot());
+    QCOMPARE(companion.todayKeystrokes(), resident.todayKeystrokes());
+    QVERIFY(companion.inputPermissionDenied());
+  }
 };
 
 QTEST_MAIN(TestGamificationEngine)
