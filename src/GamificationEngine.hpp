@@ -77,6 +77,7 @@ class GamificationEngine : public QObject {
   // Living reactions & celebrations
   Q_PROPERTY(bool mascotHappy READ mascotHappy NOTIFY reactionChanged)
   Q_PROPERTY(bool propSparkleActive READ propSparkleActive NOTIFY reactionChanged)
+  Q_PROPERTY(QRectF propSparkleRect READ propSparkleRect NOTIFY reactionChanged)
   Q_PROPERTY(bool steamBoostActive READ steamBoostActive NOTIFY reactionChanged)
   Q_PROPERTY(bool celebrating READ celebrating NOTIFY reactionChanged)
   Q_PROPERTY(QString celebrationMessage READ celebrationMessage NOTIFY reactionChanged)
@@ -103,6 +104,7 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(QStringList equippedAccessories READ equippedAccessories NOTIFY customizationChanged)
   Q_PROPERTY(QString customColorHex READ customColorHex NOTIFY customizationChanged)
   Q_PROPERTY(bool showCoffeeSteam READ showCoffeeSteam WRITE setShowCoffeeSteam NOTIFY customizationChanged)
+  Q_PROPERTY(bool deskLampOn READ deskLampOn WRITE setDeskLampOn NOTIFY customizationChanged)
   Q_PROPERTY(bool previewAllUnlocks READ previewAllUnlocks WRITE setPreviewAllUnlocks NOTIFY customizationChanged)
   Q_PROPERTY(bool dailyRandomize READ dailyRandomize WRITE setDailyRandomize NOTIFY customizationChanged)
   Q_PROPERTY(int spriteRevision READ spriteRevision NOTIFY spriteRevisionChanged)
@@ -237,6 +239,7 @@ public:
 
   bool mascotHappy() const noexcept { return m_mascotHappy; }
   bool propSparkleActive() const noexcept { return m_propSparkleActive; }
+  QRectF propSparkleRect() const noexcept { return m_propSparkleRect; }
   bool steamBoostActive() const noexcept { return m_steamBoostActive; }
   bool celebrating() const noexcept { return m_celebrating; }
   QString celebrationMessage() const { return m_celebrationMessage; }
@@ -264,6 +267,8 @@ public:
   QString customColorHex() const { return m_customColorHex; }
   bool showCoffeeSteam() const noexcept { return m_showCoffeeSteam; }
   void setShowCoffeeSteam(bool enabled);
+  bool deskLampOn() const noexcept { return m_deskLampOn; }
+  void setDeskLampOn(bool on);
   bool previewAllUnlocks() const noexcept { return m_previewAllUnlocks; }
   void setPreviewAllUnlocks(bool enabled);
   bool dailyRandomize() const noexcept { return m_dailyRandomize; }
@@ -429,6 +434,7 @@ private:
   bool m_mascotHappy = false;
   QTimer m_mascotReactionTimer;
   bool m_propSparkleActive = false;
+  QRectF m_propSparkleRect;
   bool m_steamBoostActive = false;
   QTimer m_propReactionTimer;
   QTimer m_fullscreenPollTimer;
@@ -467,6 +473,7 @@ private:
   };
   QString m_customColorHex;
   bool m_showCoffeeSteam = true;
+  bool m_deskLampOn = true;
   bool m_previewAllUnlocks = false;
   bool m_dailyRandomize = false;
   int m_spriteRevision = 1;
