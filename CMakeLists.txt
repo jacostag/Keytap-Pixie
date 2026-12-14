@@ -91,10 +91,6 @@ install(TARGETS keytap-ui ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
 install(PROGRAMS org.kde.keytap.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(FILES assets/icons/org.kde.keytap.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/apps)
 install(FILES assets/icons/org.kde.keytap.png DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/256x256/apps)
-install(FILES assets/icons/tray-enabled-dark.svg RENAME keytap-tray-enabled-dark.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/status)
-install(FILES assets/icons/tray-disabled-dark.svg RENAME keytap-tray-disabled-dark.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/status)
-install(FILES assets/icons/tray-enabled-light.svg RENAME keytap-tray-enabled-light.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/status)
-install(FILES assets/icons/tray-disabled-light.svg RENAME keytap-tray-disabled-light.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/status)
 
 # 2. Optional Plasma 6 Plasmoid Applet wrapper
 plasma_install_package(plasmoid org.kde.keytap.applet)

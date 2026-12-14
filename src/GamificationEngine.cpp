@@ -5,6 +5,7 @@
 
 #include <KConfigGroup>
 #include <KSharedConfig>
+#include <kconfig_version.h>
 #include <QDBusConnection>
 #include <QDBusInterface>
 #include <QDBusReply>
@@ -23,6 +24,14 @@
 #include <QtMath>
 
 namespace {
+inline void syncConfig(const KSharedConfig::Ptr& cfg) {
+#if KCONFIG_VERSION >= QT_VERSION_CHECK(6, 33, 0)
+  cfg->syncNow();
+#else
+  cfg->sync();
+#endif
+}
+
 struct RankEntry {
   int level;
   quint64 minXp;
@@ -768,7 +777,7 @@ void GamificationEngine::setToggleWidgetShortcut(const QKeySequence& seq) {
   auto cfg = KSharedConfig::openConfig(QStringLiteral("keytaprc"));
   KConfigGroup scGroup = cfg->group(QStringLiteral("Shortcuts"));
   scGroup.writeEntry("ToggleWidget", m_toggleWidgetShortcut.toString(QKeySequence::PortableText));
-  cfg->sync();
+  syncConfig(cfg);
   Q_EMIT shortcutsChanged();
 }
 
@@ -778,7 +787,7 @@ void GamificationEngine::setPomodoroShortcut(const QKeySequence& seq) {
   auto cfg = KSharedConfig::openConfig(QStringLiteral("keytaprc"));
   KConfigGroup scGroup = cfg->group(QStringLiteral("Shortcuts"));
   scGroup.writeEntry("TogglePomodoro", m_pomodoroShortcut.toString(QKeySequence::PortableText));
-  cfg->sync();
+  syncConfig(cfg);
   Q_EMIT shortcutsChanged();
 }
 
@@ -1828,7 +1837,7 @@ void GamificationEngine::persistStats() {
   if (m_lastActiveDate.isValid()) {
     statsGroup.writeEntry("LastActiveDate", m_lastActiveDate.toString(Qt::ISODate));
   }
-  cfg->sync();
+  syncConfig(cfg);
 }
 
 void GamificationEngine::loadHistoryJson() {
@@ -1908,7 +1917,7 @@ void GamificationEngine::saveWidgetPosition() {
   uiGroup.writeEntry("TargetScreen", m_targetScreenName);
   uiGroup.writeEntry("AutoHideFullscreen", m_autoHideFullscreen);
   uiGroup.writeEntry("OnboardingDismissed", m_onboardingDismissed);
-  cfg->sync();
+  syncConfig(cfg);
 }
 
 void GamificationEngine::persistCustomization() {
@@ -1932,5 +1941,5 @@ void GamificationEngine::persistCustomization() {
   customGroup.writeEntry("PreviewAllUnlocks", m_previewAllUnlocks);
   customGroup.writeEntry("DailyRandomize", m_dailyRandomize);
   customGroup.writeEntry("NotificationsEnabled", m_notificationsEnabled);
-  cfg->sync();
+  syncConfig(cfg);
 }

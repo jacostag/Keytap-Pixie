@@ -21,7 +21,6 @@
 #include <QRegion>
 #include <QScreen>
 #include <QStyleHints>
-#include <QTimer>
 
 class KeytapDBusBridge : public QObject {
     Q_OBJECT

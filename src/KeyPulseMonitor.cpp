@@ -184,7 +184,6 @@ void KeyPulseMonitor::drainDevice(const QString& path) {
       flags = LIBEVDEV_READ_FLAG_NORMAL;
       if (isCountableKeyEvent(ev.type, ev.code, ev.value)) {
         ++m_pendingDelta;
-        ++m_sessionTotal;
         m_pulseWindowMs.push_back(QDateTime::currentMSecsSinceEpoch());
       }
       continue;
