@@ -1,7 +1,7 @@
 %global debug_package %{nil}
 
 Name:           keytap
-Version:        1.4.0
+Version:        1.4.1
 Release:        1%{?dist}
 Summary:        Privacy-first gamified keystroke companion for KDE Plasma 6
 
@@ -81,6 +81,9 @@ EOF
 %{_datadir}/plasma/plasmoids/org.kde.keytap.applet
 
 %changelog
+* Mon Dec 14 2026 Keytap Maintainers <maintainers@keytap.local> - 1.4.1-1
+- v1.4.1: Restored bundled application and system tray SVG icons in Release builds
+
 * Mon Dec 14 2026 Keytap Maintainers <maintainers@keytap.local> - 1.4.0-1
 - v1.4.0: Single-process low-memory redesign (no systemd service), 4 new mascots and desktop cats, animated 3D/inkjet printers, real-time clocks, interactive desk props, tray toggle, global shortcuts, and Check for Updates
 
