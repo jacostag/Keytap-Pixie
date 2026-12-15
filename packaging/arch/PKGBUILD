@@ -1,6 +1,6 @@
 # Maintainer: Keytap Contributors
 pkgname=keytap
-pkgver=1.3.2
+pkgver=1.4.0
 pkgrel=1
 pkgdesc='Privacy-first gamified keystroke companion for KDE Plasma 6 and Wayland'
 arch=('x86_64')
@@ -14,6 +14,8 @@ depends=(
   'kconfig'
   'kirigami'
   'kstatusnotifieritem'
+  'kglobalaccel'
+  'kdeclarative'
   'libplasma'
   'layer-shell-qt'
   'libevdev'
@@ -23,6 +25,7 @@ makedepends=(
   'extra-cmake-modules'
   'pkgconf'
 )
+options=('!debug' 'strip')
 install='keytap.install'
 source=()
 sha256sums=()
@@ -49,7 +52,8 @@ build() {
   cmake -S "${src_root}" -B "${srcdir}/build" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr \
-    -DBUILD_TESTING=OFF
+    -DBUILD_TESTING=OFF \
+    -DKEYTAP_BUILD_TESTS=OFF
 
   cmake --build "${srcdir}/build"
 }
@@ -58,7 +62,7 @@ package() {
   local src_root
   src_root="$(_locate_src)"
 
-  DESTDIR="${pkgdir}" cmake --install "${srcdir}/build"
+  DESTDIR="${pkgdir}" cmake --install "${srcdir}/build" --strip
 
   if [[ -f "${src_root}/LICENSE" ]]; then
     install -Dm644 "${src_root}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"

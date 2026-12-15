@@ -1,5 +1,13 @@
 # Changelog
 
+## [v1.4.0] - 2026-12-14
+- **Simpler & Much Lighter**: Runs as a single app with no separate background service needed, using far less memory while sitting on your desktop.
+- **New Mascots & Desktop Cats**: Added 4 new mascots (Fish in Globe, Snake, Rat, and a dangling Web Spider), moved cats onto the top of your desk, and made every mascot react to your typing mood.
+- **Animated Printers & Real-Time Clocks**: Added an animated 3D Printer Workbench, a Desk Inkjet Printer, and analog wall clocks that tell the real time.
+- **Smarter Clickable Desk & Tray Controls**: Click the architect lamp to toggle its light, windows to switch weather, the monitor to change screens, and left-click the tray icon to show or hide your widget.
+- **Global Keyboard Shortcuts**: Set custom KDE shortcuts in Settings to show or hide the widget and start or pause Pomodoro from anywhere.
+- **Check for Updates**: Check for new releases directly from Settings with a button to jump straight to the latest download.
+
 ## [v1.3.2] - 2026-12-10
 - **New Minimalist App Icon (`org.kde.keytap`)**: Added a crisp, flat zero-gradient KDE Breeze app icon (dark sculpted keycap on Breeze Blue with companion smile and gold pulse dot) for the application launcher, window icon, and Plasma plasmoid.
 

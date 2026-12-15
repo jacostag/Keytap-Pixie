@@ -1,13 +1,17 @@
 #pragma once
 
 #include <QDate>
+#include <QKeySequence>
 #include <QMap>
 #include <QObject>
 #include <QQmlEngine>
+#include <QRectF>
 #include <QSet>
 #include <QStringList>
 #include <QTimer>
 #include <QVariantList>
+
+class QNetworkAccessManager;
 
 struct PeriodBucket {
   quint64 keys = 0;
@@ -41,7 +45,6 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(quint64 xp READ xp NOTIFY statsChanged)
   Q_PROPERTY(int level READ level NOTIFY statsChanged)
   Q_PROPERTY(QString rankTitle READ rankTitle NOTIFY statsChanged)
-  Q_PROPERTY(int comboCount READ comboCount NOTIFY activityChanged)
   Q_PROPERTY(double comboMultiplier READ comboMultiplier NOTIFY activityChanged)
   Q_PROPERTY(int currentStreakDays READ currentStreakDays NOTIFY statsChanged)
   Q_PROPERTY(int dailyGoal READ dailyGoal WRITE setDailyGoal NOTIFY configChanged)
@@ -66,12 +69,27 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(bool dndPaused READ dndPaused WRITE setDndPaused NOTIFY overlayChanged)
   Q_PROPERTY(bool effectiveOverlayVisible READ effectiveOverlayVisible NOTIFY overlayChanged)
   Q_PROPERTY(bool onboardingDismissed READ onboardingDismissed NOTIFY overlayChanged)
+  Q_PROPERTY(int monitoredKeyboards READ monitoredKeyboards NOTIFY inputStatusChanged)
+  Q_PROPERTY(bool inputPermissionDenied READ inputPermissionDenied NOTIFY inputStatusChanged)
   Q_PROPERTY(bool autostartEnabled READ autostartEnabled WRITE setAutostartEnabled NOTIFY configChanged)
   Q_PROPERTY(bool notificationsEnabled READ notificationsEnabled WRITE setNotificationsEnabled NOTIFY configChanged)
+  Q_PROPERTY(QKeySequence toggleWidgetShortcut READ toggleWidgetShortcut WRITE setToggleWidgetShortcut NOTIFY shortcutsChanged)
+  Q_PROPERTY(QKeySequence pomodoroShortcut READ pomodoroShortcut WRITE setPomodoroShortcut NOTIFY shortcutsChanged)
+
+  // On-demand Update Checker
+  Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
+  Q_PROPERTY(bool updateChecking READ updateChecking NOTIFY updateStatusChanged)
+  Q_PROPERTY(bool updateAvailable READ updateAvailable NOTIFY updateStatusChanged)
+  Q_PROPERTY(QString latestReleaseVersion READ latestReleaseVersion NOTIFY updateStatusChanged)
+  Q_PROPERTY(QString latestReleaseUrl READ latestReleaseUrl NOTIFY updateStatusChanged)
+  Q_PROPERTY(QString updateMessage READ updateMessage NOTIFY updateStatusChanged)
+  Q_PROPERTY(QString updateMessageType READ updateMessageType NOTIFY updateStatusChanged)
+  Q_PROPERTY(bool updateMessageVisible READ updateMessageVisible NOTIFY updateStatusChanged)
 
   // Living reactions & celebrations
   Q_PROPERTY(bool mascotHappy READ mascotHappy NOTIFY reactionChanged)
   Q_PROPERTY(bool propSparkleActive READ propSparkleActive NOTIFY reactionChanged)
+  Q_PROPERTY(QRectF propSparkleRect READ propSparkleRect NOTIFY reactionChanged)
   Q_PROPERTY(bool steamBoostActive READ steamBoostActive NOTIFY reactionChanged)
   Q_PROPERTY(bool celebrating READ celebrating NOTIFY reactionChanged)
   Q_PROPERTY(QString celebrationMessage READ celebrationMessage NOTIFY reactionChanged)
@@ -98,9 +116,14 @@ class GamificationEngine : public QObject {
   Q_PROPERTY(QStringList equippedAccessories READ equippedAccessories NOTIFY customizationChanged)
   Q_PROPERTY(QString customColorHex READ customColorHex NOTIFY customizationChanged)
   Q_PROPERTY(bool showCoffeeSteam READ showCoffeeSteam WRITE setShowCoffeeSteam NOTIFY customizationChanged)
+  Q_PROPERTY(bool deskLampOn READ deskLampOn WRITE setDeskLampOn NOTIFY customizationChanged)
   Q_PROPERTY(bool previewAllUnlocks READ previewAllUnlocks WRITE setPreviewAllUnlocks NOTIFY customizationChanged)
   Q_PROPERTY(bool dailyRandomize READ dailyRandomize WRITE setDailyRandomize NOTIFY customizationChanged)
   Q_PROPERTY(int spriteRevision READ spriteRevision NOTIFY spriteRevisionChanged)
+  Q_PROPERTY(QRectF mugRect READ mugRect NOTIFY spriteRevisionChanged)
+  Q_PROPERTY(bool mascotOnDesktop READ mascotOnDesktop NOTIFY customizationChanged)
+  Q_PROPERTY(bool mascotCanRoam READ mascotCanRoam NOTIFY customizationChanged)
+  Q_PROPERTY(QRectF mascotRect READ mascotRect NOTIFY spriteRevisionChanged)
 
   Q_PROPERTY(QVariantList charactersModel READ charactersModel NOTIFY customizationChanged)
   Q_PROPERTY(QVariantList outfitsModel READ outfitsModel NOTIFY customizationChanged)
@@ -151,6 +174,11 @@ public:
   explicit GamificationEngine(QObject* parent = nullptr);
   ~GamificationEngine() override;
 
+  void setCompanionMode(bool enabled);
+  void reloadConfigFromDisk();
+  QVariantMap liveStateSnapshot() const;
+  void applyRemoteLiveState(const QVariantMap& state);
+
   quint64 totalKeystrokes() const noexcept { return m_totalKeystrokes; }
   quint64 todayKeystrokes() const noexcept { return m_todayKeystrokes; }
   quint64 todayXp() const noexcept { return m_todayXp; }
@@ -174,7 +202,6 @@ public:
   quint64 xp() const noexcept { return m_xp; }
   int level() const noexcept;
   QString rankTitle() const;
-  int comboCount() const noexcept { return m_comboCount; }
   double comboMultiplier() const noexcept;
   int currentStreakDays() const noexcept { return m_currentStreakDays; }
   int dailyGoal() const noexcept { return m_dailyGoal; }
@@ -182,6 +209,10 @@ public:
 
   bool overlayVisible() const noexcept { return m_overlayVisible; }
   void setOverlayVisible(bool visible);
+  QKeySequence toggleWidgetShortcut() const noexcept { return m_toggleWidgetShortcut; }
+  void setToggleWidgetShortcut(const QKeySequence& seq);
+  QKeySequence pomodoroShortcut() const noexcept { return m_pomodoroShortcut; }
+  void setPomodoroShortcut(const QKeySequence& seq);
   int widgetMarginRight() const noexcept { return m_marginRight; }
   int widgetMarginBottom() const noexcept { return m_marginBottom; }
   int widgetScale() const noexcept { return m_widgetScale; }
@@ -214,13 +245,26 @@ public:
     return m_overlayVisible && !m_dndPaused && !(m_autoHideFullscreen && m_fullscreenSuppressed);
   }
   bool onboardingDismissed() const noexcept { return m_onboardingDismissed; }
+  int monitoredKeyboards() const noexcept { return m_monitoredKeyboards; }
+  bool inputPermissionDenied() const noexcept { return m_inputPermissionDenied; }
   bool autostartEnabled() const;
   void setAutostartEnabled(bool enabled);
   bool notificationsEnabled() const noexcept { return m_notificationsEnabled; }
   void setNotificationsEnabled(bool enabled);
 
+  QString appVersion() const;
+  bool updateChecking() const noexcept { return m_updateChecking; }
+  bool updateAvailable() const noexcept { return m_updateAvailable; }
+  QString latestReleaseVersion() const { return m_latestReleaseVersion; }
+  QString latestReleaseUrl() const { return m_latestReleaseUrl; }
+  QString updateMessage() const { return m_updateMessage; }
+  QString updateMessageType() const { return m_updateMessageType; }
+  bool updateMessageVisible() const noexcept { return m_updateMessageVisible; }
+  void applyUpdateCheckPayload(const QByteArray& payload, const QString& errorMessage = QString());
+
   bool mascotHappy() const noexcept { return m_mascotHappy; }
   bool propSparkleActive() const noexcept { return m_propSparkleActive; }
+  QRectF propSparkleRect() const noexcept { return m_propSparkleRect; }
   bool steamBoostActive() const noexcept { return m_steamBoostActive; }
   bool celebrating() const noexcept { return m_celebrating; }
   QString celebrationMessage() const { return m_celebrationMessage; }
@@ -248,11 +292,17 @@ public:
   QString customColorHex() const { return m_customColorHex; }
   bool showCoffeeSteam() const noexcept { return m_showCoffeeSteam; }
   void setShowCoffeeSteam(bool enabled);
+  bool deskLampOn() const noexcept { return m_deskLampOn; }
+  void setDeskLampOn(bool on);
   bool previewAllUnlocks() const noexcept { return m_previewAllUnlocks; }
   void setPreviewAllUnlocks(bool enabled);
   bool dailyRandomize() const noexcept { return m_dailyRandomize; }
   void setDailyRandomize(bool enabled);
   int spriteRevision() const noexcept { return m_spriteRevision; }
+  QRectF mugRect() const;
+  bool mascotOnDesktop() const;
+  bool mascotCanRoam() const;
+  QRectF mascotRect() const;
 
   QVariantList charactersModel() const;
   QVariantList outfitsModel() const;
@@ -285,11 +335,16 @@ public:
   Q_INVOKABLE void snapToCorner(const QString& corner, int screenW, int screenH, int winW, int winH);
   Q_INVOKABLE void resetWidgetPosition();
   Q_INVOKABLE void dismissOnboarding();
+  Q_INVOKABLE void requestRescanKeyboards() { Q_EMIT rescanKeyboardsRequested(); }
   Q_INVOKABLE void requestShowCompanion() { Q_EMIT companionRequested(); }
   Q_INVOKABLE void petMascot();
   Q_INVOKABLE void interactDeskProp(const QString& zone);
+  Q_INVOKABLE QString hitTestScene(double gx, double gy) const;
   Q_INVOKABLE void togglePomodoro();
   Q_INVOKABLE void resetPomodoro();
+  Q_INVOKABLE void toggleOverlay();
+  Q_INVOKABLE void checkForUpdates();
+  Q_INVOKABLE void dismissUpdateMessage();
   Q_INVOKABLE QString exportStatsCsv() const;
   Q_INVOKABLE QString exportStatsJson() const;
 
@@ -310,9 +365,11 @@ public:
   Q_INVOKABLE void loadPreset(const QString& id);
   Q_INVOKABLE void deletePreset(const QString& id);
   Q_INVOKABLE void randomizeSelection();
+  void refreshClockIfNeeded(const QTime& now);
 
 public Q_SLOTS:
   void onKeyPulseBatch(quint32 deltaCount, double rollingKpm);
+  void setInputStatus(int keyboardCount, bool permissionDenied);
 
 Q_SIGNALS:
   void statsChanged();
@@ -320,11 +377,17 @@ Q_SIGNALS:
   void configChanged();
   void overlayChanged();
   void companionRequested();
+  void inputStatusChanged();
+  void rescanKeyboardsRequested();
   void customizationChanged();
   void spriteRevisionChanged();
   void reactionChanged();
   void pomodoroChanged();
   void presetsChanged();
+  void shortcutsChanged();
+  void updateStatusChanged();
+  void externalConfigSaved();
+  void pomodoroActionRequested(const QString& action);
 
 private:
   void loadFromKConfig();
@@ -362,6 +425,7 @@ private:
   int m_lastLevel = 1;
   QDate m_lastActiveDate;
   int m_lastRenderedHour = -1;
+  int m_lastClockKey = -1;
   QSet<QString> m_unlockedAchievements;
 
   QMap<QString, PeriodBucket> m_hourlyHistory;
@@ -371,9 +435,13 @@ private:
   QMap<QString, PeriodBucket> m_yearlyHistory;
   QVariantList m_savedPresets;
   bool m_historyDirty = false;
+  int m_historyRevision = 0;
+  bool m_companionMode = false;
   QTimer m_historyFlushTimer;
 
   bool m_overlayVisible = true;
+  QKeySequence m_toggleWidgetShortcut;
+  QKeySequence m_pomodoroShortcut;
   int m_marginRight = 28;
   int m_marginBottom = 56;
   int m_widgetScale = 1;
@@ -390,11 +458,24 @@ private:
   bool m_fullscreenSuppressed = false;
   bool m_dndPaused = false;
   bool m_onboardingDismissed = false;
+  int m_monitoredKeyboards = 0;
+  bool m_inputPermissionDenied = false;
   bool m_notificationsEnabled = true;
+
+  QNetworkAccessManager* m_networkManager = nullptr;
+  bool m_updateChecking = false;
+  bool m_updateAvailable = false;
+  QString m_latestReleaseVersion;
+  QString m_latestReleaseUrl;
+  QString m_updateMessage;
+  QString m_updateMessageType = QStringLiteral("info");
+  bool m_updateMessageVisible = false;
+  QTimer m_updateMessageTimer;
 
   bool m_mascotHappy = false;
   QTimer m_mascotReactionTimer;
   bool m_propSparkleActive = false;
+  QRectF m_propSparkleRect;
   bool m_steamBoostActive = false;
   QTimer m_propReactionTimer;
   QTimer m_fullscreenPollTimer;
@@ -433,6 +514,7 @@ private:
   };
   QString m_customColorHex;
   bool m_showCoffeeSteam = true;
+  bool m_deskLampOn = true;
   bool m_previewAllUnlocks = false;
   bool m_dailyRandomize = false;
   int m_spriteRevision = 1;

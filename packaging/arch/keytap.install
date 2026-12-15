@@ -3,19 +3,18 @@ post_install() {
 ==> Keytap post-install setup:
     1. Grant read-only keyboard pulse access (log out and back in once):
          sudo usermod -aG input "$USER"
-    2. Enable and start the systemd user daemon:
-         systemctl --user daemon-reload
-         systemctl --user enable --now keytap-daemon.service
-    3. Launch the floating widget and system tray icon:
+    2. Launch Keytap from your application menu or terminal:
          keytap-ui &
+    (Tip: enable "Start on Plasma Login" in Companion Settings for automatic startup — no systemd service needed!)
 EOF
 }
 
 post_upgrade() {
   cat <<'EOF'
 ==> Keytap upgraded:
-    Reload and restart the background user daemon if running:
+    Keytap now runs as a single process with no separate systemd daemon.
+    If upgrading from v1.3.x or earlier, disable and remove the old user service:
+      systemctl --user disable --now keytap-daemon.service 2>/dev/null || true
       systemctl --user daemon-reload
-      systemctl --user restart keytap-daemon.service
 EOF
 }

@@ -23,11 +23,14 @@ done
 
 echo "Uninstalling Keytap from ${PREFIX} ..."
 
-rm -f "${PREFIX}/bin/keytap-daemon"
 rm -f "${PREFIX}/bin/keytap-ui"
+rm -f "${PREFIX}/bin/keytap-daemon"
 rm -f "${PREFIX}/share/applications/org.kde.keytap.desktop"
 rm -f "${PREFIX}/lib/systemd/user/keytap-daemon.service"
 rm -rf "${PREFIX}/share/plasma/plasmoids/org.kde.keytap.applet"
+rm -f "${PREFIX}/share/icons/hicolor/scalable/apps/org.kde.keytap.svg"
+rm -f "${PREFIX}/share/icons/hicolor/256x256/apps/org.kde.keytap.png"
+rm -f "${PREFIX}/share/icons/hicolor/scalable/status/keytap-tray-"*.svg
 
 if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database "${PREFIX}/share/applications" >/dev/null 2>&1 || true
@@ -37,9 +40,8 @@ cat <<EOF
 
 Keytap has been removed from ${PREFIX}.
 
-To stop and disable the background user service (run as your normal user):
-  systemctl --user disable --now keytap-daemon.service
-  systemctl --user daemon-reload
+If you also enabled "Start on Plasma Login", remove the autostart entry if present:
+  rm -f "\${XDG_CONFIG_HOME:-\$HOME/.config}/autostart/org.kde.keytap.desktop"
 
 If you no longer need keyboard input group access for other tools:
   sudo gpasswd -d "\$USER" input

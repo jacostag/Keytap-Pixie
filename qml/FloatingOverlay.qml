@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
 import org.kde.keytap
 
@@ -8,6 +7,9 @@ Window {
     id: overlayRoot
 
     required property GamificationEngine engine
+
+    SystemPalette { id: activePalette; colorGroup: SystemPalette.Active }
+    SystemPalette { id: disabledPalette; colorGroup: SystemPalette.Disabled }
 
     // Plasma 6.8 Wayland layer-shell configuration
     LayerShell.Window.scope: "keytap-floating-widget"
@@ -38,9 +40,9 @@ Window {
         color: engine.hideCardBackground
             ? "transparent"
             : Qt.rgba(
-                Kirigami.Theme.backgroundColor.r,
-                Kirigami.Theme.backgroundColor.g,
-                Kirigami.Theme.backgroundColor.b,
+                activePalette.window.r,
+                activePalette.window.g,
+                activePalette.window.b,
                 engine.widgetOpacity
             )
         border.width: engine.hideCardBackground ? 0 : overlayRoot.s
@@ -49,9 +51,9 @@ Window {
             : (engine.speedTier === "overdrive"
                 ? "#F67400"
                 : Qt.rgba(
-                    Kirigami.Theme.textColor.r,
-                    Kirigami.Theme.textColor.g,
-                    Kirigami.Theme.textColor.b,
+                    activePalette.windowText.r,
+                    activePalette.windowText.g,
+                    activePalette.windowText.b,
                     0.20
                 ))
 
@@ -122,15 +124,21 @@ Window {
                 frameFallbackTimer.stop()
                 if (didDrag) {
                     engine.saveWidgetPosition()
-                } else if (mouse.y >= card.height * 0.55) {
-                    // Clicking the lower floor zone pets the floor mascot!
-                    engine.petMascot()
-                } else if (mouse.x >= card.width * 0.62) {
-                    // Clicking the monitor cycles screen animations!
-                    engine.interactDeskProp("monitor")
-                } else if (mouse.x <= card.width * 0.44) {
-                    // Clicking the left desk prop brews fresh coffee steam or sparkles treasure!
-                    engine.interactDeskProp(mouse.y < card.height * 0.42 ? "mug" : "chest")
+                } else {
+                    const pt = sceneItem.mapFromItem(card, mouse.x, mouse.y)
+                    if (roamingMascot.visible
+                            && pt.x >= roamingMascot.x && pt.x <= roamingMascot.x + roamingMascot.width
+                            && pt.y >= roamingMascot.y && pt.y <= roamingMascot.y + roamingMascot.height) {
+                        engine.petMascot()
+                    } else {
+                        const unit = sceneItem.width / 88
+                        const zone = engine.hitTestScene(pt.x / unit, pt.y / unit)
+                        if (zone === "mascot") {
+                            engine.petMascot()
+                        } else if (zone !== "") {
+                            engine.interactDeskProp(zone)
+                        }
+                    }
                 }
             }
 
@@ -173,6 +181,7 @@ Window {
 
             // Crisp 88x64 pixel-art character with room background, desktop, mascot, and props
             Item {
+                id: sceneItem
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredWidth: 132 * overlayRoot.s
                 Layout.preferredHeight: 96 * overlayRoot.s
@@ -182,25 +191,43 @@ Window {
                 AnimatedSprite {
                     id: workerSprite
                     anchors.fill: parent
-                    source: "image://keytap/sheet?" + engine.spriteRevision
+                    source: "image://keytap/row/" + engine.speedTierRow + "?" + engine.spriteRevision
                     frameWidth: 264
                     frameHeight: 192
                     frameCount: 4
-                    frameY: engine.speedTierRow * 192
+                    frameY: 0
                     frameRate: engine.animationFps
                     smooth: false
                     interpolate: false
                     running: true
                 }
 
-                // Roaming floor mascot (smoothly walks from one side to the other when enabled)
+                // State-reactive roaming mascot (cats roam along top of the desk; floor mascots roam the floor; Fish in Globe stays stationary on desk)
                 Item {
                     id: roamingMascot
-                    visible: engine.mascotRoaming && engine.equippedMascotId !== "none"
+                    visible: engine.mascotRoaming && engine.mascotCanRoam
+                    readonly property real unit: sceneItem.width / 88
+                    readonly property bool hasSideBg: engine.equippedBackgroundId !== "" && engine.equippedBackgroundId !== "none"
+                    readonly property real deskMinX: (hasSideBg ? 26 : 14) * unit - 10 * overlayRoot.s
+                    readonly property real deskMaxX: Math.min(sceneItem.width - width - 2 * overlayRoot.s, (hasSideBg ? 84 : 72) * unit - width + 10 * overlayRoot.s)
+                    readonly property real minX: engine.mascotOnDesktop ? Math.max(0, deskMinX) : 2 * overlayRoot.s
+                    readonly property real maxX: engine.mascotOnDesktop ? Math.max(minX + 8 * overlayRoot.s, deskMaxX) : 82 * overlayRoot.s
+                    readonly property bool isSnoozing: engine.speedTierRow === 6
+                    readonly property int walkDuration: engine.speedTierRow === 3 ? 1700
+                        : (engine.speedTierRow === 2 ? 2500
+                        : (engine.speedTierRow === 1 ? 3300 : 4400))
+                    readonly property int pauseDuration: engine.speedTierRow === 3 ? 350
+                        : (engine.speedTierRow === 2 ? 750 : 1400)
+                    readonly property double roamFps: isSnoozing ? 2.0
+                        : (engine.speedTierRow === 3 ? 9.5
+                        : (engine.speedTierRow === 2 ? 7.0
+                        : (engine.speedTierRow === 1 ? 5.5 : 4.0)))
                     width: 48 * overlayRoot.s
                     height: 30 * overlayRoot.s
-                    y: parent.height - height - 2 * overlayRoot.s
-                    x: 2 * overlayRoot.s
+                    y: engine.mascotOnDesktop
+                        ? Math.round(41.5 * unit - height)
+                        : (parent.height - height - 2 * overlayRoot.s)
+                    x: minX
                     property bool facingRight: true
 
                     transform: Scale {
@@ -210,67 +237,82 @@ Window {
 
                     AnimatedSprite {
                         anchors.fill: parent
-                        source: "image://keytap/mascot?" + engine.spriteRevision
+                        source: roamingMascot.visible
+                            ? ("image://keytap/mascot/" + engine.speedTierRow + "?" + engine.spriteRevision)
+                            : ""
                         frameWidth: 96
                         frameHeight: 60
                         frameCount: 4
-                        frameRate: 5
+                        frameRate: roamingMascot.roamFps
                         smooth: false
                         interpolate: false
                         running: roamingMascot.visible
                     }
 
                     SequentialAnimation {
-                        running: roamingMascot.visible
+                        running: roamingMascot.visible && !roamingMascot.isSnoozing
                         loops: Animation.Infinite
                         ScriptAction { script: roamingMascot.facingRight = true }
-                        PauseAnimation { duration: 1400 }
+                        PauseAnimation { duration: roamingMascot.pauseDuration }
                         NumberAnimation {
                             target: roamingMascot
                             property: "x"
-                            from: 2 * overlayRoot.s
-                            to: 82 * overlayRoot.s
-                            duration: 4200
+                            from: roamingMascot.minX
+                            to: roamingMascot.maxX
+                            duration: roamingMascot.walkDuration
                             easing.type: Easing.InOutSine
                         }
                         ScriptAction { script: roamingMascot.facingRight = false }
-                        PauseAnimation { duration: 1400 }
+                        PauseAnimation { duration: roamingMascot.pauseDuration }
                         NumberAnimation {
                             target: roamingMascot
                             property: "x"
-                            from: 82 * overlayRoot.s
-                            to: 2 * overlayRoot.s
-                            duration: 4200
+                            from: roamingMascot.maxX
+                            to: roamingMascot.minX
+                            duration: roamingMascot.walkDuration
                             easing.type: Easing.InOutSine
                         }
                     }
                 }
 
-                // Floating hearts when petting the floor mascot
+                // Floating hearts when petting the mascot (tracks roaming, desktop cats/fishbowl, or floor mascots)
                 Text {
+                    id: mascotHearts
                     visible: engine.mascotHappy
-                    x: roamingMascot.visible
-                        ? (roamingMascot.x + (roamingMascot.width - width) / 2)
-                        : ((parent.width - width) / 2)
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 18 * overlayRoot.s
+                    readonly property real unit: sceneItem.width / 88
+                    readonly property real baseY: roamingMascot.visible
+                        ? Math.max(6 * overlayRoot.s, roamingMascot.y + 4 * overlayRoot.s - height)
+                        : (engine.mascotRect.width > 0
+                            ? Math.max(6 * overlayRoot.s, engine.mascotRect.y * unit - height + 2 * overlayRoot.s)
+                            : (sceneItem.height - 28 * overlayRoot.s))
+                    property real floatOffset: 0
+                    onVisibleChanged: if (!visible) floatOffset = 0
+                    x: Math.max(0, Math.min(
+                        sceneItem.width - width,
+                        roamingMascot.visible
+                            ? (roamingMascot.x + (roamingMascot.width - width) / 2)
+                            : (engine.mascotRect.width > 0
+                                ? ((engine.mascotRect.x + engine.mascotRect.width / 2) * unit - width / 2)
+                                : ((parent.width - width) / 2))
+                    ))
+                    y: Math.max(0, baseY - floatOffset)
                     text: "♥  ♥"
                     color: "#EC4899"
                     font.pixelSize: 12 * overlayRoot.s
                     font.bold: true
 
-                    SequentialAnimation on anchors.bottomMargin {
-                        running: engine.mascotHappy
+                    SequentialAnimation on floatOffset {
+                        running: mascotHearts.visible
                         loops: Animation.Infinite
-                        NumberAnimation { from: 16 * overlayRoot.s; to: 28 * overlayRoot.s; duration: 600 }
-                        NumberAnimation { from: 28 * overlayRoot.s; to: 16 * overlayRoot.s; duration: 600 }
+                        NumberAnimation { from: 0; to: 10 * overlayRoot.s; duration: 600 }
+                        NumberAnimation { from: 10 * overlayRoot.s; to: 0; duration: 600 }
                     }
                 }
 
                 // Floating steam burst when clicking the coffee mug
                 Text {
                     visible: engine.steamBoostActive
-                    x: 44 * overlayRoot.s
+                    x: (engine.mugRect.x + engine.mugRect.width / 2) * (sceneItem.width / 88) - width / 2
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 38 * overlayRoot.s
                     text: "♨"
@@ -286,22 +328,32 @@ Window {
                     }
                 }
 
-                // Floating coin/magic sparkle when clicking monitor or treasure chest
+                // Floating sparkle centered directly on top of the clicked accessory or room item
                 Text {
-                    visible: engine.propSparkleActive
-                    x: 84 * overlayRoot.s
-                    anchors.top: parent.top
-                    anchors.topMargin: 16 * overlayRoot.s
+                    id: propSparkle
+                    visible: engine.propSparkleActive && engine.propSparkleRect.width > 0
+                    readonly property real unit: sceneItem.width / 88
+                    readonly property real baseY: Math.max(
+                        6 * overlayRoot.s,
+                        engine.propSparkleRect.y * unit - height + 2 * overlayRoot.s
+                    )
+                    property real floatOffset: 0
+                    onVisibleChanged: if (!visible) floatOffset = 0
+                    x: Math.max(0, Math.min(
+                        sceneItem.width - width,
+                        (engine.propSparkleRect.x + engine.propSparkleRect.width / 2) * unit - width / 2
+                    ))
+                    y: Math.max(0, baseY - floatOffset)
                     text: "✦ ✧"
                     color: "#FACC15"
                     font.pixelSize: 11 * overlayRoot.s
                     font.bold: true
 
-                    SequentialAnimation on anchors.topMargin {
-                        running: engine.propSparkleActive
+                    SequentialAnimation on floatOffset {
+                        running: propSparkle.visible
                         loops: Animation.Infinite
-                        NumberAnimation { from: 22 * overlayRoot.s; to: 8 * overlayRoot.s; duration: 600 }
-                        NumberAnimation { from: 8 * overlayRoot.s; to: 22 * overlayRoot.s; duration: 600 }
+                        NumberAnimation { from: 0; to: 8 * overlayRoot.s; duration: 600 }
+                        NumberAnimation { from: 8 * overlayRoot.s; to: 0; duration: 600 }
                     }
                 }
 
@@ -332,7 +384,7 @@ Window {
                 visible: engine.showKeystrokes
                 Layout.alignment: Qt.AlignHCenter
                 text: engine.todayKeystrokes.toLocaleString(Qt.locale(), 'f', 0)
-                color: engine.counterColorHex !== "" ? engine.counterColorHex : Kirigami.Theme.textColor
+                color: engine.counterColorHex !== "" ? engine.counterColorHex : activePalette.windowText
                 font.family: "JetBrains Mono"
                 font.pixelSize: 13 * overlayRoot.s
                 font.weight: Font.DemiBold
@@ -345,7 +397,7 @@ Window {
                 text: engine.speedTierLabel + (engine.comboMultiplier > 1.0
                     ? " · " + engine.comboMultiplier.toFixed(1) + "x"
                     : "")
-                color: engine.statusColorHex !== "" ? engine.statusColorHex : Kirigami.Theme.disabledTextColor
+                color: engine.statusColorHex !== "" ? engine.statusColorHex : disabledPalette.windowText
                 font.pixelSize: 10 * overlayRoot.s
             }
 

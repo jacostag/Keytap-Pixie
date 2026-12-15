@@ -1,5 +1,7 @@
+%global debug_package %{nil}
+
 Name:           keytap
-Version:        1.3.2
+Version:        1.4.0
 Release:        1%{?dist}
 Summary:        Privacy-first gamified keystroke companion for KDE Plasma 6
 
@@ -11,7 +13,6 @@ BuildRequires:  cmake >= 3.22
 BuildRequires:  extra-cmake-modules >= 6.0.0
 BuildRequires:  gcc-c++
 BuildRequires:  pkgconfig
-BuildRequires:  systemd-rpm-macros
 BuildRequires:  qt6-qtbase-devel >= 6.7
 BuildRequires:  qt6-qtdeclarative-devel >= 6.7
 BuildRequires:  kf6-kcoreaddons-devel >= 6.6
@@ -19,6 +20,7 @@ BuildRequires:  kf6-ki18n-devel >= 6.6
 BuildRequires:  kf6-kconfig-devel >= 6.6
 BuildRequires:  kf6-kirigami-devel >= 6.6
 BuildRequires:  kf6-kstatusnotifieritem-devel >= 6.6
+BuildRequires:  kf6-kglobalaccel-devel >= 6.6
 BuildRequires:  libplasma-devel
 BuildRequires:  layer-shell-qt-devel
 BuildRequires:  libevdev-devel
@@ -26,6 +28,7 @@ BuildRequires:  libevdev-devel
 Requires:       qt6-qtdeclarative >= 6.7
 Requires:       kf6-kirigami >= 6.6
 Requires:       kf6-ki18n >= 6.6
+Requires:       kf6-kdeclarative >= 6.6
 Requires:       layer-shell-qt
 Requires:       libplasma
 Requires:       libevdev
@@ -33,50 +36,54 @@ Requires:       libevdev
 %description
 Keytap is a lightweight, privacy-first gamified keystroke companion for
 Linux Wayland and KDE Plasma 6 built with Qt6, Kirigami 6, LayerShellQt,
-and libevdev. Its background daemon counts kernel EV_KEY press events and
+and libevdev. It counts kernel EV_KEY press events in-process and
 immediately discards keycodes so no characters, keycodes, or window titles
-are ever stored, logged, or transmitted over D-Bus.
+are ever stored, logged, or transmitted.
 
 %prep
 %autosetup
 
 %build
 %cmake \
-    -DCMAKE_BUILD_TYPE=Release
+    -DCMAKE_BUILD_TYPE=Release \
+    -DBUILD_TESTING=OFF \
+    -DKEYTAP_BUILD_TESTS=OFF
 %cmake_build
 
 %install
 %cmake_install
+strip --strip-all "%{buildroot}%{_bindir}/keytap-ui"
 
 %post
 cat << 'EOF'
 ====================================================================
 Keytap has been installed!
 
-To enable the privacy-first background keystroke counter on Wayland:
+To enable privacy-first keystroke tracking on Wayland:
   1. Add your user to the 'input' group (re-login required once):
        sudo usermod -aG input "$USER"
-  2. Enable and start the systemd user daemon:
-       systemctl --user daemon-reload
-       systemctl --user enable --now keytap-daemon.service
-  3. Launch the floating widget and Plasma tray icon:
+  2. Launch Keytap from your application menu or terminal:
        keytap-ui &
+  (Enable "Start on Plasma Login" in Settings for automatic startup — no systemd service needed!)
+
+If upgrading from v1.3.x or earlier, disable the old user daemon:
+  systemctl --user disable --now keytap-daemon.service 2>/dev/null || true
 ====================================================================
 EOF
 
 %files
 %license LICENSE
 %doc README.md
-%{_bindir}/keytap-daemon
 %{_bindir}/keytap-ui
 %{_datadir}/applications/org.kde.keytap.desktop
 %{_datadir}/icons/hicolor/scalable/apps/org.kde.keytap.svg
 %{_datadir}/icons/hicolor/256x256/apps/org.kde.keytap.png
-%{_datadir}/icons/hicolor/scalable/status/keytap-tray-*.svg
-%{_userunitdir}/keytap-daemon.service
 %{_datadir}/plasma/plasmoids/org.kde.keytap.applet
 
 %changelog
+* Mon Dec 14 2026 Keytap Maintainers <maintainers@keytap.local> - 1.4.0-1
+- v1.4.0: Single-process low-memory redesign (no systemd service), 4 new mascots and desktop cats, animated 3D/inkjet printers, real-time clocks, interactive desk props, tray toggle, global shortcuts, and Check for Updates
+
 * Thu Dec 10 2026 Keytap Maintainers <maintainers@keytap.local> - 1.3.2-1
 - v1.3.2: Added new flat minimalist KDE Breeze app icon (org.kde.keytap — dark keycap on Breeze Blue with gold pulse dot)
 

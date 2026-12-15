@@ -1,6 +1,5 @@
 #pragma once
 
-#include <QColor>
 #include <QDate>
 #include <QString>
 #include <vector>
@@ -371,6 +370,7 @@ inline const std::vector<AccessoryDef>& allAccessories() {
     {"pomodoro_clock", "Mini Desk Timer", "Compact focus timer on the right edge.", 800, 0, 0, "", "#DA4453"},
     {"rgb_strip", "Under-Desk RGB Strip", "Animated ambient LED underglow.", 1000, 0, 0, "", "#A855F7"},
     {"dual_monitor", "Vertical Monitor", "Secondary vertical display for logs.", 1500, 0, 0, "", "#0EA5E9"},
+    {"desk_printer", "Desk Inkjet Printer", "Compact office printer feeding out a fresh page.", 550, 0, 0, "", "#94A3B8"},
     // Special Pack Accessories
     {"hero_beacon", "Hero Signal Beacon", "Superhero Pack — glowing mini sky-signal lamp.", 300, 0, 0, "", "#FACC15"},
     {"crystal_ball", "Glowing Crystal Ball", "Fantasy Pack — swirling arcane orb on brass stand.", 300, 0, 0, "", "#A855F7"},
@@ -393,16 +393,20 @@ inline const std::vector<AccessoryDef>& allAccessories() {
 
 inline const std::vector<MascotDef>& allMascots() {
   static const std::vector<MascotDef> kList = {
-    {"none", "No Floor Mascot", "Keep the floor space clear.", 0, "#64748B"},
-    {"floor_cat", "Tuxedo Floor Cat", "Curled-up tuxedo cat flicking its tail.", 50, "#334155"},
-    {"calico_cat", "Calico Lounge Cat", "Patched white, orange & black cat lounging.", 100, "#F97316"},
-    {"orange_cat", "Orange Tabby Cat", "Chonky ginger cat loafing under the desk.", 150, "#EA580C"},
+    {"none", "No Mascot", "Keep the desk & floor space clear.", 0, "#64748B"},
+    {"floor_cat", "Tuxedo Desk Cat", "Tuxedo cat perched on top of the desk flicking its tail.", 50, "#334155"},
+    {"calico_cat", "Calico Desk Cat", "Patched white, orange & black cat lounging on the desk.", 100, "#F97316"},
+    {"orange_cat", "Orange Tabby Cat", "Chonky ginger cat loafing right on top of the desk.", 150, "#EA580C"},
     {"corgi_pup", "Cozy Corgi Pup", "Happy pixel corgi wagging beside the chair.", 200, "#E67E22"},
     {"pixel_hamster", "Hamster in Wheel", "Energetic golden hamster running in its wheel.", 250, "#FBBF24"},
     {"floor_bunny", "Fluffy Desk Bunny", "Soft white bunny with twitching long ears.", 300, "#F8FAFC"},
     {"baby_otter", "Playful Baby Otter", "Cozy river otter lounging with its favorite pebble.", 350, "#92400E"},
     {"mini_roomba", "Mini Roomba Bot", "Autonomous floor vacuum scooting back & forth.", 400, "#38BDF8"},
+    {"fish_bowl", "Fish in Globe", "Round glass fishbowl on the desk with a swimming goldfish.", 450, "#38BDF8"},
+    {"pixel_rat", "Cozy Pixel Rat", "Clever little floor rat twitching its whiskers & long tail.", 500, "#94A3B8"},
     {"pixel_penguin", "Waddling Penguin", "Cute tuxedo penguin flapping its flippers.", 550, "#0EA5E9"},
+    {"pixel_snake", "Coiled Garden Snake", "Emerald pixel snake flicking its tiny red tongue on the floor.", 600, "#22C55E"},
+    {"pixel_spider", "Dangling Desk Spider", "Friendly fuzzy pixel spider hanging on a silk thread under the desk.", 650, "#475569"},
     {"pixel_slime", "Bouncy Pixel Slime", "Translucent emerald slime hopping along the floor.", 700, "#22C55E"},
     {"red_panda", "Sleepy Red Panda", "Fluffy rust-red panda with striped tail.", 950, "#DC2626"},
     {"baby_dragon", "Tiny Pixel Dragon", "Sleepy violet hatchling puffing tiny sparks.", 1200, "#A855F7"},
@@ -412,7 +416,7 @@ inline const std::vector<MascotDef>& allMascots() {
     {"spooky_ghost", "Friendly Pixel Ghost", "Halloween Pack — bobbing sheet ghost floating below.", 300, "#E2E8F0"},
     {"pixel_parrot", "Pixel Parrot", "Pirate Pack — scarlet, gold & cobalt macaw first mate.", 300, "#EF4444"},
     {"mini_rover", "Mini Mars Rover", "Space Station Pack — 6-wheeled solar Mars rover with blinking camera mast.", 300, "#38BDF8"},
-    {"neon_cat", "Synthwave Neon Cat", "Synthwave Pack — sleek midnight cat with glowing magenta shades & cyan tail.", 300, "#EC4899"},
+    {"neon_cat", "Synthwave Neon Cat", "Synthwave Pack — sleek midnight cat with magenta shades perched on the desk.", 300, "#EC4899"},
   };
   return kList;
 }
@@ -432,6 +436,7 @@ inline const std::vector<BackgroundDef>& allBackgrounds() {
     {"vinyl_corner", "Vinyl Record & Speaker", "Spinning turntable & pulsing hi-fi tower speaker.", 750, "#78350F", "#F59E0B"},
     {"plant_wall", "Indoor Plant Shelf", "Tiered wooden shelves with hanging vines & ferns.", 800, "#15803D", "#84CC16"},
     {"neon_studio", "Neon Accent Wall", "Acoustic studio panels with glowing LED strip.", 850, "#1E1B4B", "#EC4899"},
+    {"printer_workbench", "3D Printer Workbench", "Sturdy workbench with a busy 3D printer layering a tiny print.", 600, "#334155", "#F97316"},
     // Special Pack Side Backgrounds
     {"hero_rooftop", "Hero Rooftop Signal", "Superhero Pack — dramatic night city with sky spotlight.", 300, "#0F172A", "#FACC15"},
     {"castle_tower", "Wizard Castle Arch", "Fantasy Pack — stone arch with floating magic lanterns.", 300, "#312E81", "#A855F7"},
