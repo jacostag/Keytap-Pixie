@@ -1,3 +1,10 @@
+keytap (1.4.1-1) unstable; urgency=medium
+
+  * v1.4.1: Restored bundled application and system tray icons so they
+    display properly in the Plasma panel and launcher.
+
+ -- Keytap Maintainers <maintainers@keytap.local>  Tue, 15 Dec 2026 00:12:00 +0000
+
 keytap (1.4.0-1) unstable; urgency=medium
 
   * v1.4.0: Simpler single-app low-memory design (no background daemon),
