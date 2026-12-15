@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(keytap VERSION 1.4.0 LANGUAGES CXX)
+project(keytap VERSION 1.4.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -58,7 +58,6 @@ add_library(keytap-core STATIC
   src/SpriteSheetProvider.cpp
   src/KeyPulseMonitor.hpp
   src/KeyPulseMonitor.cpp
-  assets/icons.qrc
 )
 qt_add_qml_module(keytap-core
   URI org.kde.keytap
@@ -93,6 +92,7 @@ add_executable(keytap-ui
   src/main.cpp
   src/GlobalShortcuts.hpp
   src/GlobalShortcuts.cpp
+  assets/icons.qrc
 )
 
 target_link_libraries(keytap-ui PRIVATE
@@ -138,6 +138,7 @@ if(BUILD_TESTING AND KEYTAP_BUILD_TESTS)
 
     add_executable(keytap-smoke-test
       tests/SmokeTest.cpp
+      assets/icons.qrc
     )
     target_link_libraries(keytap-smoke-test PRIVATE
       keytap-core

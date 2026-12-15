@@ -1,5 +1,8 @@
 # Changelog
 
+## [v1.4.1] - 2026-12-14
+- **Fixed Missing App & Tray Icons**: Restored the bundled application and system tray icons so they display properly in the Plasma panel and launcher.
+
 ## [v1.4.0] - 2026-12-14
 - **Simpler & Much Lighter**: Runs as a single app with no separate background service needed, using far less memory while sitting on your desktop.
 - **New Mascots & Desktop Cats**: Added 4 new mascots (Fish in Globe, Snake, Rat, and a dangling Web Spider), moved cats onto the top of your desk, and made every mascot react to your typing mood.
