@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.kquickcontrols as KQControls
 import org.kde.keytap
 
 Kirigami.ApplicationWindow {
@@ -26,6 +27,21 @@ Kirigami.ApplicationWindow {
 
     ColumnLayout {
       spacing: Kirigami.Units.largeSpacing
+
+      // Keyboard Input Permission Banner (shown when /dev/input/event* is not readable)
+      Kirigami.InlineMessage {
+        Layout.fillWidth: true
+        visible: engine.inputPermissionDenied
+        type: Kirigami.MessageType.Warning
+        text: i18n("Keyboard pulse tracking is inactive because your user cannot read /dev/input/event*. Run \"sudo usermod -aG input $USER\" and log out and back in once.")
+        actions: [
+          Kirigami.Action {
+            text: i18n("Retry Detection")
+            icon.name: "view-refresh"
+            onTriggered: engine.requestRescanKeyboards()
+          }
+        ]
+      }
 
       // First-Run Onboarding Tip (dismissible one-time card)
       Kirigami.InlineMessage {
@@ -75,11 +91,11 @@ Kirigami.ApplicationWindow {
             anchors.centerIn: parent
             width: 132
             height: 96
-            source: "image://keytap/sheet?" + engine.spriteRevision
+            source: "image://keytap/row/" + engine.speedTierRow + "?" + engine.spriteRevision
             frameWidth: 264
             frameHeight: 192
             frameCount: 4
-            frameY: engine.speedTierRow * 192
+            frameY: 0
             frameRate: engine.animationFps
             smooth: false
             interpolate: false
@@ -203,11 +219,30 @@ Kirigami.ApplicationWindow {
         QQC2.TabButton { text: i18n("Settings") }
       }
 
-      StackLayout {
+      Loader {
+        id: activeTabLoader
         Layout.fillWidth: true
-        currentIndex: customTabs.currentIndex
+        Layout.preferredHeight: item ? item.implicitHeight : 0
+        sourceComponent: {
+          switch (customTabs.currentIndex) {
+            case 0: return tabPacksComponent
+            case 1: return tabCharactersComponent
+            case 2: return tabDesktopsComponent
+            case 3: return tabOutfitsComponent
+            case 4: return tabAccessoriesComponent
+            case 5: return tabMascotsComponent
+            case 6: return tabRoomDecorComponent
+            case 7: return tabHolidaysComponent
+            case 8: return tabAchievementsComponent
+            case 9: return tabStatsComponent
+            default: return tabSettingsComponent
+          }
+        }
+      }
 
-        // 0. Special Theme Packs & Saved Presets Tab
+      // 0. Special Theme Packs & Saved Presets Tab
+      Component {
+        id: tabPacksComponent
         ColumnLayout {
           spacing: Kirigami.Units.largeSpacing
 
@@ -366,8 +401,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 1. Characters Tab
+      // 1. Characters Tab
+      Component {
+        id: tabCharactersComponent
         GridLayout {
           columns: 2
           columnSpacing: Kirigami.Units.mediumSpacing
@@ -421,8 +459,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 2. Desktops, Monitors & Screen Animations Tab
+      // 2. Desktops, Monitors & Screen Animations Tab
+      Component {
+        id: tabDesktopsComponent
         ColumnLayout {
           spacing: Kirigami.Units.largeSpacing
 
@@ -623,8 +664,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 3. Outfits & Colors Tab
+      // 3. Outfits & Colors Tab
+      Component {
+        id: tabOutfitsComponent
         ColumnLayout {
           spacing: Kirigami.Units.largeSpacing
 
@@ -716,8 +760,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 4. Everyday Accessories Tab
+      // 4. Everyday Accessories Tab
+      Component {
+        id: tabAccessoriesComponent
         GridLayout {
           columns: 2
           columnSpacing: Kirigami.Units.mediumSpacing
@@ -771,8 +818,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 5. Floor Mascots Tab
+      // 5. Floor Mascots Tab
+      Component {
+        id: tabMascotsComponent
         GridLayout {
           columns: 2
           columnSpacing: Kirigami.Units.mediumSpacing
@@ -826,8 +876,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 6. Room Backgrounds Tab (with Window Weather selector)
+      // 6. Room Backgrounds Tab (with Window Weather selector)
+      Component {
+        id: tabRoomDecorComponent
         ColumnLayout {
           spacing: Kirigami.Units.mediumSpacing
 
@@ -1086,8 +1139,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 7. Holidays Tab (Seasonal Outfits + Holiday Hats & Props)
+      // 7. Holidays Tab (Seasonal Outfits + Holiday Hats & Props)
+      Component {
+        id: tabHolidaysComponent
         ColumnLayout {
           spacing: Kirigami.Units.largeSpacing
 
@@ -1214,8 +1270,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 8. Achievements Tab
+      // 8. Achievements Tab
+      Component {
+        id: tabAchievementsComponent
         ColumnLayout {
           spacing: Kirigami.Units.mediumSpacing
 
@@ -1281,8 +1340,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 9. Statistics Tab (Hourly, Daily, Weekly, Monthly, Yearly + Heatmap + Export)
+      // 9. Statistics Tab (Hourly, Daily, Weekly, Monthly, Yearly + Heatmap + Export)
+      Component {
+        id: tabStatsComponent
         ColumnLayout {
           id: statsTab
           property int selectedPeriod: 1
@@ -1498,8 +1560,11 @@ Kirigami.ApplicationWindow {
             }
           }
         }
+      }
 
-        // 10. Settings & Desktop Ergonomics Tab
+      // 10. Settings & Desktop Ergonomics Tab
+      Component {
+        id: tabSettingsComponent
         Kirigami.FormLayout {
           Layout.fillWidth: true
 
@@ -1728,6 +1793,67 @@ Kirigami.ApplicationWindow {
             Kirigami.FormData.label: i18n("Start on Plasma Login:")
             checked: engine.autostartEnabled
             onToggled: engine.autostartEnabled = checked
+          }
+
+          KQControls.KeySequenceItem {
+            Kirigami.FormData.label: i18n("Show/Hide Widget Shortcut:")
+            keySequence: engine.toggleWidgetShortcut
+            modifierlessAllowed: false
+            checkForConflictsAgainst: KQControls.ShortcutType.StandardShortcuts
+            onKeySequenceModified: engine.toggleWidgetShortcut = keySequence
+          }
+
+          KQControls.KeySequenceItem {
+            Kirigami.FormData.label: i18n("Start/Pause Pomodoro Shortcut:")
+            keySequence: engine.pomodoroShortcut
+            modifierlessAllowed: false
+            checkForConflictsAgainst: KQControls.ShortcutType.StandardShortcuts
+            onKeySequenceModified: engine.pomodoroShortcut = keySequence
+          }
+
+          ColumnLayout {
+            Kirigami.FormData.label: i18n("Updates:")
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            RowLayout {
+              spacing: 10
+              QQC2.Label {
+                text: i18n("v%1", engine.appVersion)
+                font.family: "JetBrains Mono"
+                opacity: 0.8
+              }
+              QQC2.Button {
+                text: engine.updateChecking ? i18n("Checking…") : i18n("Check Now")
+                icon.name: "view-refresh"
+                enabled: !engine.updateChecking
+                onClicked: engine.checkForUpdates()
+              }
+              QQC2.Button {
+                visible: engine.updateAvailable && engine.latestReleaseUrl !== ""
+                text: i18n("Go to v%1 Release", engine.latestReleaseVersion)
+                icon.name: "internet-web-browser"
+                highlighted: true
+                onClicked: Qt.openUrlExternally(engine.latestReleaseUrl)
+              }
+            }
+
+            Kirigami.InlineMessage {
+              Layout.fillWidth: true
+              visible: engine.updateMessageVisible && engine.updateMessage !== ""
+              type: engine.updateMessageType === "positive"
+                ? Kirigami.MessageType.Positive
+                : (engine.updateMessageType === "error"
+                    ? Kirigami.MessageType.Error
+                    : Kirigami.MessageType.Information)
+              text: engine.updateMessage
+              showCloseButton: true
+              onVisibleChanged: {
+                if (!visible && engine.updateMessageVisible) {
+                  engine.dismissUpdateMessage()
+                }
+              }
+            }
           }
         }
       }

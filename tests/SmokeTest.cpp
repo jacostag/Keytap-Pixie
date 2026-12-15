@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "GamificationEngine.hpp"
+#include "SpriteSheetProvider.hpp"
+
+#include <KLocalizedQmlContext>
+#include <KLocalizedString>
+#include <QApplication>
+#include <QQmlApplicationEngine>
+#include <QQuickWindow>
+#include <QSGRendererInterface>
+#include <QSize>
+
+int main(int argc, char* argv[]) {
+  if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM")) {
+    qputenv("QT_QPA_PLATFORM", QByteArrayLiteral("offscreen"));
+  }
+  if (!qEnvironmentVariableIsSet("QT_QUICK_BACKEND")
+      && !qEnvironmentVariableIsSet("QSG_RHI_BACKEND")) {
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
+  }
+
+  QApplication app(argc, argv);
+  KLocalizedString::setApplicationDomain(QByteArrayLiteral("keytap"));
+  app.setApplicationName(QStringLiteral("keytap"));
+#ifdef KEYTAP_VERSION
+  app.setApplicationVersion(QStringLiteral(KEYTAP_VERSION));
+#endif
+
+  GamificationEngine engine;
+
+  QQmlApplicationEngine qmlEngine;
+  auto* spriteProvider = new SpriteSheetProvider(&engine);
+  qmlEngine.addImageProvider(QStringLiteral("keytap"), spriteProvider);
+  KLocalization::setupLocalizedContext(&qmlEngine);
+  qmlEngine.setInitialProperties({{QStringLiteral("engine"), QVariant::fromValue(&engine)}});
+
+  qmlEngine.loadFromModule(QStringLiteral("org.kde.keytap"), QStringLiteral("MainCompanion"));
+  if (qmlEngine.rootObjects().isEmpty()) {
+    return 1;
+  }
+
+  qmlEngine.loadFromModule(QStringLiteral("org.kde.keytap"), QStringLiteral("FloatingOverlay"));
+  if (qmlEngine.rootObjects().size() < 2) {
+    return 1;
+  }
+
+  QSize sz;
+  const QImage sheet = spriteProvider->requestImage(QStringLiteral("sheet"), &sz, QSize());
+  const QImage row0 = spriteProvider->requestImage(QStringLiteral("row/0?1"), &sz, QSize());
+  const QImage mascot = spriteProvider->requestImage(QStringLiteral("mascot"), &sz, QSize());
+  const QImage mascotRow = spriteProvider->requestImage(QStringLiteral("mascot/3?1"), &sz, QSize());
+  if (sheet.isNull() || row0.isNull() || mascot.isNull() || mascotRow.isNull()) {
+    return 2;
+  }
+
+  return 0;
+}

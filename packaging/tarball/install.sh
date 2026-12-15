@@ -10,7 +10,7 @@ for arg in "$@"; do
       ;;
     -h|--help)
       printf 'Usage: [PREFIX=/usr/local] %s [--prefix=DIR]\n' "$0"
-      printf 'Installs Keytap binaries, desktop entry, Plasma applet, and systemd user service.\n'
+      printf 'Installs Keytap binary, desktop entry, icons, and Plasma applet.\n'
       exit 0
       ;;
     *)
@@ -26,7 +26,6 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 echo "Installing Keytap to ${PREFIX} ..."
 
 install -d "${PREFIX}/bin"
-install -m 0755 "${SCRIPT_DIR}/bin/keytap-daemon" "${PREFIX}/bin/keytap-daemon"
 install -m 0755 "${SCRIPT_DIR}/bin/keytap-ui" "${PREFIX}/bin/keytap-ui"
 
 install -d "${PREFIX}/share/applications"
@@ -45,12 +44,6 @@ if [ -d "${SCRIPT_DIR}/share/icons" ]; then
   cp -a "${SCRIPT_DIR}/share/icons/." "${PREFIX}/share/icons/"
 fi
 
-install -d "${PREFIX}/lib/systemd/user"
-sed "s|^ExecStart=.*|ExecStart=${PREFIX}/bin/keytap-daemon|" \
-  "${SCRIPT_DIR}/lib/systemd/user/keytap-daemon.service" \
-  > "${PREFIX}/lib/systemd/user/keytap-daemon.service"
-chmod 0644 "${PREFIX}/lib/systemd/user/keytap-daemon.service"
-
 if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database "${PREFIX}/share/applications" >/dev/null 2>&1 || true
 fi
@@ -59,15 +52,12 @@ cat <<EOF
 
 Keytap has been installed to ${PREFIX}.
 
-Next steps to enable the background keystroke counter on Wayland:
+Next steps to enable keystroke tracking on Wayland:
   1. Grant read-only keyboard pulse access (log out and back in once):
        sudo usermod -aG input "\$USER"
 
-  2. Enable and start the systemd user daemon:
-       systemctl --user daemon-reload
-       systemctl --user reenable ${PREFIX}/lib/systemd/user/keytap-daemon.service
-       systemctl --user restart keytap-daemon
-
-  3. Launch Keytap:
+  2. Launch Keytap:
        ${PREFIX}/bin/keytap-ui &
+
+  Tip: enable "Start on Plasma Login" in Companion Settings for automatic startup — no systemd service needed!
 EOF

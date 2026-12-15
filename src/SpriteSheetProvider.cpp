@@ -1,5 +1,7 @@
 #include "SpriteSheetProvider.hpp"
+#include "ClockMath.hpp"
 #include "CustomizationCatalog.hpp"
+#include "SceneLayout.hpp"
 #include "GamificationEngine.hpp"
 
 #include <QDate>
@@ -33,6 +35,7 @@ struct RenderConfig {
   QSet<QString> accessories;
   QString customColorHex;
   bool showCoffeeSteam = true;
+  bool deskLampOn = true;
   bool mascotRoaming = false;
 };
 
@@ -295,10 +298,25 @@ void drawFloor(QPainter& p, const QString& floorId, int f, int ox, int oy) {
 }
 
 // Draws 5 wall clock styles mounted beside the window / bookshelf (x = 25..37, y = 4..18)
+void drawClockHands(QPainter& p, int cx, int cy, int hourLen, int minLen,
+                    const QColor& hourColor, const QColor& minColor,
+                    const keytap::ClockHands& h, int ox, int oy) {
+  auto drawHand = [&](int quad, int len, const QColor& col) {
+    if (quad == 0) px(p, cx, cy - len, 1, len + 1, col, ox, oy);
+    else if (quad == 1) px(p, cx, cy, len + 1, 1, col, ox, oy);
+    else if (quad == 2) px(p, cx, cy, 1, len + 1, col, ox, oy);
+    else px(p, cx - len, cy, len + 1, 1, col, ox, oy);
+  };
+  drawHand(h.minuteQuad, minLen, minColor);
+  drawHand(h.hourQuad, hourLen, hourColor);
+  px(p, cx, cy, 1, 1, hourColor, ox, oy);
+}
+
 void drawWallClock(QPainter& p, const QString& clockId, int f, int ox, int oy) {
   if (clockId == QLatin1String("none") || clockId.isEmpty()) return;
 
   const QTime now = QTime::currentTime();
+  const keytap::ClockHands hands = keytap::approxClockHands(now);
   if (clockId == QLatin1String("classic_round")) {
     // Classic white round analog wall clock with live hour/minute hands
     box(p, 26, 5, 11, 11, QColor("#F8FAFC"), ox, oy);
@@ -306,19 +324,7 @@ void drawWallClock(QPainter& p, const QString& clockId, int f, int ox, int oy) {
     px(p, 35, 10, 1, 1, QColor("#64748B"), ox, oy); // 3
     px(p, 31, 14, 1, 1, QColor("#64748B"), ox, oy); // 6
     px(p, 27, 10, 1, 1, QColor("#64748B"), ox, oy); // 9
-    // Hour & minute hands (simplified 4-quadrant crisp pixel hands)
-    const int hQuad = (now.hour() % 12) / 3;
-    const int mQuad = now.minute() / 15;
-    if (hQuad == 0) px(p, 31, 8, 1, 3, kOutline, ox, oy);
-    else if (hQuad == 1) px(p, 31, 10, 3, 1, kOutline, ox, oy);
-    else if (hQuad == 2) px(p, 31, 10, 1, 3, kOutline, ox, oy);
-    else px(p, 29, 10, 3, 1, kOutline, ox, oy);
-
-    if (mQuad == 0) px(p, 31, 7, 1, 4, QColor("#DC2626"), ox, oy);
-    else if (mQuad == 1) px(p, 31, 10, 4, 1, QColor("#DC2626"), ox, oy);
-    else if (mQuad == 2) px(p, 31, 10, 1, 4, QColor("#DC2626"), ox, oy);
-    else px(p, 28, 10, 4, 1, QColor("#DC2626"), ox, oy);
-    px(p, 31, 10, 1, 1, kOutline, ox, oy);
+    drawClockHands(p, 31, 10, 2, 3, kOutline, QColor("#DC2626"), hands, ox, oy);
   } else if (clockId == QLatin1String("digital_led")) {
     // Sleek black digital LED wall clock with glowing red digits & blinking colon
     box(p, 24, 7, 15, 7, QColor("#0F172A"), ox, oy);
@@ -335,8 +341,8 @@ void drawWallClock(QPainter& p, const QString& clockId, int f, int ox, int oy) {
     px(p, 28, 3, 7, 2, QColor("#B45309"), ox, oy);
     box(p, 27, 7, 9, 9, QColor("#78350F"), ox, oy); // chalet body
     px(p, 30, 8, 3, 2, QColor("#FDE047"), ox, oy);  // cuckoo window
-    px(p, 29, 11, 5, 4, QColor("#FEF3C7"), ox, oy); // dial
-    px(p, 31, 12, 1, 2, kOutline, ox, oy);
+    px(p, 29, 10, 5, 5, QColor("#FEF3C7"), ox, oy); // dial
+    drawClockHands(p, 31, 12, 1, 2, kOutline, QColor("#DC2626"), hands, ox, oy);
     // Swinging brass pendulum
     const int pShift = (f == 1) ? -1 : ((f == 3) ? 1 : 0);
     px(p, 31 + pShift, 16, 1, 3, QColor("#D97706"), ox, oy);
@@ -345,9 +351,7 @@ void drawWallClock(QPainter& p, const QString& clockId, int f, int ox, int oy) {
     // Glowing cyan/magenta minimalist neon wall clock
     const QColor ring = (f % 2 == 0) ? QColor("#38BDF8") : QColor("#EC4899");
     box(p, 26, 5, 11, 11, QColor("#0F172A"), ox, oy, ring);
-    px(p, 31, 7, 1, 4, QColor("#38BDF8"), ox, oy);
-    px(p, 31, 10, 3, 1, QColor("#EC4899"), ox, oy);
-    px(p, 31, 10, 1, 1, QColor("#FFFFFF"), ox, oy);
+    drawClockHands(p, 31, 10, 2, 3, QColor("#38BDF8"), QColor("#EC4899"), hands, ox, oy);
   } else if (clockId == QLatin1String("cat_pendulum")) {
     // Retro Kit-Cat black wall clock with wagging tail pendulum!
     px(p, 27, 3, 2, 2, QColor("#18181B"), ox, oy); // ears
@@ -356,8 +360,8 @@ void drawWallClock(QPainter& p, const QString& clockId, int f, int ox, int oy) {
     px(p, 29, 7, 1, 1, QColor("#FACC15"), ox, oy);  // yellow cat eyes
     px(p, 32, 7, 1, 1, QColor("#FACC15"), ox, oy);
     box(p, 27, 10, 8, 7, QColor("#18181B"), ox, oy); // body dial
-    px(p, 29, 11, 4, 4, QColor("#F8FAFC"), ox, oy);  // white clock face
-    px(p, 31, 12, 1, 2, kOutline, ox, oy);
+    px(p, 29, 11, 5, 5, QColor("#F8FAFC"), ox, oy);  // white clock face
+    drawClockHands(p, 31, 13, 1, 2, kOutline, QColor("#DC2626"), hands, ox, oy);
     // Animated wagging cat-tail pendulum
     const int tailX = (f == 1) ? 29 : ((f == 3) ? 32 : 30);
     px(p, tailX, 17, 2, 4, QColor("#18181B"), ox, oy);
@@ -371,8 +375,7 @@ void drawWallClock(QPainter& p, const QString& clockId, int f, int ox, int oy) {
     px(p, 34, 13, 2, 2, QColor("#92400E"), ox, oy);
     box(p, 26, 5, 10, 10, QColor("#D97706"), ox, oy); // brass rim
     px(p, 28, 7, 6, 6, QColor("#FEF3C7"), ox, oy);    // parchment dial
-    px(p, 30, 8, 1, 3, kOutline, ox, oy);             // hour hand
-    px(p, 30, 10, (f % 2 == 0) ? 3 : 2, 1, QColor("#DC2626"), ox, oy); // minute hand
+    drawClockHands(p, 30, 9, 1, 2, kOutline, QColor("#DC2626"), hands, ox, oy);
   } else if (clockId == QLatin1String("orbital_clock")) {
     // Space Station titanium housing with glowing cyan mission elapsed time digits
     box(p, 24, 6, 15, 8, QColor("#334155"), ox, oy);
@@ -390,8 +393,7 @@ void drawWallClock(QPainter& p, const QString& clockId, int f, int ox, int oy) {
     px(p, 28, 7, 7, 3, QColor("#FACC15"), ox, oy);
     px(p, 28, 10, 7, 2, QColor("#F97316"), ox, oy);
     px(p, 28, 12, 7, 2, QColor("#EC4899"), ox, oy);
-    px(p, 31, 8, 1, 3, QColor("#1E1B4B"), ox, oy);
-    px(p, 31, 10, (f % 2 == 0) ? 3 : 2, 1, QColor("#22D3EE"), ox, oy);
+    drawClockHands(p, 31, 10, 2, 3, QColor("#1E1B4B"), QColor("#22D3EE"), hands, ox, oy);
   }
 }
 
@@ -751,152 +753,441 @@ void drawSideBackground(QPainter& p, const QString& bgId, const QString& weather
     px(p, 10, 15, 4, 1, QColor("#F8FAFC"), ox, oy); // polar ice cap
     px(p, 10, 19, 5, 2, QColor("#9A3412"), ox, oy); // canyon band
     px(p, 15, 16, 2, 2, QColor("#FDBA74"), ox, oy); // sunlit rim
+  } else if (bgId == QLatin1String("printer_workbench")) {
+    // Sturdy workbench table with an animated 3D printer
+    box(p, 1, 36, 22, 3, QColor("#8C6D53"), ox, oy);
+    px(p, 3, 39, 2, 19, QColor("#5C4534"), ox, oy);
+    px(p, 19, 39, 2, 19, QColor("#5C4534"), ox, oy);
+    // Filament spools on lower shelf
+    px(p, 3, 47, 18, 1, QColor("#5C4534"), ox, oy);
+    box(p, 5, 48, 5, 5, QColor("#F97316"), ox, oy);
+    box(p, 12, 48, 5, 5, QColor("#22C55E"), ox, oy);
+    // Printer uprights + top bar
+    px(p, 3, 12, 2, 24, QColor("#334155"), ox, oy);
+    px(p, 19, 12, 2, 24, QColor("#334155"), ox, oy);
+    px(p, 3, 12, 18, 2, QColor("#334155"), ox, oy);
+    // Base + LCD
+    box(p, 3, 33, 18, 3, QColor("#475569"), ox, oy);
+    px(p, 15, 34, 4, 1, QColor("#38BDF8"), ox, oy);
+    // Print bed + growing print
+    px(p, 5, 31, 14, 2, QColor("#64748B"), ox, oy);
+    const int h = 2 + f;
+    const int gantryY = 29 - h;
+    const int nx = 6 + (f * 3) % 10;
+    px(p, 10, 31 - h, 4, h, QColor("#F97316"), ox, oy);
+    // Gantry, head, hot tip
+    px(p, 5, gantryY, 14, 1, QColor("#94A3B8"), ox, oy);
+    box(p, nx, gantryY - 2, 4, 4, QColor("#E2E8F0"), ox, oy);
+    px(p, nx + 1, gantryY + 2, 2, 1, QColor("#EF4444"), ox, oy);
+    // Spool on top
+    box(p, 9, 7, 6, 5, QColor("#F97316"), ox, oy);
+    px(p, 11, 9, 2, 1, QColor("#1E293B"), ox, oy);
   }
 }
 
 // ---------------------------------------------------------------------------
-// 1. Floor Mascots (under desk, y = 49..58)
+// 1. State-Reactive Mascots (Floor, Desktop Cats, Fish in Globe, Snake, Rat, Spider)
+//    rowIdx: 0=idle, 1=steady, 2=flow, 3=overdrive, 4=look, 5=stretch, 6=snooze, 7=wake
 // ---------------------------------------------------------------------------
-void drawFloorMascot(QPainter& p, const QString& mascotId, int f, int ox, int oy) {
+void drawMascotStateCue(QPainter& p, int rowIdx, int f, int x, int y, int ox, int oy) {
+  if (rowIdx == 6) {
+    // Tiny floating "z" while snoozing
+    const int lift = (f % 2 == 0) ? 0 : -1;
+    px(p, x, y + lift, 3, 1, QColor("#93C5FD"), ox, oy);
+    px(p, x + 1, y + 1 + lift, 1, 1, QColor("#93C5FD"), ox, oy);
+    px(p, x, y + 2 + lift, 3, 1, QColor("#93C5FD"), ox, oy);
+  } else if (rowIdx == 3) {
+    // Excited overdrive zoomie sparks
+    const QColor c = (f % 2 == 0) ? QColor("#FACC15") : QColor("#38BDF8");
+    px(p, x + (f % 2), y - (f % 2), 1, 2, c, ox, oy);
+    px(p, x + 3 - (f % 2), y + 1, 2, 1, QColor("#F97316"), ox, oy);
+  } else if (rowIdx == 7 && f < 2) {
+    // Startled wake-up "!"
+    px(p, x + 1, y - 1, 1, 3, QColor("#FACC15"), ox, oy);
+    px(p, x + 1, y + 3, 1, 1, QColor("#FACC15"), ox, oy);
+  }
+}
+
+void drawMascot(QPainter& p, const QString& mascotId, int rowIdx, int f, int ox, int oy, bool roaming = false) {
   if (mascotId == QLatin1String("none") || mascotId.isEmpty()) {
     return;
   }
 
+  const bool isIdle = (rowIdx == 0);
+  const bool isFlow = (rowIdx == 2);
+  const bool isOverdrive = (rowIdx == 3);
+  const bool isLooking = (rowIdx == 4);
+  const bool isStretching = (rowIdx == 5);
+  const bool isSnoozing = (rowIdx == 6);
+  const bool isWaking = (rowIdx == 7);
+  const bool isTyping = (rowIdx == 1 || isFlow || isOverdrive);
+  const int lookShift = isLooking ? ((f == 1) ? -1 : ((f == 3) ? 1 : 0)) : 0;
+  const int hypeHop = isOverdrive ? ((f % 2 == 0) ? -2 : 0)
+    : (isWaking && f < 2 ? -2 : (isFlow && f == 1 ? -1 : 0));
+
+  // ---- Desktop Cats (Tuxedo, Calico, Orange Tabby, Synthwave Neon) ----
+  // Perched right on top of the desk (x=44..60, y=28..41 when stationary)
   if (mascotId == QLatin1String("floor_cat")) {
-    // Tuxedo cat curled up on the floor
-    box(p, 14, 51, 12, 7, QColor("#1E293B"), ox, oy);
-    px(p, 16, 54, 7, 3, QColor("#F8FAFC"), ox, oy); // white belly
-    box(p, 13, 47, 7, 6, QColor("#1E293B"), ox, oy); // head
-    px(p, 13, 45, 2, 2, QColor("#1E293B"), ox, oy); // left ear
-    px(p, 18, 45, 2, 2, QColor("#1E293B"), ox, oy); // right ear
-    px(p, 14, 46, 1, 1, QColor("#F472B6"), ox, oy);
-    px(p, 18, 46, 1, 1, QColor("#F472B6"), ox, oy);
-    px(p, 15, 49, 1, 1, QColor("#FACC15"), ox, oy); // eyes
-    px(p, 18, 49, 1, 1, QColor("#FACC15"), ox, oy);
-    px(p, 16, 51, 2, 1, QColor("#F8FAFC"), ox, oy); // muzzle
-    // Flicking tail
-    px(p, 26, (f % 2 == 0) ? 54 : 52, 4, 2, QColor("#1E293B"), ox, oy);
-    px(p, 29, (f % 2 == 0) ? 53 : 51, 2, 2, QColor("#F8FAFC"), ox, oy);
+    const int cx = roaming ? 14 : 45;
+    const int cy = roaming ? 51 : 34;
+    const int bob = isSnoozing ? 1 : hypeHop;
+    const int headDy = isSnoozing ? 3 : (isStretching ? -2 : 0);
+    const int bodyH = isSnoozing ? 6 : 7;
+    box(p, cx, cy + bob + (isSnoozing ? 1 : 0), 12, bodyH, QColor("#1E293B"), ox, oy);
+    px(p, cx + 2, cy + 3 + bob, 7, 3, QColor("#F8FAFC"), ox, oy); // white belly
+    if (isStretching) {
+      px(p, cx + 2, cy - 1 + bob, 7, 2, QColor("#1E293B"), ox, oy); // arched back
+    }
+    box(p, cx - 1 + lookShift, cy - 4 + headDy + bob, 7, 6, QColor("#1E293B"), ox, oy); // head
+    px(p, cx - 1 + lookShift, cy - 6 + headDy + bob, 2, 2, QColor("#1E293B"), ox, oy); // left ear
+    px(p, cx + 4 + lookShift, cy - 6 + headDy + bob, 2, 2, QColor("#1E293B"), ox, oy); // right ear
+    px(p, cx + lookShift, cy - 5 + headDy + bob, 1, 1, QColor("#F472B6"), ox, oy);
+    px(p, cx + 4 + lookShift, cy - 5 + headDy + bob, 1, 1, QColor("#F472B6"), ox, oy);
+    const bool closedEyes = isSnoozing || (isIdle && f == 3);
+    if (closedEyes) {
+      px(p, cx + 1 + lookShift, cy - 2 + headDy + bob, 1, 1, QColor("#94A3B8"), ox, oy);
+      px(p, cx + 4 + lookShift, cy - 2 + headDy + bob, 1, 1, QColor("#94A3B8"), ox, oy);
+    } else {
+      const QColor eyeCol = isOverdrive ? QColor("#38BDF8") : QColor("#FACC15");
+      px(p, cx + 1 + lookShift, cy - 2 + headDy + bob, 1, isWaking ? 2 : 1, eyeCol, ox, oy);
+      px(p, cx + 4 + lookShift, cy - 2 + headDy + bob, 1, isWaking ? 2 : 1, eyeCol, ox, oy);
+    }
+    px(p, cx + 2 + lookShift, cy + headDy + bob, 2, 1, QColor("#F8FAFC"), ox, oy); // muzzle
+    // State-reactive tail
+    const int tailDy = isSnoozing ? 4 : (isOverdrive ? ((f % 2 == 0) ? -2 : 0) : (isStretching ? -2 : (isTyping ? ((f % 2 == 0) ? 1 : 3) : ((f == 0) ? 2 : 3))));
+    px(p, cx + 12, cy + tailDy + bob, 4, 2, QColor("#1E293B"), ox, oy);
+    px(p, cx + 15, cy + tailDy - 1 + bob, 2, 2, QColor("#F8FAFC"), ox, oy);
+    drawMascotStateCue(p, rowIdx, f, cx + 7, cy - 9 + bob, ox, oy);
+  } else if (mascotId == QLatin1String("calico_cat")) {
+    const int cx = roaming ? 14 : 44;
+    const int cy = roaming ? 51 : 34;
+    const int bob = isSnoozing ? 1 : hypeHop;
+    const int headDy = isSnoozing ? 3 : (isStretching ? -2 : 0);
+    box(p, cx, cy + bob + (isSnoozing ? 1 : 0), 13, isSnoozing ? 6 : 7, QColor("#F8FAFC"), ox, oy);
+    px(p, cx + 4, cy + 1 + bob, 5, 3, QColor("#F97316"), ox, oy); // orange patch
+    px(p, cx + 9, cy + 3 + bob, 3, 3, QColor("#1E293B"), ox, oy); // black patch
+    if (isStretching) {
+      px(p, cx + 3, cy - 1 + bob, 6, 2, QColor("#F97316"), ox, oy); // arched stretch
+    }
+    box(p, cx - 1 + lookShift, cy - 5 + headDy + bob, 8, 7, QColor("#F8FAFC"), ox, oy); // head
+    px(p, cx - 1 + lookShift, cy - 7 + headDy + bob, 2, 3, QColor("#F97316"), ox, oy); // orange ear
+    px(p, cx + 5 + lookShift, cy - 7 + headDy + bob, 2, 3, QColor("#1E293B"), ox, oy); // black ear
+    const QColor eyeCol = (isSnoozing || (isIdle && f == 3)) ? QColor("#64748B")
+      : (isOverdrive ? QColor("#F97316") : kOutline);
+    px(p, cx + 1 + lookShift, cy - 2 + headDy + bob, 1, isOverdrive ? 2 : 1, eyeCol, ox, oy);
+    px(p, cx + 4 + lookShift, cy - 2 + headDy + bob, 1, isOverdrive ? 2 : 1, eyeCol, ox, oy);
+    px(p, cx + 2 + lookShift, cy - 1 + headDy + bob, 2, 1, QColor("#F472B6"), ox, oy); // pink nose
+    const int tailDy = isSnoozing ? 4 : (isOverdrive ? ((f % 2 == 0) ? -1 : 1) : (isTyping ? ((f % 2 == 0) ? 1 : 3) : 2));
+    px(p, cx + 13, cy + tailDy + bob, 4, 2, QColor("#F97316"), ox, oy);
+    drawMascotStateCue(p, rowIdx, f, cx + 8, cy - 9 + bob, ox, oy);
+  } else if (mascotId == QLatin1String("orange_cat")) {
+    const int cx = roaming ? 14 : 44;
+    const int cy = roaming ? 51 : 34;
+    const int bob = isSnoozing ? 1 : hypeHop;
+    const int headDy = isSnoozing ? 3 : (isStretching ? -2 : 0);
+    box(p, cx, cy + bob + (isSnoozing ? 1 : 0), 13, isSnoozing ? 6 : 7, QColor("#EA580C"), ox, oy);
+    px(p, cx + 3, cy + 1 + bob, 2, 3, QColor("#C2410C"), ox, oy); // tabby stripes
+    px(p, cx + 7, cy + 1 + bob, 2, 3, QColor("#C2410C"), ox, oy);
+    if (isStretching) {
+      px(p, cx + 3, cy - 1 + bob, 7, 2, QColor("#EA580C"), ox, oy);
+    }
+    box(p, cx - 1 + lookShift, cy - 5 + headDy + bob, 8, 7, QColor("#F97316"), ox, oy); // head
+    px(p, cx - 1 + lookShift, cy - 7 + headDy + bob, 2, 3, QColor("#EA580C"), ox, oy);
+    px(p, cx + 5 + lookShift, cy - 7 + headDy + bob, 2, 3, QColor("#EA580C"), ox, oy);
+    const QColor eyeCol = (isSnoozing || (isIdle && f == 2)) ? QColor("#9A3412")
+      : (isOverdrive ? QColor("#FEF08A") : kOutline);
+    px(p, cx + 1 + lookShift, cy - 2 + headDy + bob, 1, isWaking ? 2 : 1, eyeCol, ox, oy);
+    px(p, cx + 4 + lookShift, cy - 2 + headDy + bob, 1, isWaking ? 2 : 1, eyeCol, ox, oy);
+    px(p, cx + 2 + lookShift, cy - 1 + headDy + bob, 2, 1, QColor("#FDEBD0"), ox, oy);
+    const int tailDy = isSnoozing ? 4 : (isOverdrive ? ((f % 2 == 0) ? -1 : 1) : (isTyping ? ((f % 2 == 0) ? 1 : 3) : 3));
+    px(p, cx + 13, cy + tailDy + bob, 3, 2, QColor("#EA580C"), ox, oy);
+    drawMascotStateCue(p, rowIdx, f, cx + 8, cy - 9 + bob, ox, oy);
+  } else if (mascotId == QLatin1String("neon_cat")) {
+    const int cx = roaming ? 16 : 45;
+    const int cy = roaming ? 51 : 34;
+    const int bob = isSnoozing ? 1 : hypeHop;
+    const int headDy = isSnoozing ? 3 : (isStretching ? -2 : 0);
+    box(p, cx, cy + bob + (isSnoozing ? 1 : 0), 12, isSnoozing ? 6 : 7, QColor("#18181B"), ox, oy);
+    box(p, cx - 1 + lookShift, cy - 5 + headDy + bob, 8, 6, QColor("#18181B"), ox, oy);
+    px(p, cx - 1 + lookShift, cy - 7 + headDy + bob, 2, 2, QColor("#EC4899"), ox, oy); // neon ear tips
+    px(p, cx + 5 + lookShift, cy - 7 + headDy + bob, 2, 2, QColor("#EC4899"), ox, oy);
+    const QColor shadeCol = isSnoozing ? QColor("#6B21A8")
+      : (isOverdrive ? ((f % 2 == 0) ? QColor("#22D3EE") : QColor("#EC4899")) : QColor("#EC4899"));
+    px(p, cx + lookShift, cy - 3 + headDy + bob, 6, 2, shadeCol, ox, oy); // glowing synth shades
+    if (!isSnoozing) {
+      px(p, cx + 1 + lookShift + (isTyping ? (f % 2) : 0), cy - 3 + headDy + bob, 2, 1, QColor("#22D3EE"), ox, oy);
+    }
+    const int tailDy = isSnoozing ? 4 : (isOverdrive ? ((f % 2 == 0) ? -2 : 0) : ((f % 2 == 0) ? 0 : -2));
+    px(p, cx + 12, cy + tailDy + bob, 5, 2, QColor("#22D3EE"), ox, oy);
+    drawMascotStateCue(p, rowIdx, f, cx + 7, cy - 9 + bob, ox, oy);
+  } else if (mascotId == QLatin1String("fish_bowl")) {
+    // Glass Fish in Globe perched on top of the desk (x=46..58, y=29..41)
+    const int bx = 46;
+    const int by = 30;
+    // Wooden bowl base & glass rim
+    box(p, bx + 2, by + 9, 8, 2, QColor("#78350F"), ox, oy);
+    box(p, bx, by, 12, 10, QColor("#94A3B8"), ox, oy);       // glass globe outline
+    px(p, bx + 2, by - 1, 8, 2, QColor("#CBD5E1"), ox, oy);  // open rim
+    px(p, bx + 1, by + 2, 10, 7, QColor("#0284C7"), ox, oy); // water body
+    px(p, bx + 2, by + 2, 8, 2, QColor("#38BDF8"), ox, oy);  // sunlit surface
+    px(p, bx + 2, by + 7, 8, 2, QColor("#EAB308"), ox, oy);  // sandy gravel
+    px(p, bx + 2, by + 5, 1, 3, QColor("#22C55E"), ox, oy);  // tiny seaweed
+    px(p, bx + 9, by + 6, 1, 2, QColor("#16A34A"), ox, oy);
+    // Goldfish behavior by state
+    int fishX = bx + 4;
+    int fishY = by + 4;
+    if (isSnoozing) {
+      fishX = bx + 4;
+      fishY = by + 6; // resting near sandy bottom
+    } else if (isOverdrive) {
+      static constexpr int kZoomX[] = {2, 6, 7, 3};
+      static constexpr int kZoomY[] = {3, 2, 5, 4};
+      fishX = bx + kZoomX[f];
+      fishY = by + kZoomY[f];
+    } else if (isTyping) {
+      static constexpr int kSwimX[] = {3, 5, 7, 5};
+      fishX = bx + kSwimX[f];
+      fishY = by + 4 + ((f % 2 == 0) ? 0 : -1);
+    } else if (isStretching || isWaking) {
+      fishX = bx + 4;
+      fishY = by + 2; // peeking up near rim
+    } else {
+      fishX = bx + 4 + ((f % 2 == 0) ? 0 : 1) + lookShift;
+      fishY = by + 4;
+    }
+    px(p, fishX, fishY, 3, 2, QColor("#F97316"), ox, oy);     // goldfish body
+    px(p, fishX + 3, fishY, 1, 2, QColor("#FACC15"), ox, oy); // tail fin
+    px(p, fishX, fishY, 1, 1, kOutline, ox, oy);              // tiny eye
+    // Rising bubbles (faster/more when typing or overdrive)
+    if (!isSnoozing) {
+      px(p, fishX + 1, by + 2 + ((3 - f) % 2), 1, 1, QColor("#E0F2FE"), ox, oy);
+      if (isFlow || isOverdrive) {
+        px(p, bx + 6, by + 1 + (f % 2), 1, 1, QColor("#FFFFFF"), ox, oy);
+      }
+    }
+    // Specular glass highlight
+    px(p, bx + 1, by + 2, 1, 2, QColor(248, 250, 252, 190), ox, oy);
+    drawMascotStateCue(p, rowIdx, f, bx + 4, by - 5, ox, oy);
+  } else if (mascotId == QLatin1String("pixel_snake")) {
+    // Coiled emerald garden snake on the floor with flicking red tongue
+    const int slitherX = isOverdrive ? ((f % 2 == 0) ? -2 : 2) : (isTyping ? ((f % 2 == 0) ? -1 : 1) : 0);
+    const int sx = 17 + slitherX;
+    const int headLift = isSnoozing ? 4 : (isStretching ? -3 : (isOverdrive ? ((f % 2 == 0) ? -2 : 0) : (isWaking && f < 2 ? -2 : 0)));
+    // Coiled body layers
+    box(p, sx, 54, 13, 4, QColor("#15803D"), ox, oy);
+    px(p, sx + 2, 55, 9, 2, QColor("#22C55E"), ox, oy);
+    px(p, sx + 4, 56, 5, 1, QColor("#86EFAC"), ox, oy); // belly glint
+    box(p, sx + 2, isSnoozing ? 53 : 51, 9, 4, QColor("#16A34A"), ox, oy);
+    px(p, sx + 4, isSnoozing ? 54 : 52, 2, 1, QColor("#14532D"), ox, oy); // diamond scale
+    px(p, sx + 8, isSnoozing ? 54 : 52, 2, 1, QColor("#14532D"), ox, oy);
+    // Neck & head
+    const int hy = 48 + headLift;
+    if (!isSnoozing) {
+      px(p, sx + 3, hy + 2, 3, 52 - (hy + 2), QColor("#22C55E"), ox, oy);
+    }
+    box(p, sx + 1 + lookShift, hy, 6, 4, QColor("#22C55E"), ox, oy);
+    px(p, sx + 2 + lookShift, hy + 1, 1, 1, isSnoozing ? QColor("#14532D") : QColor("#FACC15"), ox, oy); // eye
+    // Flicking forked red tongue (off while snoozing, rapid in typing/overdrive)
+    const bool showTongue = !isSnoozing && (isOverdrive || (isTyping && f % 2 == 0) || (isIdle && f == 1));
+    if (showTongue) {
+      px(p, sx - 2 + lookShift, hy + 2, 3, 1, QColor("#EF4444"), ox, oy);
+      px(p, sx - 3 + lookShift, hy + 1, 1, 1, QColor("#EF4444"), ox, oy);
+      px(p, sx - 3 + lookShift, hy + 3, 1, 1, QColor("#EF4444"), ox, oy);
+    }
+    // Tail tip
+    px(p, sx + 12, 55 - (isTyping ? (f % 2) : 0), 3, 2, QColor("#15803D"), ox, oy);
+    drawMascotStateCue(p, rowIdx, f, sx + 3, hy - 5, ox, oy);
+  } else if (mascotId == QLatin1String("pixel_rat")) {
+    // Cozy pixel floor rat with pink ears, whiskers & twitching long tail
+    const int scurry = isOverdrive ? ((f % 2 == 0) ? -3 : 2)
+      : (isTyping ? ((f == 1) ? -1 : ((f == 3) ? 1 : 0)) : 0);
+    const int rx = 36 + scurry;
+    const int bob = isSnoozing ? 1 : (isStretching ? -2 : hypeHop);
+    box(p, rx, 52 + bob, 10, isSnoozing ? 5 : 6, QColor("#94A3B8"), ox, oy); // sleek gray body
+    px(p, rx + 2, 53 + bob, 6, 2, QColor("#CBD5E1"), ox, oy);               // back highlight
+    box(p, rx - 3 + lookShift, 51 + bob + (isSnoozing ? 1 : 0), 6, 5, QColor("#94A3B8"), ox, oy); // head/snout
+    // Round pink ears
+    px(p, rx - 1 + lookShift, 49 + bob, 2, 2, QColor("#F472B6"), ox, oy);
+    px(p, rx + 2 + lookShift, 49 + bob, 2, 2, QColor("#F472B6"), ox, oy);
+    // Eye & twitching pink nose
+    px(p, rx - 1 + lookShift, 52 + bob, 1, 1, isSnoozing ? QColor("#475569") : kOutline, ox, oy);
+    px(p, rx - 4 + lookShift, 53 + bob + ((isTyping && f % 2 == 0) ? -1 : 0), 2, 1, QColor("#F472B6"), ox, oy);
+    // Long pink tail
+    const int tailLift = isSnoozing ? 56 : (isOverdrive ? ((f % 2 == 0) ? 52 : 55) : ((f % 2 == 0) ? 55 : 54));
+    px(p, rx + 10, tailLift + bob, 5, 1, QColor("#F472B6"), ox, oy);
+    px(p, rx + 14, tailLift - 1 + bob, 2, 1, QColor("#F9A8D4"), ox, oy);
+    drawMascotStateCue(p, rowIdx, f, rx + 1, 45 + bob, ox, oy);
+  } else if (mascotId == QLatin1String("pixel_spider")) {
+    // Cute fuzzy pixel spider: dangles on a silk web thread under desk when stationary, skitters when roaming
+    const int swing = roaming ? 0 : (isLooking ? lookShift * 2 : (isOverdrive ? ((f % 2 == 0) ? -2 : 2) : 0));
+    const int spX = (roaming ? 22 : 27) + swing;
+    int spY = 49;
+    if (roaming) {
+      spY = isSnoozing ? 53 : (51 + hypeHop);
+    } else if (isSnoozing) {
+      spY = 45; // tucked up high under the desk
+    } else if (isOverdrive) {
+      spY = 46 + (f % 2) * 5; // rapid rappel bounce
+    } else if (isTyping) {
+      static constexpr int kDrop[] = {47, 50, 52, 50};
+      spY = kDrop[f];
+    } else if (isWaking && f < 2) {
+      spY = 53;
+    } else {
+      spY = 48 + (f % 2);
+    }
+    // Silk web thread from desk apron down to spider when stationary
+    if (!roaming) {
+      px(p, spX + 3, 44, 1, qMax(1, spY - 44), QColor(226, 232, 240, 175), ox, oy);
+    }
+    // Fuzzy body & head
+    box(p, spX, spY, 7, 5, QColor("#18181B"), ox, oy);
+    px(p, spX + 1, spY + 1, 5, 2, QColor("#334155"), ox, oy);
+    // Cute eyes (dim when snoozing, glowing crimson/gold when active/overdrive)
+    const QColor eyeCol = isSnoozing ? QColor("#475569")
+      : (isOverdrive ? QColor("#FACC15") : QColor("#EF4444"));
+    px(p, spX + 1, spY + 3, 1, 1, eyeCol, ox, oy);
+    px(p, spX + 3, spY + 3, 1, 1, eyeCol, ox, oy);
+    px(p, spX + 5, spY + 3, 1, 1, eyeCol, ox, oy);
+    // 4 pairs of animated legs
+    const int legSpan = isSnoozing ? 1 : (isStretching ? 4 : 3);
+    const int legWave = isSnoozing ? 0 : ((f % 2 == 0) ? 0 : 1);
+    px(p, spX - legSpan, spY + 1 + legWave, legSpan, 1, QColor("#18181B"), ox, oy);
+    px(p, spX - legSpan, spY + 3 - legWave, legSpan, 1, QColor("#18181B"), ox, oy);
+    px(p, spX + 7, spY + 1 - legWave, legSpan, 1, QColor("#18181B"), ox, oy);
+    px(p, spX + 7, spY + 3 + legWave, legSpan, 1, QColor("#18181B"), ox, oy);
+    drawMascotStateCue(p, rowIdx, f, spX + 2, spY - 5, ox, oy);
   } else if (mascotId == QLatin1String("corgi_pup")) {
-    box(p, 35, 51, 12, 7, QColor("#E67E22"), ox, oy);
-    px(p, 37, 54, 8, 3, QColor("#F8FAFC"), ox, oy); // white chest
-    px(p, 36, 57, 2, 2, QColor("#F8FAFC"), ox, oy); // paws
-    px(p, 44, 57, 2, 2, QColor("#F8FAFC"), ox, oy);
-    box(p, 34, 46, 8, 7, QColor("#E67E22"), ox, oy); // head
-    px(p, 34, 44, 2, 3, QColor("#D35400"), ox, oy); // big corgi ears
-    px(p, 40, 44, 2, 3, QColor("#D35400"), ox, oy);
-    px(p, 36, 50, 4, 2, QColor("#F8FAFC"), ox, oy); // snout
-    px(p, 36, 48, 1, 1, kOutline, ox, oy);
-    px(p, 39, 48, 1, 1, kOutline, ox, oy);
-    px(p, 37, 50, 2, 1, kOutline, ox, oy); // nose
-    px(p, 47, (f % 2 == 0) ? 52 : 53, 2, 2, QColor("#F8FAFC"), ox, oy); // wagging nub
+    const int bob = isSnoozing ? 1 : hypeHop;
+    const int headDy = isSnoozing ? 3 : (isStretching ? -2 : 0);
+    box(p, 35, 51 + bob + (isSnoozing ? 1 : 0), 12, isSnoozing ? 6 : 7, QColor("#E67E22"), ox, oy);
+    px(p, 37, 54 + bob, 8, 3, QColor("#F8FAFC"), ox, oy); // white chest
+    px(p, 36, 57 + bob, 2, 2, QColor("#F8FAFC"), ox, oy); // paws
+    px(p, 44, 57 + bob, 2, 2, QColor("#F8FAFC"), ox, oy);
+    box(p, 34 + lookShift, 46 + headDy + bob, 8, 7, QColor("#E67E22"), ox, oy); // head
+    px(p, 34 + lookShift, 44 + headDy + bob, 2, 3, QColor("#D35400"), ox, oy); // big corgi ears
+    px(p, 40 + lookShift, 44 + headDy + bob, 2, 3, QColor("#D35400"), ox, oy);
+    px(p, 36 + lookShift, 50 + headDy + bob, 4, 2, QColor("#F8FAFC"), ox, oy); // snout
+    const QColor eyeCol = isSnoozing ? QColor("#9A3412") : kOutline;
+    px(p, 36 + lookShift, 48 + headDy + bob, 1, 1, eyeCol, ox, oy);
+    px(p, 39 + lookShift, 48 + headDy + bob, 1, 1, eyeCol, ox, oy);
+    px(p, 37 + lookShift, 50 + headDy + bob, 2, 1, kOutline, ox, oy); // nose
+    const int wag = isSnoozing ? 54 : (isOverdrive ? ((f % 2 == 0) ? 50 : 53) : ((f % 2 == 0) ? 52 : 53));
+    px(p, 47, wag + bob, 2, 2, QColor("#F8FAFC"), ox, oy);
+    drawMascotStateCue(p, rowIdx, f, 41, 41 + bob, ox, oy);
   } else if (mascotId == QLatin1String("mini_roomba")) {
-    static constexpr int kPosX[] = {16, 24, 32, 24};
-    const int rx = kPosX[f];
+    static constexpr int kIdleX[] = {22, 23, 24, 23};
+    static constexpr int kTypeX[] = {16, 24, 32, 24};
+    static constexpr int kZoomX[] = {12, 34, 16, 36};
+    const int rx = isSnoozing ? 24 : (isOverdrive ? kZoomX[f] : (isTyping ? kTypeX[f] : kIdleX[f]));
     box(p, rx, 53, 13, 5, QColor("#334155"), ox, oy);
     px(p, rx + 2, 54, 9, 2, QColor("#475569"), ox, oy);
-    px(p, rx + 5, 54, 3, 2, (f % 2 == 0) ? QColor("#38BDF8") : QColor("#22C55E"), ox, oy);
-    px(p, rx - 1, 56, 2, 1, (f % 2 == 0) ? QColor("#94A3B8") : QColor("#CBD5E1"), ox, oy); // brush
-  } else if (mascotId == QLatin1String("pixel_slime")) {
-    const int hopY = (f == 1 || f == 2) ? -3 : 0;
-    const int squashW = (f == 0) ? 12 : 10;
-    const int sx = 26 + (12 - squashW) / 2;
-    box(p, sx, 51 + hopY, squashW, 7, QColor("#22C55E"), ox, oy, QColor("#14532D"));
-    px(p, sx + 2, 52 + hopY, 3, 2, QColor("#86EFAC"), ox, oy); // glossy highlight
-    px(p, sx + 3, 54 + hopY, 1, 2, kOutline, ox, oy);
-    px(p, sx + squashW - 4, 54 + hopY, 1, 2, kOutline, ox, oy);
-  } else if (mascotId == QLatin1String("baby_dragon")) {
-    box(p, 17, 51, 11, 7, QColor("#7C3AED"), ox, oy);
-    px(p, 19, 54, 6, 3, QColor("#DDD6FE"), ox, oy); // belly scales
-    box(p, 14, 46, 7, 6, QColor("#8B5CF6"), ox, oy); // head
-    px(p, 15, 44, 1, 2, QColor("#FDE047"), ox, oy); // horns
-    px(p, 18, 44, 1, 2, QColor("#FDE047"), ox, oy);
-    px(p, 15, 48, 2, 2, QColor("#FACC15"), ox, oy); // eye
-    px(p, 15, 48, 1, 1, kOutline, ox, oy);
-    // Flapping wing
-    const int wy = (f % 2 == 0) ? 47 : 49;
-    box(p, 21, wy, 5, 4, QColor("#A855F7"), ox, oy);
-    if (f == 2) {
-      px(p, 10, 49, 4, 2, QColor("#F97316"), ox, oy);
-      px(p, 9, 49, 2, 1, QColor("#FDE047"), ox, oy);
+    const QColor led = isSnoozing ? QColor("#F59E0B")
+      : (isOverdrive ? ((f % 2 == 0) ? QColor("#F97316") : QColor("#38BDF8"))
+                     : ((f % 2 == 0) ? QColor("#38BDF8") : QColor("#22C55E")));
+    px(p, rx + 5, 54, 3, 2, led, ox, oy);
+    if (!isSnoozing) {
+      px(p, rx - 1, 56, 2, 1, (f % 2 == 0) ? QColor("#94A3B8") : QColor("#CBD5E1"), ox, oy);
     }
-  } else if (mascotId == QLatin1String("calico_cat")) {
-    // Calico lounge cat (white with orange & black patches!)
-    box(p, 14, 51, 13, 7, QColor("#F8FAFC"), ox, oy);
-    px(p, 18, 52, 5, 3, QColor("#F97316"), ox, oy); // orange patch
-    px(p, 23, 54, 3, 3, QColor("#1E293B"), ox, oy); // black patch
-    box(p, 13, 46, 8, 7, QColor("#F8FAFC"), ox, oy); // head
-    px(p, 13, 44, 2, 3, QColor("#F97316"), ox, oy); // orange ear
-    px(p, 19, 44, 2, 3, QColor("#1E293B"), ox, oy); // black ear
-    px(p, 15, 49, 1, 1, (f == 3) ? QColor("#64748B") : kOutline, ox, oy);
-    px(p, 18, 49, 1, 1, (f == 3) ? QColor("#64748B") : kOutline, ox, oy);
-    px(p, 16, 50, 2, 1, QColor("#F472B6"), ox, oy); // pink nose
-    px(p, 27, (f % 2 == 0) ? 53 : 51, 4, 2, QColor("#F97316"), ox, oy); // tail
-  } else if (mascotId == QLatin1String("orange_cat")) {
-    // Chonky orange tabby cat loafing under desk
-    box(p, 34, 51, 13, 7, QColor("#EA580C"), ox, oy);
-    px(p, 37, 52, 2, 3, QColor("#C2410C"), ox, oy); // tabby stripes
-    px(p, 41, 52, 2, 3, QColor("#C2410C"), ox, oy);
-    box(p, 33, 46, 8, 7, QColor("#F97316"), ox, oy);
-    px(p, 33, 44, 2, 3, QColor("#EA580C"), ox, oy);
-    px(p, 39, 44, 2, 3, QColor("#EA580C"), ox, oy);
-    px(p, 35, 49, 1, 1, (f == 2) ? QColor("#9A3412") : kOutline, ox, oy);
-    px(p, 38, 49, 1, 1, (f == 2) ? QColor("#9A3412") : kOutline, ox, oy);
-    px(p, 36, 50, 2, 1, QColor("#FDEBD0"), ox, oy);
-    px(p, 47, (f % 2 == 0) ? 54 : 52, 3, 2, QColor("#EA580C"), ox, oy);
+    drawMascotStateCue(p, rowIdx, f, rx + 5, 48, ox, oy);
+  } else if (mascotId == QLatin1String("pixel_slime")) {
+    const int hopY = isSnoozing ? 1
+      : (isOverdrive ? ((f % 2 == 0) ? -5 : 0)
+                     : (isWaking && f < 2 ? -4 : ((f == 1 || f == 2) ? (isTyping ? -3 : -1) : 0)));
+    const int squashW = isSnoozing ? 14 : (isStretching ? 8 : ((f == 0) ? 12 : 10));
+    const int sx = 26 + (12 - squashW) / 2;
+    box(p, sx, 51 + hopY, squashW, isSnoozing ? 6 : 7, QColor("#22C55E"), ox, oy, QColor("#14532D"));
+    px(p, sx + 2, 52 + hopY, 3, 2, QColor("#86EFAC"), ox, oy);
+    const int eyeH = isSnoozing ? 1 : 2;
+    px(p, sx + 3 + lookShift, 54 + hopY, 1, eyeH, kOutline, ox, oy);
+    px(p, sx + squashW - 4 + lookShift, 54 + hopY, 1, eyeH, kOutline, ox, oy);
+    drawMascotStateCue(p, rowIdx, f, sx + 4, 46 + hopY, ox, oy);
+  } else if (mascotId == QLatin1String("baby_dragon")) {
+    const int bob = isSnoozing ? 1 : hypeHop;
+    const int headDy = isSnoozing ? 3 : (isStretching ? -2 : 0);
+    box(p, 17, 51 + bob + (isSnoozing ? 1 : 0), 11, isSnoozing ? 6 : 7, QColor("#7C3AED"), ox, oy);
+    px(p, 19, 54 + bob, 6, 3, QColor("#DDD6FE"), ox, oy);
+    box(p, 14 + lookShift, 46 + headDy + bob, 7, 6, QColor("#8B5CF6"), ox, oy);
+    px(p, 15 + lookShift, 44 + headDy + bob, 1, 2, QColor("#FDE047"), ox, oy);
+    px(p, 18 + lookShift, 44 + headDy + bob, 1, 2, QColor("#FDE047"), ox, oy);
+    if (isSnoozing) {
+      px(p, 15 + lookShift, 49 + headDy + bob, 2, 1, QColor("#4C1D95"), ox, oy);
+    } else {
+      px(p, 15 + lookShift, 48 + headDy + bob, 2, 2, QColor("#FACC15"), ox, oy);
+      px(p, 15 + lookShift, 48 + headDy + bob, 1, 1, kOutline, ox, oy);
+    }
+    const int wy = isSnoozing ? 50 : (isOverdrive ? ((f % 2 == 0) ? 45 : 49) : ((f % 2 == 0) ? 47 : 49));
+    box(p, 21, wy + bob, 5, 4, QColor("#A855F7"), ox, oy);
+    // Fire puff in overdrive / flow / steady (never while snoozing)
+    if (!isSnoozing && (isOverdrive || (isTyping && f == 2))) {
+      px(p, 10, 49 + bob, isOverdrive ? 5 : 4, 2, QColor("#F97316"), ox, oy);
+      px(p, 8, 49 + bob, 2, 1, QColor("#FDE047"), ox, oy);
+    }
+    drawMascotStateCue(p, rowIdx, f, 20, 41 + bob, ox, oy);
   } else if (mascotId == QLatin1String("floor_bunny")) {
-    // Fluffy white desk bunny with twitching long ears
-    const int hop = (f == 1) ? -1 : 0;
-    box(p, 18, 51 + hop, 10, 7, QColor("#F8FAFC"), ox, oy);
-    box(p, 16, 47 + hop, 7, 6, QColor("#F8FAFC"), ox, oy);
-    box(p, 17, 42 + hop, 2, 6, QColor("#F8FAFC"), ox, oy); // long ears
-    box(p, 20, 42 + hop + (f % 2), 2, 6, QColor("#F8FAFC"), ox, oy);
-    px(p, 18, 49 + hop, 1, 1, kOutline, ox, oy);
-    px(p, 16, 50 + hop, 1, 1, QColor("#F472B6"), ox, oy); // pink nose
-    px(p, 28, 54 + hop, 2, 2, QColor("#FFFFFF"), ox, oy); // cotton tail
+    const int hop = isSnoozing ? 1 : (isOverdrive ? ((f % 2 == 0) ? -3 : 0) : ((f == 1) ? -1 : 0));
+    box(p, 18, 51 + hop, 10, isSnoozing ? 6 : 7, QColor("#F8FAFC"), ox, oy);
+    box(p, 16 + lookShift, 47 + hop + (isSnoozing ? 2 : 0), 7, 6, QColor("#F8FAFC"), ox, oy);
+    const int earH = isSnoozing ? 3 : (isStretching ? 7 : 6);
+    box(p, 17 + lookShift, 48 - earH + hop + (isSnoozing ? 2 : 0), 2, earH, QColor("#F8FAFC"), ox, oy);
+    box(p, 20 + lookShift, 48 - earH + hop + (isSnoozing ? 2 : (f % 2)), 2, earH, QColor("#F8FAFC"), ox, oy);
+    px(p, 18 + lookShift, 49 + hop + (isSnoozing ? 2 : 0), 1, 1, isSnoozing ? QColor("#94A3B8") : kOutline, ox, oy);
+    px(p, 16 + lookShift, 50 + hop + (isSnoozing ? 2 : 0), 1, 1, QColor("#F472B6"), ox, oy);
+    px(p, 28, 54 + hop, 2, 2, QColor("#FFFFFF"), ox, oy);
+    drawMascotStateCue(p, rowIdx, f, 22, 41 + hop, ox, oy);
   } else if (mascotId == QLatin1String("baby_otter")) {
-    // Cozy river otter lounging on its back holding a favorite smooth pebble
-    const int bob = (f % 2 == 0) ? 0 : 1;
-    box(p, 15, 51, 13, 7, QColor("#78350F"), ox, oy);      // sleek brown body
-    px(p, 18, 52, 7, 4, QColor("#D6B89C"), ox, oy);        // warm cream belly
-    box(p, 12, 47, 7, 6, QColor("#92400E"), ox, oy);       // otter head
-    px(p, 12, 46, 2, 2, QColor("#78350F"), ox, oy);        // tiny round ears
-    px(p, 17, 46, 2, 2, QColor("#78350F"), ox, oy);
-    px(p, 13, 50, 5, 2, QColor("#E7D2BC"), ox, oy);        // pale muzzle
-    px(p, 13, 49, 1, 1, kOutline, ox, oy);                 // eyes
-    px(p, 16, 49, 1, 1, kOutline, ox, oy);
-    px(p, 15, 50, 1, 1, kOutline, ox, oy);                 // nose
-    box(p, 20, 51 - bob, 4, 3, QColor("#94A3B8"), ox, oy); // favorite river pebble
-    px(p, 28, (f % 2 == 0) ? 54 : 53, 5, 2, QColor("#78350F"), ox, oy); // rudder tail
+    const int bob = isSnoozing ? 0 : (isOverdrive ? ((f % 2 == 0) ? -2 : 0) : ((f % 2 == 0) ? 0 : 1));
+    box(p, 15, 51, 13, 7, QColor("#78350F"), ox, oy);
+    px(p, 18, 52, 7, 4, QColor("#D6B89C"), ox, oy);
+    box(p, 12 + lookShift, 47 + (isSnoozing ? 2 : 0), 7, 6, QColor("#92400E"), ox, oy);
+    px(p, 12 + lookShift, 46 + (isSnoozing ? 2 : 0), 2, 2, QColor("#78350F"), ox, oy);
+    px(p, 17 + lookShift, 46 + (isSnoozing ? 2 : 0), 2, 2, QColor("#78350F"), ox, oy);
+    px(p, 13 + lookShift, 50 + (isSnoozing ? 2 : 0), 5, 2, QColor("#E7D2BC"), ox, oy);
+    const QColor eyeCol = isSnoozing ? QColor("#78350F") : kOutline;
+    px(p, 13 + lookShift, 49 + (isSnoozing ? 2 : 0), 1, 1, eyeCol, ox, oy);
+    px(p, 16 + lookShift, 49 + (isSnoozing ? 2 : 0), 1, 1, eyeCol, ox, oy);
+    px(p, 15 + lookShift, 50 + (isSnoozing ? 2 : 0), 1, 1, kOutline, ox, oy);
+    // Juggles favorite pebble higher during typing/overdrive!
+    const int pebLift = isOverdrive ? (f % 2 == 0 ? 4 : 1) : (isTyping ? (f % 2 == 0 ? 2 : 0) : bob);
+    box(p, 20, 51 - pebLift, 4, 3, QColor("#94A3B8"), ox, oy);
+    px(p, 28, (f % 2 == 0) ? 54 : 53, 5, 2, QColor("#78350F"), ox, oy);
+    drawMascotStateCue(p, rowIdx, f, 19, 43, ox, oy);
   } else if (mascotId == QLatin1String("pixel_penguin")) {
-    // Waddling tuxedo penguin
-    const int wad = (f % 2 == 0) ? 0 : 1;
-    box(p, 36 + wad, 47, 9, 11, QColor("#1E293B"), ox, oy);
-    px(p, 38 + wad, 50, 5, 7, QColor("#F8FAFC"), ox, oy); // white belly
-    px(p, 38 + wad, 49, 1, 1, QColor("#FFFFFF"), ox, oy);
-    px(p, 42 + wad, 49, 1, 1, QColor("#FFFFFF"), ox, oy);
-    px(p, 39 + wad, 50, 3, 2, QColor("#F59E0B"), ox, oy); // beak
-    px(p, 37 + wad, 57, 2, 2, QColor("#F59E0B"), ox, oy); // feet
+    const int wad = isSnoozing ? 0 : (isOverdrive ? ((f % 2 == 0) ? -1 : 2) : ((f % 2 == 0) ? 0 : 1));
+    const int bob = isSnoozing ? 2 : hypeHop;
+    box(p, 36 + wad, 47 + bob, 9, isSnoozing ? 9 : 11, QColor("#1E293B"), ox, oy);
+    px(p, 38 + wad, 50 + bob, 5, isSnoozing ? 5 : 7, QColor("#F8FAFC"), ox, oy);
+    const QColor eyeCol = isSnoozing ? QColor("#64748B") : QColor("#FFFFFF");
+    px(p, 38 + wad + lookShift, 49 + bob, 1, 1, eyeCol, ox, oy);
+    px(p, 42 + wad + lookShift, 49 + bob, 1, 1, eyeCol, ox, oy);
+    px(p, 39 + wad + lookShift, 50 + bob, 3, 2, QColor("#F59E0B"), ox, oy);
+    px(p, 37 + wad, 57, 2, 2, QColor("#F59E0B"), ox, oy);
     px(p, 42 + wad, 57, 2, 2, QColor("#F59E0B"), ox, oy);
-    px(p, 34 + wad, (f % 2 == 0) ? 51 : 50, 2, 4, QColor("#0F172A"), ox, oy); // flipper
+    const int flipY = isSnoozing ? 52 : (isOverdrive ? ((f % 2 == 0) ? 48 : 51) : ((f % 2 == 0) ? 51 : 50));
+    px(p, 34 + wad, flipY + bob, 2, 4, QColor("#0F172A"), ox, oy);
+    drawMascotStateCue(p, rowIdx, f, 39 + wad, 42 + bob, ox, oy);
   } else if (mascotId == QLatin1String("red_panda")) {
-    box(p, 16, 51, 12, 7, QColor("#B91C1C"), ox, oy);
-    box(p, 14, 46, 8, 7, QColor("#DC2626"), ox, oy);
-    px(p, 14, 44, 2, 2, QColor("#F8FAFC"), ox, oy); // white ear tips
-    px(p, 20, 44, 2, 2, QColor("#F8FAFC"), ox, oy);
-    px(p, 15, 50, 6, 2, QColor("#F8FAFC"), ox, oy); // white cheeks
-    px(p, 16, 48, 1, 1, kOutline, ox, oy);
-    px(p, 19, 48, 1, 1, kOutline, ox, oy);
-    // Fluffy striped tail
-    box(p, 28, (f % 2 == 0) ? 52 : 51, 7, 4, QColor("#DC2626"), ox, oy);
-    px(p, 30, (f % 2 == 0) ? 53 : 52, 1, 2, QColor("#7F1D1D"), ox, oy);
-    px(p, 33, (f % 2 == 0) ? 53 : 52, 1, 2, QColor("#7F1D1D"), ox, oy);
+    const int bob = isSnoozing ? 1 : hypeHop;
+    const int headDy = isSnoozing ? 3 : (isStretching ? -2 : 0);
+    box(p, 16, 51 + bob + (isSnoozing ? 1 : 0), 12, isSnoozing ? 6 : 7, QColor("#B91C1C"), ox, oy);
+    box(p, 14 + lookShift, 46 + headDy + bob, 8, 7, QColor("#DC2626"), ox, oy);
+    px(p, 14 + lookShift, 44 + headDy + bob, 2, 2, QColor("#F8FAFC"), ox, oy);
+    px(p, 20 + lookShift, 44 + headDy + bob, 2, 2, QColor("#F8FAFC"), ox, oy);
+    px(p, 15 + lookShift, 50 + headDy + bob, 6, 2, QColor("#F8FAFC"), ox, oy);
+    const QColor eyeCol = isSnoozing ? QColor("#7F1D1D") : kOutline;
+    px(p, 16 + lookShift, 48 + headDy + bob, 1, 1, eyeCol, ox, oy);
+    px(p, 19 + lookShift, 48 + headDy + bob, 1, 1, eyeCol, ox, oy);
+    const int tailY = isSnoozing ? 54 : (isOverdrive ? ((f % 2 == 0) ? 49 : 51) : ((f % 2 == 0) ? 52 : 51));
+    box(p, 28, tailY + bob, 7, 4, QColor("#DC2626"), ox, oy);
+    px(p, 30, tailY + 1 + bob, 1, 2, QColor("#7F1D1D"), ox, oy);
+    px(p, 33, tailY + 1 + bob, 1, 2, QColor("#7F1D1D"), ox, oy);
+    drawMascotStateCue(p, rowIdx, f, 21, 41 + bob, ox, oy);
   } else if (mascotId == QLatin1String("pixel_hamster")) {
-    // Exercise wheel with energetic golden hamster running inside!
     box(p, 24, 46, 12, 12, QColor("#38BDF8"), ox, oy);
     px(p, 26, 48, 8, 8, QColor("#0F172A"), ox, oy);
-    // Spinning wheel spokes
-    if (f % 2 == 0) {
+    // Wheel spins when typing/overdrive, stops when snoozing!
+    const bool spinAlt = !isSnoozing && (isOverdrive ? (f % 2 == 1) : (isTyping ? (f % 2 == 1) : (f == 2)));
+    if (!spinAlt) {
       px(p, 29, 48, 2, 8, QColor("#475569"), ox, oy);
       px(p, 26, 51, 8, 2, QColor("#475569"), ox, oy);
     } else {
@@ -905,83 +1196,79 @@ void drawFloorMascot(QPainter& p, const QString& mascotId, int f, int ox, int oy
       px(p, 31, 49, 2, 2, QColor("#475569"), ox, oy);
       px(p, 27, 53, 2, 2, QColor("#475569"), ox, oy);
     }
-    // Golden hamster running at bottom of wheel
-    const int runY = (f % 2 == 0) ? 52 : 51;
-    box(p, 27, runY, 6, 4, QColor("#FBBF24"), ox, oy);
-    px(p, 28, runY + 1, 2, 2, QColor("#FEF3C7"), ox, oy); // chubby cheek
-    px(p, 27, runY + 1, 1, 1, kOutline, ox, oy);          // eye
+    const int runY = isSnoozing ? 53 : (isOverdrive ? ((f % 2 == 0) ? 50 : 52) : ((f % 2 == 0) ? 52 : 51));
+    box(p, 27, runY, 6, isSnoozing ? 3 : 4, QColor("#FBBF24"), ox, oy);
+    px(p, 28, runY + 1, 2, 2, QColor("#FEF3C7"), ox, oy);
+    px(p, 27, runY + 1, 1, 1, isSnoozing ? QColor("#B45309") : kOutline, ox, oy);
+    drawMascotStateCue(p, rowIdx, f, 28, 42, ox, oy);
   } else if (mascotId == QLatin1String("super_pup")) {
-    // Heroic golden pup wearing a fluttering crimson superhero cape!
-    box(p, 35, 51, 12, 7, QColor("#F59E0B"), ox, oy);
-    box(p, 34, 46, 8, 7, QColor("#F59E0B"), ox, oy);
-    px(p, 34, 44, 2, 3, QColor("#B45309"), ox, oy);
-    px(p, 40, 44, 2, 3, QColor("#B45309"), ox, oy);
-    px(p, 35, 48, 6, 2, QColor("#DC2626"), ox, oy); // hero domino mask
-    px(p, 36, 48, 1, 1, QColor("#FFFFFF"), ox, oy);
-    px(p, 39, 48, 1, 1, QColor("#FFFFFF"), ox, oy);
-    // Fluttering red cape!
-    box(p, 39, 50 - (f % 2), 9, 4, QColor("#DC2626"), ox, oy);
-    px(p, 41, 51 - (f % 2), 2, 2, QColor("#FACC15"), ox, oy);
+    const int bob = isSnoozing ? 1 : (isOverdrive ? ((f % 2 == 0) ? -3 : -1) : hypeHop);
+    const int headDy = isSnoozing ? 3 : 0;
+    box(p, 35, 51 + bob + (isSnoozing ? 1 : 0), 12, isSnoozing ? 6 : 7, QColor("#F59E0B"), ox, oy);
+    box(p, 34 + lookShift, 46 + headDy + bob, 8, 7, QColor("#F59E0B"), ox, oy);
+    px(p, 34 + lookShift, 44 + headDy + bob, 2, 3, QColor("#B45309"), ox, oy);
+    px(p, 40 + lookShift, 44 + headDy + bob, 2, 3, QColor("#B45309"), ox, oy);
+    px(p, 35 + lookShift, 48 + headDy + bob, 6, 2, QColor("#DC2626"), ox, oy);
+    const QColor eyeCol = isSnoozing ? QColor("#7F1D1D") : QColor("#FFFFFF");
+    px(p, 36 + lookShift, 48 + headDy + bob, 1, 1, eyeCol, ox, oy);
+    px(p, 39 + lookShift, 48 + headDy + bob, 1, 1, eyeCol, ox, oy);
+    const int capeFlutter = isSnoozing ? 2 : (isOverdrive ? -(f % 2) * 2 - 1 : -(f % 2));
+    box(p, 39, 50 + capeFlutter + bob, 9, 4, QColor("#DC2626"), ox, oy);
+    px(p, 41, 51 + capeFlutter + bob, 2, 2, QColor("#FACC15"), ox, oy);
+    drawMascotStateCue(p, rowIdx, f, 40, 41 + bob, ox, oy);
   } else if (mascotId == QLatin1String("mini_phoenix")) {
-    // Fiery golden-red baby phoenix chick flapping ember wings
-    const int hop = (f % 2 == 0) ? 0 : -1;
-    box(p, 17, 50 + hop, 10, 8, QColor("#EA580C"), ox, oy);
-    px(p, 19, 53 + hop, 6, 4, QColor("#FACC15"), ox, oy); // golden chest
-    px(p, 18, 47 + hop, 3, 3, QColor("#DC2626"), ox, oy); // crest plume
-    px(p, 18, 52 + hop, 1, 1, kOutline, ox, oy);          // eye
-    px(p, 15, 53 + hop, 2, 2, QColor("#FDE047"), ox, oy); // beak
-    box(p, 24, 49 + hop * 2, 5, 4, QColor("#F97316"), ox, oy); // flame wing
-    px(p, 28, 48 + hop, 2, 2, QColor("#FEF08A"), ox, oy);
+    const int hop = isSnoozing ? 1 : (isOverdrive ? ((f % 2 == 0) ? -3 : -1) : ((f % 2 == 0) ? 0 : -1));
+    box(p, 17, 50 + hop, 10, isSnoozing ? 7 : 8, QColor("#EA580C"), ox, oy);
+    px(p, 19, 53 + hop, 6, 4, QColor("#FACC15"), ox, oy);
+    px(p, 18, 47 + hop + (isSnoozing ? 2 : 0), 3, 3, QColor("#DC2626"), ox, oy);
+    px(p, 18 + lookShift, 52 + hop, 1, 1, isSnoozing ? QColor("#9A3412") : kOutline, ox, oy);
+    px(p, 15, 53 + hop, 2, 2, QColor("#FDE047"), ox, oy);
+    box(p, 24, 49 + (isSnoozing ? 2 : hop * 2), 5, 4, QColor("#F97316"), ox, oy);
+    if (!isSnoozing) {
+      px(p, 28, 48 + hop, 2, 2, QColor("#FEF08A"), ox, oy);
+    }
+    drawMascotStateCue(p, rowIdx, f, 20, 43 + hop, ox, oy);
   } else if (mascotId == QLatin1String("spooky_ghost")) {
-    // Bobbing friendly pixel sheet ghost floating under the desk
-    const int bob = (f == 1 || f == 2) ? -2 : 0;
-    box(p, 20, 46 + bob, 11, 11, QColor(248, 250, 252, 230), ox, oy);
-    px(p, 22, 56 + bob, 2, 2, QColor(248, 250, 252, 230), ox, oy); // wavy hem
-    px(p, 26, 56 + bob, 2, 2, QColor(248, 250, 252, 230), ox, oy);
-    px(p, 22, 50 + bob, 2, 2, kOutline, ox, oy); // cute dark eyes
-    px(p, 27, 50 + bob, 2, 2, kOutline, ox, oy);
-    px(p, 24, 53 + bob, 3, 1, QColor("#A855F7"), ox, oy); // tiny "o" mouth
+    const int bob = isSnoozing ? 2 : (isOverdrive ? ((f % 2 == 0) ? -4 : -1) : ((f == 1 || f == 2) ? -2 : 0));
+    box(p, 20 + lookShift, 46 + bob, 11, 11, QColor(248, 250, 252, isSnoozing ? 185 : 230), ox, oy);
+    px(p, 22 + lookShift, 56 + bob, 2, 2, QColor(248, 250, 252, 230), ox, oy);
+    px(p, 26 + lookShift, 56 + bob, 2, 2, QColor(248, 250, 252, 230), ox, oy);
+    px(p, 22 + lookShift, 50 + bob, 2, isSnoozing ? 1 : 2, kOutline, ox, oy);
+    px(p, 27 + lookShift, 50 + bob, 2, isSnoozing ? 1 : 2, kOutline, ox, oy);
+    px(p, 24 + lookShift, 53 + bob, 3, isOverdrive ? 2 : 1, QColor("#A855F7"), ox, oy);
+    drawMascotStateCue(p, rowIdx, f, 24, 41 + bob, ox, oy);
   } else if (mascotId == QLatin1String("pixel_parrot")) {
-    // Scarlet, gold & cobalt pixel macaw parrot bobbing on the floor
-    const int hop = (f == 1 || f == 3) ? -1 : 0;
-    box(p, 18, 49 + hop, 10, 9, QColor("#DC2626"), ox, oy); // scarlet body
-    box(p, 17, 45 + hop, 7, 6, QColor("#EF4444"), ox, oy);  // head
-    px(p, 18, 43 + hop, 3, 2, QColor("#FACC15"), ox, oy);   // golden crest
-    px(p, 18, 47 + hop, 2, 2, QColor("#F8FAFC"), ox, oy);   // white cheek patch
-    px(p, 18, 47 + hop, 1, 1, kOutline, ox, oy);            // eye
-    px(p, 15, 47 + hop, 2, 3, QColor("#FACC15"), ox, oy);   // curved yellow beak
-    // Gold & cobalt wing
+    const int hop = isSnoozing ? 1 : (isOverdrive ? ((f % 2 == 0) ? -3 : 0) : ((f == 1 || f == 3) ? -1 : 0));
+    box(p, 18, 49 + hop, 10, 9, QColor("#DC2626"), ox, oy);
+    box(p, 17 + lookShift, 45 + hop + (isSnoozing ? 2 : 0), 7, 6, QColor("#EF4444"), ox, oy);
+    px(p, 18 + lookShift, 43 + hop + (isSnoozing ? 2 : 0), 3, 2, QColor("#FACC15"), ox, oy);
+    px(p, 18 + lookShift, 47 + hop + (isSnoozing ? 2 : 0), 2, 2, QColor("#F8FAFC"), ox, oy);
+    px(p, 18 + lookShift, 47 + hop + (isSnoozing ? 2 : 0), 1, 1, isSnoozing ? QColor("#94A3B8") : kOutline, ox, oy);
+    px(p, 15 + lookShift, 47 + hop + (isSnoozing ? 2 : 0), 2, 3, QColor("#FACC15"), ox, oy);
     px(p, 22, 51 + hop, 5, 2, QColor("#FACC15"), ox, oy);
     px(p, 23, 53 + hop, 5, 3, QColor("#2563EB"), ox, oy);
-    // Long cobalt tail feather
     px(p, 27, 54 + hop, 5, 2, QColor("#1D4ED8"), ox, oy);
     px(p, 29, 55 + hop, 4, 2, QColor("#38BDF8"), ox, oy);
-    // Claws
     px(p, 20, 58, 2, 1, QColor("#78350F"), ox, oy);
     px(p, 24, 58, 2, 1, QColor("#78350F"), ox, oy);
+    drawMascotStateCue(p, rowIdx, f, 20, 40 + hop, ox, oy);
   } else if (mascotId == QLatin1String("mini_rover")) {
-    // 6-wheeled solar Mars rover with blinking cyan camera mast
-    const int roll = f % 2;
-    box(p, 18, 50, 13, 6, QColor("#CBD5E1"), ox, oy); // chassis
-    px(p, 19, 51, 9, 2, QColor("#1D4ED8"), ox, oy);   // solar panel array
-    px(p, 21, 51, 1, 2, QColor("#38BDF8"), ox, oy);
-    px(p, 25, 51, 1, 2, QColor("#38BDF8"), ox, oy);
-    px(p, 19, 45, 2, 5, QColor("#94A3B8"), ox, oy);   // camera mast
-    box(p, 17, 43, 5, 3, QColor("#E2E8F0"), ox, oy);  // camera head
-    px(p, 18, 44, 2, 1, (f % 2 == 0) ? QColor("#22D3EE") : QColor("#F59E0B"), ox, oy); // lens LED
-    // 3 rugged wheels
-    box(p, 18 + roll, 55, 3, 3, QColor("#1E293B"), ox, oy);
-    box(p, 23 + roll, 55, 3, 3, QColor("#1E293B"), ox, oy);
-    box(p, 28 + roll, 55, 3, 3, QColor("#1E293B"), ox, oy);
-  } else if (mascotId == QLatin1String("neon_cat")) {
-    // Sleek dark synthwave cat with glowing magenta shades & cyan tail
-    box(p, 16, 51, 12, 7, QColor("#18181B"), ox, oy);
-    box(p, 15, 46, 8, 6, QColor("#18181B"), ox, oy);
-    px(p, 15, 44, 2, 2, QColor("#EC4899"), ox, oy); // neon ear tips
-    px(p, 21, 44, 2, 2, QColor("#EC4899"), ox, oy);
-    px(p, 16, 48, 6, 2, QColor("#EC4899"), ox, oy); // glowing synth shades
-    px(p, 17, 48, 2, 1, QColor("#22D3EE"), ox, oy);
-    px(p, 28, (f % 2 == 0) ? 51 : 49, 6, 2, QColor("#22D3EE"), ox, oy); // neon cyan tail
+    const int roll = isSnoozing ? 0 : (isOverdrive ? (f % 2) * 2 : (f % 2));
+    const int driveX = isSnoozing ? 0 : (isOverdrive ? ((f % 2 == 0) ? -2 : 2) : (isTyping ? (f % 2) : 0));
+    const int rx = 18 + driveX;
+    box(p, rx, 50, 13, 6, QColor("#CBD5E1"), ox, oy);
+    px(p, rx + 1, 51, 9, 2, QColor("#1D4ED8"), ox, oy);
+    px(p, rx + 3, 51, 1, 2, QColor("#38BDF8"), ox, oy);
+    px(p, rx + 7, 51, 1, 2, QColor("#38BDF8"), ox, oy);
+    px(p, rx + 1, 45, 2, 5, QColor("#94A3B8"), ox, oy);
+    box(p, rx - 1 + lookShift, 43, 5, 3, QColor("#E2E8F0"), ox, oy);
+    const QColor lens = isSnoozing ? QColor("#475569")
+      : (isOverdrive ? QColor("#EF4444") : ((f % 2 == 0) ? QColor("#22D3EE") : QColor("#F59E0B")));
+    px(p, rx + lookShift, 44, 2, 1, lens, ox, oy);
+    box(p, rx + roll, 55, 3, 3, QColor("#1E293B"), ox, oy);
+    box(p, rx + 5 + roll, 55, 3, 3, QColor("#1E293B"), ox, oy);
+    box(p, rx + 10 + roll, 55, 3, 3, QColor("#1E293B"), ox, oy);
+    drawMascotStateCue(p, rowIdx, f, rx + 4, 39, ox, oy);
   }
 }
 
@@ -997,7 +1284,7 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
   };
 
   const bool hasSideBg = !cfg.backgroundId.isEmpty() && cfg.backgroundId != QLatin1String("none");
-  const int ox = cellOx + (hasSideBg ? 24 : 12);
+  const int ox = cellOx + keytap::deskOffsetX(hasSideBg);
   const int oy = cellOy;
 
   // -1. Optional Room Wall & Floor (full width of cell)
@@ -1057,9 +1344,13 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, 6, 19, 2, 17, QColor("#64748B"), ox, oy);
     px(p, 6, 17, 9, 2, QColor("#64748B"), ox, oy);
     box(p, 12, 17, 7, 5, QColor("#94A3B8"), ox, oy);
-    px(p, 13, 21, 5, 2, QColor("#FBBF24"), ox, oy);
-    px(p, 10, 23, 10, 3, QColor(251, 191, 36, 55), ox, oy);
-    px(p, 8, 26, 13, 4, QColor(251, 191, 36, 30), ox, oy);
+    if (cfg.deskLampOn) {
+      px(p, 13, 21, 5, 2, QColor("#FBBF24"), ox, oy);
+      px(p, 10, 23, 10, 3, QColor(251, 191, 36, 55), ox, oy);
+      px(p, 8, 26, 13, 4, QColor(251, 191, 36, 30), ox, oy);
+    } else {
+      px(p, 13, 21, 5, 2, QColor("#475569"), ox, oy);
+    }
   }
 
   if (has("santa_set")) {
@@ -1939,9 +2230,9 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     px(p, stripX, 49, stripW, 2, QColor(kStripColors[f].red(), kStripColors[f].green(), kStripColors[f].blue(), 75), ox, oy);
   }
 
-  // 7b. Floor Mascot (drawn here when stationary; rendered in separate roaming layer when mascotRoaming is ON)
-  if (!cfg.mascotRoaming) {
-    drawFloorMascot(p, cfg.mascotId, f, ox, oy);
+  // 7b. Floor Mascot (drawn under the desk when stationary; desktop cats & fishbowl render in section 12b)
+  if (!keytap::isDesktopMascot(cfg.mascotId) && !cfg.mascotRoaming) {
+    drawMascot(p, cfg.mascotId, rowIdx, f, ox, oy, false);
   }
 
   // 8. Detailed Keyboard
@@ -1985,8 +2276,8 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
 
   // 10. Coffee Mug / Valentine Heart Mug
   if (has("coffee_mug") || has("valentine_set")) {
-    const int mugX = isSipping ? 19 : 13;
-    const int mugY = isSipping ? 22 : 33;
+    const int mugX = isSipping ? 19 : keytap::kMugRestX;
+    const int mugY = isSipping ? 22 : keytap::kMugRestY;
     const QColor mugBody = has("valentine_set") ? QColor("#F472B6") : QColor("#F8FAFC");
     const QColor mugShade = has("valentine_set") ? QColor("#DB2777") : QColor("#CBD5E1");
     box(p, mugX, mugY, 7, 7, mugBody, ox, oy);
@@ -2058,6 +2349,14 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     box(p, 52, 34, 7, 6, QColor("#334155"), ox, oy);
     px(p, 53, 35, 5, 4, QColor("#0F172A"), ox, oy);
     px(p, 54, 36, 3, 2, isTyping ? QColor("#EF4444") : QColor("#94A3B8"), ox, oy);
+  }
+
+  if (has("desk_printer")) {
+    px(p, 55, 31, 6, 3, QColor("#F8FAFC"), ox, oy); // paper in rear tray
+    box(p, 54, 34, 8, 5, QColor("#CBD5E1"), ox, oy); // printer body
+    px(p, 55, 37, 6, 1, kOutline, ox, oy); // output slot
+    px(p, 55, 38, 6, 1 + f, QColor("#FFFFFF"), ox, oy); // emerging page
+    px(p, 60, 35, 1, 1, (f % 2 == 0) ? QColor("#22C55E") : QColor("#15803D"), ox, oy); // status LED
   }
 
   if (has("mini_globe")) {
@@ -2187,6 +2486,11 @@ void drawWorkerFrame(QPainter& p, int rowIdx, int frame, const RenderConfig& cfg
     }
   }
 
+  // 12b. Desktop Mascots (all 4 cats when stationary + Fish in Globe always) sit right on top of the desk
+  if (keytap::isDesktopMascot(cfg.mascotId) && (!cfg.mascotRoaming || !keytap::mascotCanRoam(cfg.mascotId))) {
+    drawMascot(p, cfg.mascotId, rowIdx, f, ox, oy, false);
+  }
+
   // 13. State Overlays (Snooze Zzz, Wake-up !, Flow/Overdrive sparks)
   if (isSnoozing) {
     const int zShift = (f % 2) * 2;
@@ -2230,7 +2534,18 @@ SpriteSheetProvider::SpriteSheetProvider(GamificationEngine* engine)
 
 QImage SpriteSheetProvider::requestImage(const QString& id, QSize* size, const QSize& /*requestedSize*/) {
   if (id.startsWith(QLatin1String("mascot"))) {
-    // Dedicated 4-frame roaming mascot strip (4 x 96x60 = 384x60 native px)
+    // Dedicated 4-frame state-reactive roaming mascot strip: "mascot/<0..7>?<rev>" or "mascot?<rev>"
+    int row = 0;
+    if (id.startsWith(QLatin1String("mascot/"))) {
+      const int qIdx = id.indexOf(QLatin1Char('?'));
+      const QString rowStr = (qIdx > 7) ? id.mid(7, qIdx - 7) : id.mid(7);
+      bool ok = false;
+      const int parsed = rowStr.toInt(&ok);
+      if (ok && parsed >= 0 && parsed < kRows) {
+        row = parsed;
+      }
+    }
+
     constexpr int kCellW = 32 * kCellScale; // 96
     constexpr int kCellH = 20 * kCellScale; // 60
     QImage strip(kCellW * 4, kCellH, QImage::Format_ARGB32_Premultiplied);
@@ -2245,7 +2560,7 @@ QImage SpriteSheetProvider::requestImage(const QString& id, QSize* size, const Q
         rawFrames[f].fill(Qt::transparent);
         QPainter rp(&rawFrames[f]);
         rp.setRenderHint(QPainter::Antialiasing, false);
-        drawFloorMascot(rp, mascotId, f, 0, 0);
+        drawMascot(rp, mascotId, row, f, 0, 0, true);
         rp.end();
 
         // Find tight non-transparent bounding box
@@ -2292,11 +2607,6 @@ QImage SpriteSheetProvider::requestImage(const QString& id, QSize* size, const Q
     return strip;
   }
 
-  constexpr int kSheetW = kGridW * 4 * kCellScale;       // 1056 (4 cols * 264)
-  constexpr int kSheetH = kGridH * kRows * kCellScale;   // 1536 (8 rows * 192)
-  QImage sheet(kSheetW, kSheetH, QImage::Format_ARGB32_Premultiplied);
-  sheet.fill(Qt::transparent);
-
   RenderConfig cfg;
   if (m_engine) {
     cfg.characterId = m_engine->equippedCharacterId();
@@ -2315,8 +2625,41 @@ QImage SpriteSheetProvider::requestImage(const QString& id, QSize* size, const Q
     cfg.accessories = QSet<QString>(acc.begin(), acc.end());
     cfg.customColorHex = m_engine->customColorHex();
     cfg.showCoffeeSteam = m_engine->showCoffeeSteam();
+    cfg.deskLampOn = m_engine->deskLampOn();
     cfg.mascotRoaming = m_engine->mascotRoaming();
   }
+
+  constexpr int kSheetW = kGridW * 4 * kCellScale;       // 1056 (4 cols * 264)
+
+  // Single-row on-demand strip ("row/<0..7>?<rev>"): 1056x192 (~0.8 MB vs 6.5 MB full sheet)
+  if (id.startsWith(QLatin1String("row/"))) {
+    const int qIdx = id.indexOf(QLatin1Char('?'));
+    const QString rowStr = (qIdx > 4) ? id.mid(4, qIdx - 4) : id.mid(4);
+    bool ok = false;
+    int row = rowStr.toInt(&ok);
+    if (!ok || row < 0 || row >= kRows) {
+      row = 0;
+    }
+
+    constexpr int kRowH = kGridH * kCellScale;           // 192
+    QImage strip(kSheetW, kRowH, QImage::Format_ARGB32_Premultiplied);
+    strip.fill(Qt::transparent);
+
+    QPainter painter(&strip);
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    for (int col = 0; col < 4; ++col) {
+      drawWorkerFrame(painter, row, col, cfg, col * kGridW, 0);
+    }
+
+    if (size) {
+      *size = strip.size();
+    }
+    return strip;
+  }
+
+  constexpr int kSheetH = kGridH * kRows * kCellScale;   // 1536 (8 rows * 192)
+  QImage sheet(kSheetW, kSheetH, QImage::Format_ARGB32_Premultiplied);
+  sheet.fill(Qt::transparent);
 
   QPainter painter(&sheet);
   painter.setRenderHint(QPainter::Antialiasing, false);

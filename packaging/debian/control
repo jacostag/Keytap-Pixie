@@ -14,6 +14,7 @@ Build-Depends:
  libkf6config-dev (>= 6.6),
  libkirigami-dev (>= 6.6),
  libkf6statusnotifieritem-dev (>= 6.6),
+ libkf6globalaccel-dev (>= 6.6),
  libplasma-dev,
  liblayershellqtinterface-dev,
  libevdev-dev
@@ -29,7 +30,8 @@ Depends:
  qml6-module-qtquick,
  qml6-module-qtquick-controls,
  qml6-module-qtquick-layouts,
- qml6-module-org-kde-kirigami
+ qml6-module-org-kde-kirigami,
+ qml6-module-org-kde-kquickcontrols
 Recommends:
  plasma-desktop
 Description: Privacy-first gamified keystroke companion for KDE Plasma 6
@@ -37,6 +39,6 @@ Description: Privacy-first gamified keystroke companion for KDE Plasma 6
  Linux Wayland and KDE Plasma 6 built with Qt6, Kirigami 6, LayerShellQt,
  and libevdev.
  .
- Its background daemon reads kernel EV_KEY press events and immediately
- discards keycodes so no characters, keycodes, or window titles are ever
- stored, logged, or transmitted over D-Bus.
+ It reads kernel EV_KEY press events in-process and immediately discards
+ keycodes so no characters, keycodes, or window titles are ever stored,
+ logged, or transmitted.

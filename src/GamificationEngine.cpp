@@ -1,8 +1,12 @@
 #include "GamificationEngine.hpp"
+#include "ClockMath.hpp"
 #include "CustomizationCatalog.hpp"
+#include "SceneLayout.hpp"
+#include "UpdateChecker.hpp"
 
 #include <KConfigGroup>
 #include <KSharedConfig>
+#include <kconfig_version.h>
 #include <QDBusConnection>
 #include <QDBusInterface>
 #include <QDBusReply>
@@ -13,6 +17,9 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QRandomGenerator>
 #include <QScreen>
 #include <QStandardPaths>
@@ -21,6 +28,14 @@
 #include <QtMath>
 
 namespace {
+inline void syncConfig(const KSharedConfig::Ptr& cfg) {
+#if KCONFIG_VERSION >= QT_VERSION_CHECK(6, 33, 0)
+  cfg->syncNow();
+#else
+  cfg->sync();
+#endif
+}
+
 struct RankEntry {
   int level;
   quint64 minXp;
@@ -115,6 +130,7 @@ GamificationEngine::GamificationEngine(QObject* parent) : QObject(parent) {
   m_lastUnlockedCount = countUnlockedItems();
   m_lastKeystrokeMs = QDateTime::currentMSecsSinceEpoch();
   m_lastRenderedHour = QTime::currentTime().hour();
+  m_lastClockKey = keytap::clockKey(keytap::approxClockHands(QTime::currentTime()));
 
   m_comboDecayTimer.setSingleShot(true);
   m_comboDecayTimer.setInterval(kComboDecayMs);
@@ -131,6 +147,7 @@ GamificationEngine::GamificationEngine(QObject* parent) : QObject(parent) {
     checkDailyRollover();
     updateInactivityState();
     tickPomodoro();
+    refreshClockIfNeeded(QTime::currentTime());
     const int curHour = QTime::currentTime().hour();
     if (curHour != m_lastRenderedHour) {
       m_lastRenderedHour = curHour;
@@ -176,6 +193,10 @@ GamificationEngine::GamificationEngine(QObject* parent) : QObject(parent) {
     Q_EMIT reactionChanged();
   });
 
+  m_updateMessageTimer.setSingleShot(true);
+  m_updateMessageTimer.setInterval(5000);
+  connect(&m_updateMessageTimer, &QTimer::timeout, this, &GamificationEngine::dismissUpdateMessage);
+
   m_historyFlushTimer.setInterval(2000);
   m_historyFlushTimer.setSingleShot(true);
   connect(&m_historyFlushTimer, &QTimer::timeout, this, [this]() {
@@ -186,9 +207,185 @@ GamificationEngine::GamificationEngine(QObject* parent) : QObject(parent) {
 }
 
 GamificationEngine::~GamificationEngine() {
-  if (m_historyDirty) {
+  if (!m_companionMode && m_historyDirty) {
     saveHistoryJson();
   }
+}
+
+void GamificationEngine::setCompanionMode(bool enabled) {
+  m_companionMode = enabled;
+  if (m_companionMode) {
+    m_inactivityTimer.stop();
+    m_fullscreenPollTimer.stop();
+    m_historyFlushTimer.stop();
+  }
+}
+
+void GamificationEngine::reloadConfigFromDisk() {
+  auto cfg = KSharedConfig::openConfig(QStringLiteral("keytaprc"));
+  cfg->reparseConfiguration();
+
+  const KConfigGroup statsGroup = cfg->group(QStringLiteral("Stats"));
+  m_dailyGoal = statsGroup.readEntry("DailyGoal", kDefaultDailyGoal);
+
+  const KConfigGroup uiGroup = cfg->group(QStringLiteral("Overlay"));
+  m_overlayVisible = uiGroup.readEntry("Visible", true);
+  m_marginRight = uiGroup.readEntry("MarginRight", 28);
+  m_marginBottom = uiGroup.readEntry("MarginBottom", 56);
+  m_widgetScale = qBound(1, uiGroup.readEntry("WidgetScale", 1), 2);
+  m_widgetLocked = uiGroup.readEntry("Locked", false);
+  m_widgetOpacity = qBound(0.15, uiGroup.readEntry("Opacity", 0.90), 1.0);
+  m_hideCardBackground = uiGroup.readEntry("HideCardBackground", false);
+  m_showKeystrokes = uiGroup.readEntry("ShowKeystrokes", true);
+  m_showStatus = uiGroup.readEntry("ShowStatus", true);
+  m_mascotRoaming = uiGroup.readEntry("MascotRoaming", false);
+  m_counterColorHex = uiGroup.readEntry("CounterColorHex", QString());
+  m_statusColorHex = uiGroup.readEntry("StatusColorHex", QString());
+  m_targetScreenName = uiGroup.readEntry("TargetScreen", QString());
+  m_autoHideFullscreen = uiGroup.readEntry("AutoHideFullscreen", true);
+  m_onboardingDismissed = uiGroup.readEntry("OnboardingDismissed", false);
+
+  const KConfigGroup scGroup = cfg->group(QStringLiteral("Shortcuts"));
+  m_toggleWidgetShortcut = QKeySequence::fromString(scGroup.readEntry("ToggleWidget", QString()), QKeySequence::PortableText);
+  m_pomodoroShortcut = QKeySequence::fromString(scGroup.readEntry("TogglePomodoro", QString()), QKeySequence::PortableText);
+
+  const KConfigGroup customGroup = cfg->group(QStringLiteral("Customization"));
+  m_equippedCharacterId = customGroup.readEntry("Character", QStringLiteral("office_worker"));
+  m_equippedOutfitId = customGroup.readEntry("Outfit", QStringLiteral("slate"));
+  m_equippedDesktopId = customGroup.readEntry("Desktop", QStringLiteral("warm_oak"));
+  m_deskSize = customGroup.readEntry("DeskSize", QStringLiteral("normal"));
+  m_equippedMonitorId = customGroup.readEntry("Monitor", QStringLiteral("black"));
+  m_equippedScreenAnimId = customGroup.readEntry("ScreenAnim", QStringLiteral("code"));
+  m_equippedMascotId = customGroup.readEntry("Mascot", QStringLiteral("none"));
+  m_equippedBackgroundId = customGroup.readEntry("Background", QStringLiteral("live_window"));
+  m_equippedWallClockId = customGroup.readEntry("WallClock", QStringLiteral("classic_round"));
+  m_equippedWallId = customGroup.readEntry("Wall", QStringLiteral("none"));
+  m_equippedFloorId = customGroup.readEntry("Floor", QStringLiteral("none"));
+  m_windowWeather = customGroup.readEntry("WindowWeather", QStringLiteral("auto"));
+  m_equippedAccessories = customGroup.readEntry(
+    "Accessories",
+    QStringList{QStringLiteral("coffee_mug"), QStringLiteral("succulent"), QStringLiteral("mech_keyboard")}
+  );
+  m_customColorHex = customGroup.readEntry("CustomColorHex", QString());
+  m_showCoffeeSteam = customGroup.readEntry("ShowCoffeeSteam", true);
+  m_deskLampOn = customGroup.readEntry("DeskLampOn", true);
+  m_previewAllUnlocks = customGroup.readEntry("PreviewAllUnlocks", false);
+  m_dailyRandomize = customGroup.readEntry("DailyRandomize", false);
+  m_notificationsEnabled = customGroup.readEntry("NotificationsEnabled", true);
+
+  loadPresetsJson();
+  bumpSpriteRevision();
+  Q_EMIT configChanged();
+  Q_EMIT overlayChanged();
+  Q_EMIT shortcutsChanged();
+  Q_EMIT customizationChanged();
+  Q_EMIT presetsChanged();
+}
+
+QVariantMap GamificationEngine::liveStateSnapshot() const {
+  QVariantMap m;
+  m.insert(QStringLiteral("totalKeystrokes"), m_totalKeystrokes);
+  m.insert(QStringLiteral("todayKeystrokes"), m_todayKeystrokes);
+  m.insert(QStringLiteral("todayXp"), m_todayXp);
+  m.insert(QStringLiteral("xp"), m_xp);
+  m.insert(QStringLiteral("peakKpm"), m_peakKpm);
+  m.insert(QStringLiteral("bestCombo"), m_bestCombo);
+  m.insert(QStringLiteral("currentStreakDays"), m_currentStreakDays);
+  m.insert(QStringLiteral("dailyGoal"), m_dailyGoal);
+  m.insert(QStringLiteral("rollingKpm"), m_rollingKpm);
+  m.insert(QStringLiteral("comboCount"), m_comboCount);
+  m.insert(QStringLiteral("pomodoroRunning"), m_pomodoroRunning);
+  m.insert(QStringLiteral("pomodoroOnBreak"), m_pomodoroOnBreak);
+  m.insert(QStringLiteral("pomodoroRemainingSecs"), m_pomodoroRemainingSecs);
+  m.insert(QStringLiteral("pomodoroCompleted"), m_pomodoroCompleted);
+  m.insert(QStringLiteral("monitoredKeyboards"), m_monitoredKeyboards);
+  m.insert(QStringLiteral("inputPermissionDenied"), m_inputPermissionDenied);
+  m.insert(QStringLiteral("overlayVisible"), m_overlayVisible);
+  m.insert(QStringLiteral("marginRight"), m_marginRight);
+  m.insert(QStringLiteral("marginBottom"), m_marginBottom);
+  m.insert(QStringLiteral("unlockedAchievements"), QStringList(m_unlockedAchievements.begin(), m_unlockedAchievements.end()));
+  m.insert(QStringLiteral("historyRevision"), m_historyRevision);
+  return m;
+}
+
+void GamificationEngine::applyRemoteLiveState(const QVariantMap& state) {
+  if (state.isEmpty()) return;
+
+  bool statsDirty = false;
+  bool activityDirty = false;
+  bool pomoDirty = false;
+  bool overlayDirty = false;
+
+  const quint64 newTotal = state.value(QStringLiteral("totalKeystrokes"), m_totalKeystrokes).toULongLong();
+  const quint64 newToday = state.value(QStringLiteral("todayKeystrokes"), m_todayKeystrokes).toULongLong();
+  const quint64 newTodayXp = state.value(QStringLiteral("todayXp"), m_todayXp).toULongLong();
+  const quint64 newXp = state.value(QStringLiteral("xp"), m_xp).toULongLong();
+  const double newPeak = state.value(QStringLiteral("peakKpm"), m_peakKpm).toDouble();
+  const int newBestCombo = state.value(QStringLiteral("bestCombo"), m_bestCombo).toInt();
+  const int newStreak = state.value(QStringLiteral("currentStreakDays"), m_currentStreakDays).toInt();
+  const QStringList achList = state.value(QStringLiteral("unlockedAchievements")).toStringList();
+  const QSet<QString> newAch(achList.begin(), achList.end());
+  const int newHistRev = state.value(QStringLiteral("historyRevision"), m_historyRevision).toInt();
+
+  if (newTotal != m_totalKeystrokes || newToday != m_todayKeystrokes || newTodayXp != m_todayXp
+      || newXp != m_xp || !qFuzzyCompare(newPeak + 1.0, m_peakKpm + 1.0)
+      || newBestCombo != m_bestCombo || newStreak != m_currentStreakDays
+      || newAch != m_unlockedAchievements || newHistRev != m_historyRevision) {
+    m_totalKeystrokes = newTotal;
+    m_todayKeystrokes = newToday;
+    m_todayXp = newTodayXp;
+    m_xp = newXp;
+    m_peakKpm = newPeak;
+    m_bestCombo = newBestCombo;
+    m_currentStreakDays = newStreak;
+    m_unlockedAchievements = newAch;
+    if (newHistRev != m_historyRevision) {
+      m_historyRevision = newHistRev;
+      loadHistoryJson();
+    }
+    statsDirty = true;
+  }
+
+  const double newKpm = state.value(QStringLiteral("rollingKpm"), m_rollingKpm).toDouble();
+  const int newCombo = state.value(QStringLiteral("comboCount"), m_comboCount).toInt();
+  if (!qFuzzyCompare(newKpm + 1.0, m_rollingKpm + 1.0) || newCombo != m_comboCount) {
+    m_rollingKpm = newKpm;
+    m_comboCount = newCombo;
+    activityDirty = true;
+  }
+
+  const bool newPomoRun = state.value(QStringLiteral("pomodoroRunning"), m_pomodoroRunning).toBool();
+  const bool newPomoBreak = state.value(QStringLiteral("pomodoroOnBreak"), m_pomodoroOnBreak).toBool();
+  const int newPomoRem = state.value(QStringLiteral("pomodoroRemainingSecs"), m_pomodoroRemainingSecs).toInt();
+  const int newPomoDone = state.value(QStringLiteral("pomodoroCompleted"), m_pomodoroCompleted).toInt();
+  if (newPomoRun != m_pomodoroRunning || newPomoBreak != m_pomodoroOnBreak
+      || newPomoRem != m_pomodoroRemainingSecs || newPomoDone != m_pomodoroCompleted) {
+    m_pomodoroRunning = newPomoRun;
+    m_pomodoroOnBreak = newPomoBreak;
+    m_pomodoroRemainingSecs = newPomoRem;
+    m_pomodoroCompleted = newPomoDone;
+    pomoDirty = true;
+  }
+
+  const bool newOverlay = state.value(QStringLiteral("overlayVisible"), m_overlayVisible).toBool();
+  const int newMR = state.value(QStringLiteral("marginRight"), m_marginRight).toInt();
+  const int newMB = state.value(QStringLiteral("marginBottom"), m_marginBottom).toInt();
+  if (newOverlay != m_overlayVisible || newMR != m_marginRight || newMB != m_marginBottom) {
+    m_overlayVisible = newOverlay;
+    m_marginRight = newMR;
+    m_marginBottom = newMB;
+    overlayDirty = true;
+  }
+
+  setInputStatus(
+    state.value(QStringLiteral("monitoredKeyboards"), m_monitoredKeyboards).toInt(),
+    state.value(QStringLiteral("inputPermissionDenied"), m_inputPermissionDenied).toBool()
+  );
+
+  if (statsDirty) Q_EMIT statsChanged();
+  if (activityDirty) Q_EMIT activityChanged();
+  if (pomoDirty) Q_EMIT pomodoroChanged();
+  if (overlayDirty) Q_EMIT overlayChanged();
 }
 
 void GamificationEngine::sendDesktopNotification(const QString& summary, const QString& body) {
@@ -204,7 +401,7 @@ void GamificationEngine::sendDesktopNotification(const QString& summary, const Q
     QStringLiteral("Notify"),
     QStringLiteral("Keytap"),
     static_cast<quint32>(0),
-    QStringLiteral("input-keyboard"),
+    QStringLiteral("org.kde.keytap"),
     summary,
     body,
     QStringList(),
@@ -239,6 +436,9 @@ void GamificationEngine::togglePomodoro() {
   m_pomodoroRunning = !m_pomodoroRunning;
   Q_EMIT pomodoroChanged();
   Q_EMIT activityChanged();
+  if (m_companionMode) {
+    Q_EMIT pomodoroActionRequested(QStringLiteral("toggle"));
+  }
 }
 
 void GamificationEngine::resetPomodoro() {
@@ -247,6 +447,9 @@ void GamificationEngine::resetPomodoro() {
   m_pomodoroRemainingSecs = kPomodoroWorkSecs;
   Q_EMIT pomodoroChanged();
   Q_EMIT activityChanged();
+  if (m_companionMode) {
+    Q_EMIT pomodoroActionRequested(QStringLiteral("reset"));
+  }
 }
 
 void GamificationEngine::tickPomodoro() {
@@ -743,7 +946,15 @@ void GamificationEngine::setDailyGoal(int goal) {
   const int clamped = qBound(500, goal, 50000);
   if (m_dailyGoal == clamped) return;
   m_dailyGoal = clamped;
-  persistStats();
+  if (m_companionMode) {
+    auto cfg = KSharedConfig::openConfig(QStringLiteral("keytaprc"));
+    cfg->reparseConfiguration();
+    cfg->group(QStringLiteral("Stats")).writeEntry("DailyGoal", m_dailyGoal);
+    syncConfig(cfg);
+    Q_EMIT externalConfigSaved();
+  } else {
+    persistStats();
+  }
   Q_EMIT configChanged();
 }
 
@@ -752,6 +963,44 @@ void GamificationEngine::setOverlayVisible(bool visible) {
   m_overlayVisible = visible;
   saveWidgetPosition();
   Q_EMIT overlayChanged();
+}
+
+void GamificationEngine::toggleOverlay() {
+  if (effectiveOverlayVisible()) {
+    setOverlayVisible(false);
+    return;
+  }
+  const bool changed = !m_overlayVisible || m_dndPaused;
+  m_dndPaused = false;
+  m_overlayVisible = true;
+  if (changed) {
+    saveWidgetPosition();
+    Q_EMIT overlayChanged();
+  }
+}
+
+void GamificationEngine::setToggleWidgetShortcut(const QKeySequence& seq) {
+  if (m_toggleWidgetShortcut == seq) return;
+  m_toggleWidgetShortcut = seq;
+  auto cfg = KSharedConfig::openConfig(QStringLiteral("keytaprc"));
+  if (m_companionMode) cfg->reparseConfiguration();
+  KConfigGroup scGroup = cfg->group(QStringLiteral("Shortcuts"));
+  scGroup.writeEntry("ToggleWidget", m_toggleWidgetShortcut.toString(QKeySequence::PortableText));
+  syncConfig(cfg);
+  Q_EMIT shortcutsChanged();
+  if (m_companionMode) Q_EMIT externalConfigSaved();
+}
+
+void GamificationEngine::setPomodoroShortcut(const QKeySequence& seq) {
+  if (m_pomodoroShortcut == seq) return;
+  m_pomodoroShortcut = seq;
+  auto cfg = KSharedConfig::openConfig(QStringLiteral("keytaprc"));
+  if (m_companionMode) cfg->reparseConfiguration();
+  KConfigGroup scGroup = cfg->group(QStringLiteral("Shortcuts"));
+  scGroup.writeEntry("TogglePomodoro", m_pomodoroShortcut.toString(QKeySequence::PortableText));
+  syncConfig(cfg);
+  Q_EMIT shortcutsChanged();
+  if (m_companionMode) Q_EMIT externalConfigSaved();
 }
 
 void GamificationEngine::setWidgetScale(int scale) {
@@ -924,31 +1173,102 @@ void GamificationEngine::pollFullscreenInhibit() {
 }
 
 void GamificationEngine::interactDeskProp(const QString& zone) {
+  if (zone.isEmpty()) return;
+
   if (zone == QLatin1String("monitor")) {
-    // Cycle to the next unlocked screen animation!
-    QStringList unlocked;
+    // Randomly pick a different unlocked screen animation with no sparkle overlay
+    QStringList candidates;
     for (const auto& anim : keytap::allScreenAnims()) {
-      if (isItemUnlocked(anim.minTotalKeys)) {
-        unlocked.append(QString::fromLatin1(anim.id));
+      const QString id = QString::fromLatin1(anim.id);
+      if (isItemUnlocked(anim.minTotalKeys) && id != m_equippedScreenAnimId) {
+        candidates.append(id);
       }
     }
-    if (!unlocked.isEmpty()) {
-      const int curIdx = unlocked.indexOf(m_equippedScreenAnimId);
-      const QString nextId = unlocked.at((curIdx + 1) % unlocked.size());
-      selectScreenAnim(nextId);
+    if (!candidates.isEmpty()) {
+      const int idx = QRandomGenerator::global()->bounded(candidates.size());
+      selectScreenAnim(candidates.at(idx));
     }
-    m_propSparkleActive = true;
-    m_propReactionTimer.start();
-    Q_EMIT reactionChanged();
-  } else if (zone == QLatin1String("mug")) {
+    return;
+  }
+
+  if (zone == QLatin1String("mug")) {
     m_steamBoostActive = true;
     m_propReactionTimer.start();
     Q_EMIT reactionChanged();
-  } else {
-    m_propSparkleActive = true;
-    m_propReactionTimer.start();
-    Q_EMIT reactionChanged();
+    return;
   }
+
+  if (zone == QLatin1String("background") && keytap::isWeatherWindowBackground(m_equippedBackgroundId)) {
+    static const QStringList kWeatherCycle = {
+      QStringLiteral("auto"),
+      QStringLiteral("clear"),
+      QStringLiteral("rain"),
+      QStringLiteral("snow"),
+    };
+    const int curIdx = kWeatherCycle.indexOf(m_windowWeather);
+    const QString nextWeather = kWeatherCycle.at((curIdx + 1) % kWeatherCycle.size());
+    setWindowWeather(nextWeather);
+  } else if (zone == QLatin1String("desk_lamp")) {
+    setDeskLampOn(!m_deskLampOn);
+  }
+
+  const bool hasSideBg = !m_equippedBackgroundId.isEmpty() && m_equippedBackgroundId != QLatin1String("none");
+  const bool hasMug = m_equippedAccessories.contains(QStringLiteral("coffee_mug"))
+                   || m_equippedAccessories.contains(QStringLiteral("valentine_set"));
+  const bool hasMascot = !m_equippedMascotId.isEmpty() && m_equippedMascotId != QLatin1String("none");
+  const keytap::SceneHitInput hitInput{
+    hasSideBg,
+    hasMug,
+    m_equippedMonitorId,
+    m_equippedAccessories,
+    m_equippedWallClockId,
+    m_equippedBackgroundId,
+    hasMascot,
+    m_equippedMascotId,
+    m_mascotRoaming,
+  };
+  const QRect targetRect = keytap::scenePropRect(zone, hitInput);
+  m_propSparkleRect = targetRect.isValid() ? QRectF(targetRect) : QRectF();
+  m_propSparkleActive = true;
+  m_propReactionTimer.start();
+  Q_EMIT reactionChanged();
+}
+
+QRectF GamificationEngine::mugRect() const {
+  const bool hasSideBg = !m_equippedBackgroundId.isEmpty() && m_equippedBackgroundId != QLatin1String("none");
+  return QRectF(keytap::mugHitRect(hasSideBg));
+}
+
+bool GamificationEngine::mascotOnDesktop() const {
+  return keytap::isDesktopMascot(m_equippedMascotId);
+}
+
+bool GamificationEngine::mascotCanRoam() const {
+  return keytap::mascotCanRoam(m_equippedMascotId);
+}
+
+QRectF GamificationEngine::mascotRect() const {
+  const bool hasSideBg = !m_equippedBackgroundId.isEmpty() && m_equippedBackgroundId != QLatin1String("none");
+  const QRect deskRect = keytap::desktopMascotHitRect(hasSideBg, m_equippedMascotId);
+  return deskRect.isValid() ? QRectF(deskRect) : QRectF();
+}
+
+QString GamificationEngine::hitTestScene(double gx, double gy) const {
+  const bool hasSideBg = !m_equippedBackgroundId.isEmpty() && m_equippedBackgroundId != QLatin1String("none");
+  const bool hasMug = m_equippedAccessories.contains(QStringLiteral("coffee_mug"))
+                   || m_equippedAccessories.contains(QStringLiteral("valentine_set"));
+  const bool hasMascot = !m_equippedMascotId.isEmpty() && m_equippedMascotId != QLatin1String("none");
+  return keytap::hitTestScene(gx, gy, {
+    hasSideBg,
+    hasMug,
+    m_equippedMonitorId,
+    m_equippedAccessories,
+    m_equippedWallClockId,
+    m_equippedBackgroundId,
+    hasMascot,
+    m_equippedMascotId,
+    m_mascotRoaming,
+  });
 }
 
 bool GamificationEngine::autostartEnabled() const {
@@ -967,7 +1287,7 @@ void GamificationEngine::setAutostartEnabled(bool enabled) {
           << "Name=Keytap\n"
           << "Comment=Privacy-first gamified keystroke companion for KDE Plasma 6\n"
           << "Exec=keytap-ui\n"
-          << "Icon=input-keyboard\n"
+          << "Icon=org.kde.keytap\n"
           << "X-KDE-autostart-phase=2\n";
     }
   } else {
@@ -983,9 +1303,113 @@ void GamificationEngine::setNotificationsEnabled(bool enabled) {
   Q_EMIT configChanged();
 }
 
+QString GamificationEngine::appVersion() const {
+#ifdef KEYTAP_VERSION
+  return QStringLiteral(KEYTAP_VERSION);
+#else
+  return QStringLiteral("0.0.0");
+#endif
+}
+
+void GamificationEngine::dismissUpdateMessage() {
+  m_updateMessageTimer.stop();
+  if (!m_updateMessageVisible) {
+    return;
+  }
+  m_updateMessageVisible = false;
+  Q_EMIT updateStatusChanged();
+}
+
+void GamificationEngine::applyUpdateCheckPayload(const QByteArray& payload, const QString& errorMessage) {
+  m_updateChecking = false;
+
+  if (!errorMessage.isEmpty()) {
+    m_updateMessage = QStringLiteral("Could not check for updates: %1").arg(errorMessage);
+    m_updateMessageType = QStringLiteral("error");
+    m_updateMessageVisible = true;
+    m_updateMessageTimer.start();
+    Q_EMIT updateStatusChanged();
+    return;
+  }
+
+  const keytap::LatestReleaseInfo info = keytap::parseLatestReleaseJson(payload);
+  if (!info.valid) {
+    m_updateMessage = QStringLiteral("Could not read latest release information.");
+    m_updateMessageType = QStringLiteral("error");
+    m_updateMessageVisible = true;
+    m_updateMessageTimer.start();
+    Q_EMIT updateStatusChanged();
+    return;
+  }
+
+  if (keytap::compareVersions(info.version, appVersion()) > 0) {
+    m_updateAvailable = true;
+    m_latestReleaseVersion = info.version;
+    m_latestReleaseUrl = info.releaseUrl;
+    m_updateMessage = QStringLiteral("New version v%1 is available (current: v%2).").arg(info.version, appVersion());
+    m_updateMessageType = QStringLiteral("positive");
+  } else {
+    m_updateAvailable = false;
+    m_latestReleaseVersion = info.version;
+    m_latestReleaseUrl = info.releaseUrl;
+    m_updateMessage = QStringLiteral("You're up to date (v%1).").arg(appVersion());
+    m_updateMessageType = QStringLiteral("info");
+  }
+
+  m_updateMessageVisible = true;
+  m_updateMessageTimer.start();
+  Q_EMIT updateStatusChanged();
+}
+
+void GamificationEngine::checkForUpdates() {
+  if (m_updateChecking) {
+    return;
+  }
+
+  m_updateChecking = true;
+  m_updateMessageTimer.stop();
+  m_updateMessageVisible = false;
+  Q_EMIT updateStatusChanged();
+
+  if (!m_networkManager) {
+    m_networkManager = new QNetworkAccessManager(this);
+  }
+
+  QNetworkRequest request{QUrl(keytap::latestReleaseApiUrl())};
+  request.setTransferTimeout(10000);
+  request.setRawHeader("Accept", "application/vnd.github+json");
+  request.setRawHeader("User-Agent", QStringLiteral("Keytap/%1").arg(appVersion()).toUtf8());
+
+  QNetworkReply* reply = m_networkManager->get(request);
+  connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+    const QByteArray body = reply->readAll();
+    const auto err = reply->error();
+    const QString errStr = (err == QNetworkReply::NoError) ? QString() : reply->errorString();
+    reply->deleteLater();
+    applyUpdateCheckPayload(body, errStr);
+  });
+}
+
+void GamificationEngine::setInputStatus(int keyboardCount, bool permissionDenied) {
+  if (m_monitoredKeyboards == keyboardCount && m_inputPermissionDenied == permissionDenied) {
+    return;
+  }
+  m_monitoredKeyboards = keyboardCount;
+  m_inputPermissionDenied = permissionDenied;
+  Q_EMIT inputStatusChanged();
+}
+
 void GamificationEngine::setWindowWeather(const QString& weather) {
   if (m_windowWeather == weather) return;
   m_windowWeather = weather;
+  persistCustomization();
+  Q_EMIT customizationChanged();
+  bumpSpriteRevision();
+}
+
+void GamificationEngine::setDeskLampOn(bool on) {
+  if (m_deskLampOn == on) return;
+  m_deskLampOn = on;
   persistCustomization();
   Q_EMIT customizationChanged();
   bumpSpriteRevision();
@@ -1023,6 +1447,15 @@ int GamificationEngine::countUnlockedItems() const {
 void GamificationEngine::bumpSpriteRevision() {
   ++m_spriteRevision;
   Q_EMIT spriteRevisionChanged();
+}
+
+void GamificationEngine::refreshClockIfNeeded(const QTime& now) {
+  const int key = keytap::clockKey(keytap::approxClockHands(now));
+  if (key == m_lastClockKey) return;
+  m_lastClockKey = key;
+  if (keytap::isAnalogWallClock(m_equippedWallClockId)) {
+    bumpSpriteRevision();
+  }
 }
 
 void GamificationEngine::setShowCoffeeSteam(bool enabled) {
@@ -1725,6 +2158,10 @@ void GamificationEngine::loadFromKConfig() {
   m_autoHideFullscreen = uiGroup.readEntry("AutoHideFullscreen", true);
   m_onboardingDismissed = uiGroup.readEntry("OnboardingDismissed", false);
 
+  KConfigGroup scGroup = cfg->group(QStringLiteral("Shortcuts"));
+  m_toggleWidgetShortcut = QKeySequence::fromString(scGroup.readEntry("ToggleWidget", QString()), QKeySequence::PortableText);
+  m_pomodoroShortcut = QKeySequence::fromString(scGroup.readEntry("TogglePomodoro", QString()), QKeySequence::PortableText);
+
   KConfigGroup customGroup = cfg->group(QStringLiteral("Customization"));
   m_equippedCharacterId = customGroup.readEntry("Character", QStringLiteral("office_worker"));
   m_equippedOutfitId = customGroup.readEntry("Outfit", QStringLiteral("slate"));
@@ -1744,6 +2181,7 @@ void GamificationEngine::loadFromKConfig() {
   );
   m_customColorHex = customGroup.readEntry("CustomColorHex", QString());
   m_showCoffeeSteam = customGroup.readEntry("ShowCoffeeSteam", true);
+  m_deskLampOn = customGroup.readEntry("DeskLampOn", true);
   m_previewAllUnlocks = customGroup.readEntry("PreviewAllUnlocks", false);
   m_dailyRandomize = customGroup.readEntry("DailyRandomize", false);
   m_notificationsEnabled = customGroup.readEntry("NotificationsEnabled", true);
@@ -1766,7 +2204,7 @@ void GamificationEngine::persistStats() {
   if (m_lastActiveDate.isValid()) {
     statsGroup.writeEntry("LastActiveDate", m_lastActiveDate.toString(Qt::ISODate));
   }
-  cfg->sync();
+  syncConfig(cfg);
 }
 
 void GamificationEngine::loadHistoryJson() {
@@ -1800,6 +2238,7 @@ void GamificationEngine::saveHistoryJson() {
   if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
     file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
     m_historyDirty = false;
+    ++m_historyRevision;
   }
 }
 
@@ -1826,10 +2265,16 @@ void GamificationEngine::savePresetsJson() {
   if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
     file.write(QJsonDocument(arr).toJson(QJsonDocument::Indented));
   }
+  if (m_companionMode) {
+    Q_EMIT externalConfigSaved();
+  }
 }
 
 void GamificationEngine::saveWidgetPosition() {
   auto cfg = KSharedConfig::openConfig(QStringLiteral("keytaprc"));
+  if (m_companionMode) {
+    cfg->reparseConfiguration();
+  }
   KConfigGroup uiGroup = cfg->group(QStringLiteral("Overlay"));
   uiGroup.writeEntry("Visible", m_overlayVisible);
   uiGroup.writeEntry("MarginRight", m_marginRight);
@@ -1846,11 +2291,17 @@ void GamificationEngine::saveWidgetPosition() {
   uiGroup.writeEntry("TargetScreen", m_targetScreenName);
   uiGroup.writeEntry("AutoHideFullscreen", m_autoHideFullscreen);
   uiGroup.writeEntry("OnboardingDismissed", m_onboardingDismissed);
-  cfg->sync();
+  syncConfig(cfg);
+  if (m_companionMode) {
+    Q_EMIT externalConfigSaved();
+  }
 }
 
 void GamificationEngine::persistCustomization() {
   auto cfg = KSharedConfig::openConfig(QStringLiteral("keytaprc"));
+  if (m_companionMode) {
+    cfg->reparseConfiguration();
+  }
   KConfigGroup customGroup = cfg->group(QStringLiteral("Customization"));
   customGroup.writeEntry("Character", m_equippedCharacterId);
   customGroup.writeEntry("Outfit", m_equippedOutfitId);
@@ -1867,8 +2318,12 @@ void GamificationEngine::persistCustomization() {
   customGroup.writeEntry("Accessories", m_equippedAccessories);
   customGroup.writeEntry("CustomColorHex", m_customColorHex);
   customGroup.writeEntry("ShowCoffeeSteam", m_showCoffeeSteam);
+  customGroup.writeEntry("DeskLampOn", m_deskLampOn);
   customGroup.writeEntry("PreviewAllUnlocks", m_previewAllUnlocks);
   customGroup.writeEntry("DailyRandomize", m_dailyRandomize);
   customGroup.writeEntry("NotificationsEnabled", m_notificationsEnabled);
-  cfg->sync();
+  syncConfig(cfg);
+  if (m_companionMode) {
+    Q_EMIT externalConfigSaved();
+  }
 }
