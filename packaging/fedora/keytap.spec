@@ -1,7 +1,7 @@
 %global debug_package %{nil}
 
 Name:           keytap
-Version:        1.4.1
+Version:        1.4.2
 Release:        1%{?dist}
 Summary:        Privacy-first gamified keystroke companion for KDE Plasma 6
 
@@ -81,6 +81,9 @@ EOF
 %{_datadir}/plasma/plasmoids/org.kde.keytap.applet
 
 %changelog
+* Mon Dec 14 2026 Keytap Maintainers <maintainers@keytap.local> - 1.4.2-1
+- v1.4.2: Upgraded analog wall clocks to 8-direction hands and enlarged compact dials for clearer time reading
+
 * Mon Dec 14 2026 Keytap Maintainers <maintainers@keytap.local> - 1.4.1-1
 - v1.4.1: Restored bundled application and system tray SVG icons in Release builds
 

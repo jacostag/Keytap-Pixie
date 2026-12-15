@@ -297,18 +297,23 @@ void drawFloor(QPainter& p, const QString& floorId, int f, int ox, int oy) {
   }
 }
 
-// Draws 5 wall clock styles mounted beside the window / bookshelf (x = 25..37, y = 4..18)
+// Draws wall clock styles mounted beside the window / bookshelf (x = 24..38, y = 2..21)
 void drawClockHands(QPainter& p, int cx, int cy, int hourLen, int minLen,
                     const QColor& hourColor, const QColor& minColor,
                     const keytap::ClockHands& h, int ox, int oy) {
-  auto drawHand = [&](int quad, int len, const QColor& col) {
-    if (quad == 0) px(p, cx, cy - len, 1, len + 1, col, ox, oy);
-    else if (quad == 1) px(p, cx, cy, len + 1, 1, col, ox, oy);
-    else if (quad == 2) px(p, cx, cy, 1, len + 1, col, ox, oy);
-    else px(p, cx - len, cy, len + 1, 1, col, ox, oy);
+  static constexpr int kDx[8] = {0, 1, 1, 1, 0, -1, -1, -1};
+  static constexpr int kDy[8] = {-1, -1, 0, 1, 1, 1, 0, -1};
+  auto drawHand = [&](int dir, int cardinalLen, const QColor& col) {
+    const int d = ((dir % 8) + 8) % 8;
+    const bool diag = (d % 2) != 0;
+    // Scale diagonals down by 1px so diagonal reach matches cardinal reach and fits 7x7 dials
+    const int len = diag ? qMax(1, cardinalLen - 1) : cardinalLen;
+    for (int i = 1; i <= len; ++i) {
+      px(p, cx + kDx[d] * i, cy + kDy[d] * i, 1, 1, col, ox, oy);
+    }
   };
-  drawHand(h.minuteQuad, minLen, minColor);
-  drawHand(h.hourQuad, hourLen, hourColor);
+  drawHand(h.minuteDir, minLen, minColor);
+  drawHand(h.hourDir, hourLen, hourColor);
   px(p, cx, cy, 1, 1, hourColor, ox, oy);
 }
 
@@ -318,7 +323,7 @@ void drawWallClock(QPainter& p, const QString& clockId, int f, int ox, int oy) {
   const QTime now = QTime::currentTime();
   const keytap::ClockHands hands = keytap::approxClockHands(now);
   if (clockId == QLatin1String("classic_round")) {
-    // Classic white round analog wall clock with live hour/minute hands
+    // Classic white round analog wall clock with live 8-direction hour/minute hands
     box(p, 26, 5, 11, 11, QColor("#F8FAFC"), ox, oy);
     px(p, 31, 6, 1, 1, QColor("#64748B"), ox, oy);  // 12
     px(p, 35, 10, 1, 1, QColor("#64748B"), ox, oy); // 3
@@ -336,46 +341,46 @@ void drawWallClock(QPainter& p, const QString& clockId, int f, int ox, int oy) {
     }
     px(p, 34, 9, 3, 3, QColor("#EF4444"), ox, oy);
   } else if (clockId == QLatin1String("cuckoo_clock")) {
-    // Cozy alpine wooden chalet clock with pitched roof & swinging brass pendulum
-    px(p, 26, 5, 11, 2, QColor("#92400E"), ox, oy); // roof
-    px(p, 28, 3, 7, 2, QColor("#B45309"), ox, oy);
-    box(p, 27, 7, 9, 9, QColor("#78350F"), ox, oy); // chalet body
-    px(p, 30, 8, 3, 2, QColor("#FDE047"), ox, oy);  // cuckoo window
-    px(p, 29, 10, 5, 5, QColor("#FEF3C7"), ox, oy); // dial
-    drawClockHands(p, 31, 12, 1, 2, kOutline, QColor("#DC2626"), hands, ox, oy);
+    // Cozy alpine wooden chalet clock with pitched roof, 7x7 dial & swinging brass pendulum
+    px(p, 28, 2, 7, 2, QColor("#B45309"), ox, oy);  // roof peak
+    px(p, 25, 4, 13, 2, QColor("#92400E"), ox, oy); // roof eaves
+    box(p, 26, 6, 11, 12, QColor("#78350F"), ox, oy); // chalet body
+    px(p, 30, 7, 3, 2, QColor("#FDE047"), ox, oy);  // cuckoo window
+    px(p, 28, 9, 7, 7, QColor("#FEF3C7"), ox, oy);  // 7x7 dial
+    drawClockHands(p, 31, 12, 2, 3, kOutline, QColor("#DC2626"), hands, ox, oy);
     // Swinging brass pendulum
     const int pShift = (f == 1) ? -1 : ((f == 3) ? 1 : 0);
-    px(p, 31 + pShift, 16, 1, 3, QColor("#D97706"), ox, oy);
-    px(p, 30 + pShift, 19, 3, 2, QColor("#FACC15"), ox, oy);
+    px(p, 31 + pShift, 18, 1, 2, QColor("#D97706"), ox, oy);
+    px(p, 30 + pShift, 20, 3, 2, QColor("#FACC15"), ox, oy);
   } else if (clockId == QLatin1String("neon_ring")) {
     // Glowing cyan/magenta minimalist neon wall clock
     const QColor ring = (f % 2 == 0) ? QColor("#38BDF8") : QColor("#EC4899");
     box(p, 26, 5, 11, 11, QColor("#0F172A"), ox, oy, ring);
     drawClockHands(p, 31, 10, 2, 3, QColor("#38BDF8"), QColor("#EC4899"), hands, ox, oy);
   } else if (clockId == QLatin1String("cat_pendulum")) {
-    // Retro Kit-Cat black wall clock with wagging tail pendulum!
-    px(p, 27, 3, 2, 2, QColor("#18181B"), ox, oy); // ears
-    px(p, 33, 3, 2, 2, QColor("#18181B"), ox, oy);
-    box(p, 27, 5, 8, 5, QColor("#18181B"), ox, oy); // head
-    px(p, 29, 7, 1, 1, QColor("#FACC15"), ox, oy);  // yellow cat eyes
-    px(p, 32, 7, 1, 1, QColor("#FACC15"), ox, oy);
-    box(p, 27, 10, 8, 7, QColor("#18181B"), ox, oy); // body dial
-    px(p, 29, 11, 5, 5, QColor("#F8FAFC"), ox, oy);  // white clock face
-    drawClockHands(p, 31, 13, 1, 2, kOutline, QColor("#DC2626"), hands, ox, oy);
+    // Retro Kit-Cat black wall clock with 7x7 dial and wagging tail pendulum
+    px(p, 27, 2, 2, 2, QColor("#18181B"), ox, oy); // left ear
+    px(p, 34, 2, 2, 2, QColor("#18181B"), ox, oy); // right ear
+    box(p, 27, 4, 9, 5, QColor("#18181B"), ox, oy); // head
+    px(p, 29, 6, 1, 1, QColor("#FACC15"), ox, oy);  // yellow cat eyes
+    px(p, 33, 6, 1, 1, QColor("#FACC15"), ox, oy);
+    box(p, 26, 9, 11, 9, QColor("#18181B"), ox, oy); // body dial
+    px(p, 28, 10, 7, 7, QColor("#F8FAFC"), ox, oy);  // 7x7 white clock face
+    drawClockHands(p, 31, 13, 2, 3, kOutline, QColor("#DC2626"), hands, ox, oy);
     // Animated wagging cat-tail pendulum
     const int tailX = (f == 1) ? 29 : ((f == 3) ? 32 : 30);
-    px(p, tailX, 17, 2, 4, QColor("#18181B"), ox, oy);
+    px(p, tailX, 18, 2, 4, QColor("#18181B"), ox, oy);
   } else if (clockId == QLatin1String("ships_wheel_clock")) {
-    // Wooden ship's helm wheel framing a brass nautical clock face
-    px(p, 30, 3, 2, 15, QColor("#78350F"), ox, oy); // vertical spokes
-    px(p, 24, 9, 14, 2, QColor("#78350F"), ox, oy); // horizontal spokes
-    px(p, 26, 5, 2, 2, QColor("#92400E"), ox, oy);  // diagonal spokes
-    px(p, 34, 5, 2, 2, QColor("#92400E"), ox, oy);
-    px(p, 26, 13, 2, 2, QColor("#92400E"), ox, oy);
-    px(p, 34, 13, 2, 2, QColor("#92400E"), ox, oy);
-    box(p, 26, 5, 10, 10, QColor("#D97706"), ox, oy); // brass rim
-    px(p, 28, 7, 6, 6, QColor("#FEF3C7"), ox, oy);    // parchment dial
-    drawClockHands(p, 30, 9, 1, 2, kOutline, QColor("#DC2626"), hands, ox, oy);
+    // Wooden ship's helm wheel framing a brass nautical clock with 7x7 parchment dial
+    px(p, 30, 3, 3, 15, QColor("#78350F"), ox, oy); // vertical spokes
+    px(p, 24, 9, 15, 3, QColor("#78350F"), ox, oy); // horizontal spokes
+    px(p, 25, 4, 2, 2, QColor("#92400E"), ox, oy);  // diagonal spokes
+    px(p, 36, 4, 2, 2, QColor("#92400E"), ox, oy);
+    px(p, 25, 15, 2, 2, QColor("#92400E"), ox, oy);
+    px(p, 36, 15, 2, 2, QColor("#92400E"), ox, oy);
+    box(p, 26, 5, 11, 11, QColor("#D97706"), ox, oy); // brass rim
+    px(p, 28, 7, 7, 7, QColor("#FEF3C7"), ox, oy);    // 7x7 parchment dial
+    drawClockHands(p, 31, 10, 2, 3, kOutline, QColor("#DC2626"), hands, ox, oy);
   } else if (clockId == QLatin1String("orbital_clock")) {
     // Space Station titanium housing with glowing cyan mission elapsed time digits
     box(p, 24, 6, 15, 8, QColor("#334155"), ox, oy);

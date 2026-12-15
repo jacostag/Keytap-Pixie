@@ -182,34 +182,62 @@ private Q_SLOTS:
 
   void testApproxClockHands() {
     using keytap::approxClockHands;
-    auto q = [](int h, int m) {
+    auto d = [](int h, int m) {
       const auto c = approxClockHands(QTime(h, m));
-      return qMakePair(c.hourQuad, c.minuteQuad);
+      return qMakePair(c.hourDir, c.minuteDir);
     };
-    QCOMPARE(q(0, 0), qMakePair(0, 0));
-    QCOMPARE(q(3, 0), qMakePair(1, 0));
-    QCOMPARE(q(6, 45), qMakePair(2, 3));
-    QCOMPARE(q(12, 7), qMakePair(0, 0));
-    QCOMPARE(q(12, 8), qMakePair(0, 1));
-    QCOMPARE(q(10, 29), qMakePair(3, 2));
-    QCOMPARE(q(10, 30), qMakePair(0, 2));
-    QCOMPARE(q(23, 52), qMakePair(0, 3));
-    QCOMPARE(q(23, 53), qMakePair(0, 0));
+    // Cardinals (0=N, 2=E, 4=S, 6=W)
+    QCOMPARE(d(0, 0), qMakePair(0, 0));
+    QCOMPARE(d(3, 0), qMakePair(2, 0));
+    QCOMPARE(d(6, 30), qMakePair(4, 4));
+    QCOMPARE(d(9, 0), qMakePair(6, 0));
+    QCOMPARE(d(9, 44), qMakePair(6, 6));
+    QCOMPARE(d(9, 45), qMakePair(7, 6)); // 9:45 is halfway from 9:00 to 10:30 -> NW hour, W minute
+    // Diagonals (1=NE, 3=SE, 5=SW, 7=NW)
+    QCOMPARE(d(1, 30), qMakePair(1, 4));
+    QCOMPARE(d(4, 22), qMakePair(3, 3));
+    QCOMPARE(d(7, 37), qMakePair(5, 5));
+    QCOMPARE(d(10, 52), qMakePair(7, 7));
+    QCOMPARE(d(20, 12), qMakePair(5, 2)); // 8:12 -> SW hour, E minute
+    QCOMPARE(d(20, 15), qMakePair(6, 2)); // 8:15 -> W hour, E minute
+    // Minute 7.5-minute sector boundaries & midnight wrap-around
+    QCOMPARE(d(12, 3), qMakePair(0, 0));
+    QCOMPARE(d(12, 4), qMakePair(0, 1));
+    QCOMPARE(d(12, 11), qMakePair(0, 1));
+    QCOMPARE(d(12, 12), qMakePair(0, 2));
+    QCOMPARE(d(23, 56), qMakePair(0, 7));
+    QCOMPARE(d(23, 57), qMakePair(0, 0));
+    // Hour 1.5-hour (90-min) sector boundaries
+    QCOMPARE(d(12, 44), qMakePair(0, 6));
+    QCOMPARE(d(12, 45), qMakePair(1, 6));
+    QCOMPARE(d(11, 14), qMakePair(7, 2));
+    QCOMPARE(d(11, 15), qMakePair(0, 2));
+    // All 6 analog clocks recognized; digital/none excluded
+    QVERIFY(keytap::isAnalogWallClock(QStringLiteral("classic_round")));
     QVERIFY(keytap::isAnalogWallClock(QStringLiteral("cuckoo_clock")));
+    QVERIFY(keytap::isAnalogWallClock(QStringLiteral("neon_ring")));
+    QVERIFY(keytap::isAnalogWallClock(QStringLiteral("cat_pendulum")));
+    QVERIFY(keytap::isAnalogWallClock(QStringLiteral("ships_wheel_clock")));
+    QVERIFY(keytap::isAnalogWallClock(QStringLiteral("synth_clock")));
     QVERIFY(!keytap::isAnalogWallClock(QStringLiteral("digital_led")));
+    QVERIFY(!keytap::isAnalogWallClock(QStringLiteral("orbital_clock")));
     QVERIFY(!keytap::isAnalogWallClock(QStringLiteral("none")));
   }
 
-  void testClockRefreshBumpsSpriteOnlyOnQuadrantChange() {
+  void testClockRefreshBumpsSpriteOnlyOnSectorChange() {
     GamificationEngine engine;
     engine.setPreviewAllUnlocks(true);
     engine.selectWallClock(QStringLiteral("classic_round"));
     engine.refreshClockIfNeeded(QTime(3, 0));
     QSignalSpy spy(&engine, &GamificationEngine::spriteRevisionChanged);
-    engine.refreshClockIfNeeded(QTime(3, 5));   // same {1,0}
+    engine.refreshClockIfNeeded(QTime(3, 3));   // same {2,0}
     QCOMPARE(spy.count(), 0);
-    engine.refreshClockIfNeeded(QTime(3, 10));  // {1,1}
+    engine.refreshClockIfNeeded(QTime(3, 4));   // {2,1} (NE minute sector)
     QCOMPARE(spy.count(), 1);
+    engine.refreshClockIfNeeded(QTime(3, 11));  // same {2,1}
+    QCOMPARE(spy.count(), 1);
+    engine.refreshClockIfNeeded(QTime(3, 12));  // {2,2} (E minute sector)
+    QCOMPARE(spy.count(), 2);
     engine.selectWallClock(QStringLiteral("digital_led"));
     spy.clear();
     engine.refreshClockIfNeeded(QTime(9, 0));
