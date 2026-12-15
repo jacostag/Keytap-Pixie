@@ -75,13 +75,13 @@ inline QRect wallClockHitRect(const QString& wallClockId) {
     return QRect(24, 7, 15, 7);
   }
   if (wallClockId == QLatin1String("cuckoo_clock")) {
-    return QRect(26, 3, 11, 18);
+    return QRect(25, 2, 13, 20);
   }
   if (wallClockId == QLatin1String("cat_pendulum")) {
-    return QRect(27, 3, 8, 18);
+    return QRect(26, 2, 11, 20);
   }
   if (wallClockId == QLatin1String("ships_wheel_clock")) {
-    return QRect(24, 3, 14, 15);
+    return QRect(24, 3, 15, 15);
   }
   if (wallClockId == QLatin1String("orbital_clock")) {
     return QRect(24, 6, 15, 8);

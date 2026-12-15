@@ -1,5 +1,9 @@
 # Changelog
 
+## [v1.4.2] - 2026-12-14
+- **More Accurate Analog Wall Clocks**: All 6 analog wall clocks now point their hour and minute hands in 8 directions (including diagonals) and update every 7.5 minutes so they closely track the real time.
+- **Bigger, Clearer Compact Dials**: Slightly enlarged the dials on the Wooden Cuckoo, Kit-Cat, and Ship's Wheel clocks so their hands are easy to read at a glance.
+
 ## [v1.4.1] - 2026-12-14
 - **Fixed Missing App & Tray Icons**: Restored the bundled application and system tray icons so they display properly in the Plasma panel and launcher.
 
