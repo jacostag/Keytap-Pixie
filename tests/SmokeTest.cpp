@@ -5,12 +5,16 @@
 #include <KLocalizedQmlContext>
 #include <KLocalizedString>
 #include <QApplication>
+#include <QFile>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
 #include <QSGRendererInterface>
 #include <QSize>
 
 int main(int argc, char* argv[]) {
+  Q_INIT_RESOURCE(icons);
+
   if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM")) {
     qputenv("QT_QPA_PLATFORM", QByteArrayLiteral("offscreen"));
   }
@@ -25,6 +29,20 @@ int main(int argc, char* argv[]) {
 #ifdef KEYTAP_VERSION
   app.setApplicationVersion(QStringLiteral(KEYTAP_VERSION));
 #endif
+
+  const QStringList bundledIcons = {
+    QStringLiteral(":/icons/org.kde.keytap.svg"),
+    QStringLiteral(":/icons/tray-enabled-dark.svg"),
+    QStringLiteral(":/icons/tray-disabled-dark.svg"),
+    QStringLiteral(":/icons/tray-enabled-light.svg"),
+    QStringLiteral(":/icons/tray-disabled-light.svg"),
+  };
+  for (const QString& iconPath : bundledIcons) {
+    if (!QFile::exists(iconPath) || QIcon(iconPath).pixmap(32, 32).isNull()) {
+      qCritical("Missing or unreadable bundled icon resource: %s", qPrintable(iconPath));
+      return 3;
+    }
+  }
 
   GamificationEngine engine;
 

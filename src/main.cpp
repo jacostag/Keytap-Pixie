@@ -185,6 +185,8 @@ static int runCompanionProcess(QApplication& app) {
 }
 
 int main(int argc, char* argv[]) {
+  Q_INIT_RESOURCE(icons);
+
   bool companionMode = false;
   for (int i = 1; i < argc; ++i) {
     const QString arg = QString::fromLatin1(argv[i]);
