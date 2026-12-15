@@ -185,13 +185,10 @@ static int runCompanionProcess(QApplication& app) {
 }
 
 int main(int argc, char* argv[]) {
-  bool smokeTest = false;
   bool companionMode = false;
   for (int i = 1; i < argc; ++i) {
     const QString arg = QString::fromLatin1(argv[i]);
-    if (arg == QLatin1String("--smoke-test")) {
-      smokeTest = true;
-    } else if (arg == QLatin1String("--companion")) {
+    if (arg == QLatin1String("--companion")) {
       companionMode = true;
     }
   }
@@ -199,7 +196,7 @@ int main(int argc, char* argv[]) {
   // Use Qt Quick Software renderer for the tiny resident 2D pixel-art overlay by default
   // to avoid loading Mesa/OpenGL/Vulkan drivers (~40-70 MB private RAM saved).
   // Short-lived --companion windows keep standard GPU rendering; env vars override both.
-  if (!companionMode && !smokeTest
+  if (!companionMode
       && !qEnvironmentVariableIsSet("QT_QUICK_BACKEND")
       && !qEnvironmentVariableIsSet("QSG_RHI_BACKEND")) {
     QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
@@ -222,7 +219,7 @@ int main(int argc, char* argv[]) {
 
   // Single-instance guard via session D-Bus: if Keytap is already running, open Companion and exit
   auto sessionBus = QDBusConnection::sessionBus();
-  if (!smokeTest && sessionBus.isConnected()) {
+  if (sessionBus.isConnected()) {
     if (!sessionBus.registerService(QStringLiteral("org.kde.keytap.UI"))) {
       QDBusInterface existingUi(
         QStringLiteral("org.kde.keytap.UI"),
@@ -233,7 +230,6 @@ int main(int argc, char* argv[]) {
       if (existingUi.isValid()) {
         existingUi.call(QStringLiteral("showCompanion"));
       }
-      qInfo("Keytap is already running; activated existing instance.");
       return 0;
     }
   }
@@ -254,10 +250,8 @@ int main(int argc, char* argv[]) {
     &pulseMonitor, &KeyPulseMonitor::rescanKeyboards
   );
 
-  if (!smokeTest) {
-    if (!pulseMonitor.start()) {
-      qWarning("No readable keyboard devices in /dev/input. Add your user to the 'input' group (sudo usermod -aG input $USER) and re-login.");
-    }
+  if (!pulseMonitor.start()) {
+    qWarning("No readable keyboard devices in /dev/input. Add your user to the 'input' group (sudo usermod -aG input $USER) and re-login.");
   }
 
   QQmlApplicationEngine qmlEngine;
@@ -265,25 +259,6 @@ int main(int argc, char* argv[]) {
   qmlEngine.addImageProvider(QStringLiteral("keytap"), spriteProvider);
   KLocalization::setupLocalizedContext(&qmlEngine);
   qmlEngine.setInitialProperties({{QStringLiteral("engine"), QVariant::fromValue(&engine)}});
-
-  if (smokeTest) {
-    qmlEngine.loadFromModule(QStringLiteral("org.kde.keytap"), QStringLiteral("MainCompanion"));
-    if (qmlEngine.rootObjects().isEmpty()) {
-      return 1;
-    }
-    qmlEngine.loadFromModule(QStringLiteral("org.kde.keytap"), QStringLiteral("FloatingOverlay"));
-    if (qmlEngine.rootObjects().size() < 2) {
-      return 1;
-    }
-    QSize sz;
-    const QImage sheet = spriteProvider->requestImage(QStringLiteral("sheet"), &sz, QSize());
-    const QImage row0 = spriteProvider->requestImage(QStringLiteral("row/0?1"), &sz, QSize());
-    const QImage mascot = spriteProvider->requestImage(QStringLiteral("mascot"), &sz, QSize());
-    if (sheet.isNull() || row0.isNull() || mascot.isNull()) {
-      return 2;
-    }
-    return 0;
-  }
 
   // Resident process loads ONLY lightweight FloatingOverlay (zero Kirigami / QQC2 loaded!)
   qmlEngine.loadFromModule(QStringLiteral("org.kde.keytap"), QStringLiteral("FloatingOverlay"));

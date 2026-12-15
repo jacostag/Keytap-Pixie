@@ -1,11 +1,12 @@
 cmake_minimum_required(VERSION 3.22)
-project(keytap VERSION 1.3.2 LANGUAGES CXX)
+project(keytap VERSION 1.4.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
-option(KEYTAP_BUILD_TESTS "Build Qt6::Test unit tests" ON)
+option(BUILD_TESTING "Build unit and headless smoke tests" ON)
+option(KEYTAP_BUILD_TESTS "Build Qt6::Test unit and smoke tests" ON)
 
 find_package(ECM 6.0.0 REQUIRED NO_MODULE)
 set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
@@ -14,27 +15,30 @@ include(KDEInstallDirs)
 include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
 include(FeatureSummary)
+include(CheckIPOSupported)
+
+check_ipo_supported(RESULT KEYTAP_IPO_SUPPORTED OUTPUT KEYTAP_IPO_ERROR)
 
 find_package(Qt6 6.7 REQUIRED COMPONENTS
-    Core
-    Gui
-    Widgets
-    Quick
-    QuickControls2
-    DBus
-    Network
+  Core
+  Gui
+  Widgets
+  Quick
+  QuickControls2
+  DBus
+  Network
 )
 
 qt_policy(SET QTP0001 NEW)
 qt_policy(SET QTP0004 NEW)
 
 find_package(KF6 6.6 REQUIRED COMPONENTS
-    CoreAddons
-    I18n
-    Config
-    Kirigami
-    StatusNotifierItem
-    GlobalAccel
+  CoreAddons
+  I18n
+  Config
+  Kirigami
+  StatusNotifierItem
+  GlobalAccel
 )
 
 find_package(Plasma REQUIRED)
@@ -42,57 +46,72 @@ find_package(LayerShellQt REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(LIBEVDEV REQUIRED IMPORTED_TARGET libevdev)
 
+# Internal shared core + QML module library (never installed)
+add_library(keytap-core STATIC
+  src/ClockMath.hpp
+  src/CustomizationCatalog.hpp
+  src/SceneLayout.hpp
+  src/UpdateChecker.hpp
+  src/GamificationEngine.hpp
+  src/GamificationEngine.cpp
+  src/SpriteSheetProvider.hpp
+  src/SpriteSheetProvider.cpp
+  src/KeyPulseMonitor.hpp
+  src/KeyPulseMonitor.cpp
+  assets/icons.qrc
+)
+qt_add_qml_module(keytap-core
+  URI org.kde.keytap
+  VERSION 1.0
+  OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/org/kde/keytap
+  QML_FILES
+    qml/FloatingOverlay.qml
+    qml/MainCompanion.qml
+)
+target_include_directories(keytap-core PUBLIC
+  ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+target_compile_definitions(keytap-core PUBLIC
+  KEYTAP_VERSION="${PROJECT_VERSION}"
+  $<$<CONFIG:Release>:QT_NO_DEBUG_OUTPUT;QT_NO_INFO_OUTPUT>
+)
+target_link_libraries(keytap-core PUBLIC
+  Qt6::Core
+  Qt6::Gui
+  Qt6::Quick
+  Qt6::DBus
+  Qt6::Network
+  KF6::ConfigCore
+  PkgConfig::LIBEVDEV
+)
+if(KEYTAP_IPO_SUPPORTED)
+  set_target_properties(keytap-core PROPERTIES INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
+endif()
+
 # 1. Privacy-first Qt6 + Kirigami UI, Wayland Floating Overlay & In-Process Key Pulse Monitor
 add_executable(keytap-ui
-    src/main.cpp
-    src/ClockMath.hpp
-    src/CustomizationCatalog.hpp
-    src/SceneLayout.hpp
-    src/UpdateChecker.hpp
-    src/GamificationEngine.hpp
-    src/GamificationEngine.cpp
-    src/SpriteSheetProvider.hpp
-    src/SpriteSheetProvider.cpp
-    src/KeyPulseMonitor.hpp
-    src/KeyPulseMonitor.cpp
-    src/GlobalShortcuts.hpp
-    src/GlobalShortcuts.cpp
-    assets/icons.qrc
-)
-
-qt_add_qml_module(keytap-ui
-    URI org.kde.keytap
-    VERSION 1.0
-    QML_FILES
-        qml/FloatingOverlay.qml
-        qml/MainCompanion.qml
-)
-
-target_include_directories(keytap-ui PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-)
-target_compile_definitions(keytap-ui PRIVATE
-    KEYTAP_VERSION="${PROJECT_VERSION}"
+  src/main.cpp
+  src/GlobalShortcuts.hpp
+  src/GlobalShortcuts.cpp
 )
 
 target_link_libraries(keytap-ui PRIVATE
-    Qt6::Core
-    Qt6::Gui
-    Qt6::Widgets
-    Qt6::Quick
-    Qt6::QuickControls2
-    Qt6::DBus
-    Qt6::Network
-    KF6::CoreAddons
-    KF6::I18n
-    KF6::I18nQml
-    KF6::ConfigCore
-    KF6::Kirigami
-    KF6::StatusNotifierItem
-    KF6::GlobalAccel
-    LayerShellQt::Interface
-    PkgConfig::LIBEVDEV
+  keytap-core
+  keytap-coreplugin
+  Qt6::Widgets
+  Qt6::QuickControls2
+  KF6::CoreAddons
+  KF6::I18n
+  KF6::I18nQml
+  KF6::Kirigami
+  KF6::StatusNotifierItem
+  KF6::GlobalAccel
+  LayerShellQt::Interface
 )
+if(KEYTAP_IPO_SUPPORTED)
+  set_target_properties(keytap-ui PROPERTIES INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
+endif()
+
 install(TARGETS keytap-ui ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
 install(PROGRAMS org.kde.keytap.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(FILES assets/icons/org.kde.keytap.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/apps)
@@ -101,41 +120,39 @@ install(FILES assets/icons/org.kde.keytap.png DESTINATION ${KDE_INSTALL_ICONDIR}
 # 2. Optional Plasma 6 Plasmoid Applet wrapper
 plasma_install_package(plasmoid org.kde.keytap.applet)
 
-# 3. Lightweight Qt6::Test unit tests
-if(KEYTAP_BUILD_TESTS)
-    find_package(Qt6 6.7 QUIET COMPONENTS Test)
-    if(Qt6Test_FOUND)
-        enable_testing()
-        add_executable(keytap-tests
-            tests/TestGamificationEngine.cpp
-            src/ClockMath.hpp
-            src/CustomizationCatalog.hpp
-            src/SceneLayout.hpp
-            src/UpdateChecker.hpp
-            src/GamificationEngine.hpp
-            src/GamificationEngine.cpp
-            src/KeyPulseMonitor.hpp
-            src/KeyPulseMonitor.cpp
-            src/SpriteSheetProvider.hpp
-            src/SpriteSheetProvider.cpp
-        )
-        target_include_directories(keytap-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-        target_compile_definitions(keytap-tests PRIVATE
-            KEYTAP_VERSION="${PROJECT_VERSION}"
-        )
-        target_link_libraries(keytap-tests PRIVATE
-            Qt6::Core
-            Qt6::Gui
-            Qt6::Quick
-            Qt6::DBus
-            Qt6::Network
-            Qt6::Test
-            KF6::ConfigCore
-            PkgConfig::LIBEVDEV
-        )
-        add_test(NAME keytap-tests COMMAND keytap-tests)
-        set_tests_properties(keytap-tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-    endif()
+# 3. Test-only binaries (never installed; skipped when BUILD_TESTING=OFF or KEYTAP_BUILD_TESTS=OFF)
+if(BUILD_TESTING AND KEYTAP_BUILD_TESTS)
+  find_package(Qt6 6.7 QUIET COMPONENTS Test)
+  if(Qt6Test_FOUND)
+    enable_testing()
+
+    add_executable(keytap-tests
+      tests/TestGamificationEngine.cpp
+    )
+    target_link_libraries(keytap-tests PRIVATE
+      keytap-core
+      Qt6::Test
+    )
+    add_test(NAME keytap-tests COMMAND keytap-tests)
+    set_tests_properties(keytap-tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    add_executable(keytap-smoke-test
+      tests/SmokeTest.cpp
+    )
+    target_link_libraries(keytap-smoke-test PRIVATE
+      keytap-core
+      keytap-coreplugin
+      Qt6::Widgets
+      Qt6::QuickControls2
+      KF6::I18n
+      KF6::I18nQml
+      KF6::Kirigami
+    )
+    add_test(NAME keytap-smoke-test COMMAND keytap-smoke-test)
+    set_tests_properties(keytap-smoke-test PROPERTIES
+      ENVIRONMENT "QT_QPA_PLATFORM=offscreen;XDG_CONFIG_HOME=/tmp/keytap-smoke-cfg;XDG_DATA_HOME=/tmp/keytap-smoke-data"
+    )
+  endif()
 endif()
 
 feature_summary(WHAT ALL FATAL_ON_MISSING_REQUIRED_PACKAGES)
