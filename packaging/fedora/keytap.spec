@@ -1,5 +1,7 @@
+%global debug_package %{nil}
+
 Name:           keytap
-Version:        1.3.2
+Version:        1.4.0
 Release:        1%{?dist}
 Summary:        Privacy-first gamified keystroke companion for KDE Plasma 6
 
@@ -43,11 +45,14 @@ are ever stored, logged, or transmitted.
 
 %build
 %cmake \
-    -DCMAKE_BUILD_TYPE=Release
+    -DCMAKE_BUILD_TYPE=Release \
+    -DBUILD_TESTING=OFF \
+    -DKEYTAP_BUILD_TESTS=OFF
 %cmake_build
 
 %install
 %cmake_install
+strip --strip-all "%{buildroot}%{_bindir}/keytap-ui"
 
 %post
 cat << 'EOF'
@@ -76,6 +81,9 @@ EOF
 %{_datadir}/plasma/plasmoids/org.kde.keytap.applet
 
 %changelog
+* Mon Dec 14 2026 Keytap Maintainers <maintainers@keytap.local> - 1.4.0-1
+- v1.4.0: Single-process low-memory redesign (no systemd service), 4 new mascots and desktop cats, animated 3D/inkjet printers, real-time clocks, interactive desk props, tray toggle, global shortcuts, and Check for Updates
+
 * Thu Dec 10 2026 Keytap Maintainers <maintainers@keytap.local> - 1.3.2-1
 - v1.3.2: Added new flat minimalist KDE Breeze app icon (org.kde.keytap — dark keycap on Breeze Blue with gold pulse dot)
 

@@ -28,10 +28,15 @@ echo "Building Keytap ${VERSION} (${ARCH})..."
 cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX=/usr/local \
-  -DBUILD_TESTING=OFF
+  -DBUILD_TESTING=OFF \
+  -DKEYTAP_BUILD_TESTS=OFF
 
 cmake --build "${BUILD_DIR}" -j"$(nproc)"
-DESTDIR="${STAGE_DIR}" cmake --install "${BUILD_DIR}"
+DESTDIR="${STAGE_DIR}" cmake --install "${BUILD_DIR}" --strip
+
+if command -v strip >/dev/null 2>&1; then
+  strip --strip-all "${STAGE_DIR}/usr/local/bin/keytap-ui" || true
+fi
 
 echo "Assembling tarball staging tree..."
 mkdir -p "${PKG_DIR}"

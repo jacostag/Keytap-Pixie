@@ -24,6 +24,8 @@ jobs:
             cmake \
             extra-cmake-modules \
             pkgconf \
+            file \
+            binutils \
             qt6-base \
             qt6-declarative \
             kcoreaddons \
@@ -39,15 +41,21 @@ jobs:
 
       - name: Configure & Build with Tests
         run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release -DKEYTAP_BUILD_TESTS=ON
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DKEYTAP_BUILD_TESTS=ON
           cmake --build build -j"$(nproc)"
 
-      - name: Run Qt6::Test unit suite (ctest)
+      - name: Run unit & headless smoke tests (ctest)
         run: ctest --test-dir build --output-on-failure
 
-      - name: Run headless UI smoke test
-        env:
-          QT_QPA_PLATFORM: offscreen
-          XDG_CONFIG_HOME: /tmp/keytap-ci-cfg
-          XDG_DATA_HOME: /tmp/keytap-ci-data
-        run: ./build/bin/keytap-ui --smoke-test
+      - name: Verify clean user Release binary (no tests or debug symbols)
+        run: |
+          cmake -B build-release -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF -DKEYTAP_BUILD_TESTS=OFF
+          cmake --build build-release -j"$(nproc)"
+          DESTDIR=/tmp/keytap-stage cmake --install build-release --strip
+          BIN=/tmp/keytap-stage/usr/bin/keytap-ui
+          file "${BIN}" | grep -q "stripped"
+          ! file "${BIN}" | grep -q "not stripped"
+          ! readelf -S "${BIN}" | grep -Eq "\.debug_|\.symtab"
+          ! strings "${BIN}" | grep -q -- "--smoke-test"
+          test ! -e build-release/bin/keytap-tests
+          test ! -e build-release/bin/keytap-smoke-test
