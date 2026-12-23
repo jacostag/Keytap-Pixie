@@ -1,3 +1,11 @@
+keytap (1.4.3-1) unstable; urgency=medium
+
+  * v1.4.3: Added D-Bus and CLI IPC controls (--show, --hide, --toggle,
+    --dnd, --pomodoro, and --quit) with clean fail-fast behavior when Keytap
+    is not running.
+
+ -- Keytap Maintainers <maintainers@keytap.local>  Wed, 23 Dec 2026 12:35:00 -0500
+
 keytap (1.4.2-1) unstable; urgency=medium
 
   * v1.4.2: Upgraded all 6 analog wall clocks to 8-direction hands and
