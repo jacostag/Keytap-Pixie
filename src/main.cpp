@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "GamificationEngine.hpp"
 #include "GlobalShortcuts.hpp"
+#include "IpcControl.hpp"
 #include "KeyPulseMonitor.hpp"
 #include "SpriteSheetProvider.hpp"
 
@@ -10,6 +11,8 @@
 #include <LayerShellQt/Window>
 #include <QAction>
 #include <QApplication>
+#include <QCommandLineParser>
+#include <QCoreApplication>
 #include <QDBusConnection>
 #include <QDBusInterface>
 #include <QDBusReply>
@@ -26,6 +29,7 @@
 #include <QSGRendererInterface>
 #include <QScreen>
 #include <QStyleHints>
+#include <QTextStream>
 #include <QTimer>
 
 class KeytapDBusBridge : public QObject {
@@ -41,8 +45,18 @@ public Q_SLOTS:
   Q_SCRIPTABLE double rollingKpm() const { return m_engine ? m_engine->rollingKpm() : 0.0; }
   Q_SCRIPTABLE QString speedTierLabel() const { return m_engine ? m_engine->speedTierLabel() : QStringLiteral("Idle"); }
   Q_SCRIPTABLE bool overlayVisible() const { return m_engine ? m_engine->effectiveOverlayVisible() : false; }
+  Q_SCRIPTABLE void setOverlayVisible(bool visible) {
+    if (m_engine) m_engine->setOverlayVisible(visible);
+  }
   Q_SCRIPTABLE void toggleOverlay() {
     if (m_engine) m_engine->toggleOverlay();
+  }
+  Q_SCRIPTABLE bool dndPaused() const { return m_engine ? m_engine->dndPaused() : false; }
+  Q_SCRIPTABLE void setDndPaused(bool paused) {
+    if (m_engine) m_engine->setDndPaused(paused);
+  }
+  Q_SCRIPTABLE void toggleDnd() {
+    if (m_engine) m_engine->setDndPaused(!m_engine->dndPaused());
   }
   Q_SCRIPTABLE void showCompanion() {
     if (m_engine) m_engine->requestShowCompanion();
@@ -59,8 +73,26 @@ public Q_SLOTS:
   Q_SCRIPTABLE void resetPomodoro() {
     if (m_engine) m_engine->resetPomodoro();
   }
+  Q_SCRIPTABLE QString pomodoroStatus() const {
+    return m_engine ? keytap::formatPomodoroStatus(*m_engine) : QStringLiteral("paused 25:00");
+  }
   Q_SCRIPTABLE void rescanKeyboards() {
     if (m_engine) m_engine->requestRescanKeyboards();
+  }
+  Q_SCRIPTABLE void quit() {
+    auto sessionBus = QDBusConnection::sessionBus();
+    if (sessionBus.isConnected()) {
+      QDBusInterface companion(
+        QStringLiteral("org.kde.keytap.Companion"),
+        QStringLiteral("/Companion"),
+        QStringLiteral("org.kde.keytap.Companion"),
+        sessionBus
+      );
+      if (companion.isValid()) {
+        companion.call(QStringLiteral("closeWindow"));
+      }
+    }
+    QCoreApplication::quit();
   }
 
 private:
@@ -81,6 +113,12 @@ public Q_SLOTS:
     m_window->show();
     m_window->raise();
     m_window->requestActivate();
+  }
+  Q_SCRIPTABLE void closeWindow() {
+    if (m_window) {
+      m_window->close();
+    }
+    QCoreApplication::quit();
   }
 
 private:
@@ -195,13 +233,56 @@ int main(int argc, char* argv[]) {
     }
   }
 
+  const bool cliOnlyMode = keytap::shouldUseCoreAppForCli(argc, argv);
+
   // Use Qt Quick Software renderer for the tiny resident 2D pixel-art overlay by default
   // to avoid loading Mesa/OpenGL/Vulkan drivers (~40-70 MB private RAM saved).
   // Short-lived --companion windows keep standard GPU rendering; env vars override both.
-  if (!companionMode
+  if (!cliOnlyMode
+      && !companionMode
       && !qEnvironmentVariableIsSet("QT_QUICK_BACKEND")
       && !qEnvironmentVariableIsSet("QSG_RHI_BACKEND")) {
     QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
+  }
+
+  auto configureCliParser = [](QCommandLineParser& parser) {
+    parser.setApplicationDescription(QStringLiteral("Privacy-first gamified keystroke companion for KDE Plasma 6 and Wayland."));
+    parser.addHelpOption();
+    parser.addVersionOption();
+    parser.addOptions({
+      {QStringLiteral("companion"), QStringLiteral("Open the Companion / Settings window.")},
+      {QStringLiteral("show"), QStringLiteral("Show the floating overlay.")},
+      {QStringLiteral("hide"), QStringLiteral("Hide the floating overlay.")},
+      {QStringLiteral("toggle"), QStringLiteral("Toggle the floating overlay.")},
+      {QStringLiteral("dnd"), QStringLiteral("Set or toggle Do Not Disturb pause (on|off|toggle)."), QStringLiteral("mode")},
+      {QStringLiteral("pomodoro"), QStringLiteral("Control or query the Pomodoro timer (toggle|reset|status)."), QStringLiteral("action")},
+      {QStringLiteral("quit"), QStringLiteral("Quit the running Keytap instance.")},
+    });
+  };
+
+  if (cliOnlyMode) {
+    QCoreApplication cliApp(argc, argv);
+    cliApp.setApplicationName(QStringLiteral("keytap"));
+#ifdef KEYTAP_VERSION
+    cliApp.setApplicationVersion(QStringLiteral(KEYTAP_VERSION));
+#endif
+    QCommandLineParser parser;
+    configureCliParser(parser);
+    parser.process(cliApp);
+
+    keytap::IpcRequest ipcReq;
+    QString ipcParseError;
+    if (!keytap::parseIpcRequest(parser, ipcReq, ipcParseError)) {
+      QTextStream err(stderr);
+      err << "keytap-ui: " << ipcParseError << '\n';
+      return 2;
+    }
+    if (ipcReq.hasAny()) {
+      QTextStream out(stdout);
+      QTextStream err(stderr);
+      return keytap::executeIpcRequest(ipcReq, QStringLiteral("org.kde.keytap.UI"), out, err);
+    }
+    return 0;
   }
 
   QApplication app(argc, argv);
@@ -212,6 +293,10 @@ int main(int argc, char* argv[]) {
 #endif
   app.setDesktopFileName(QStringLiteral("org.kde.keytap"));
   app.setWindowIcon(QIcon(QStringLiteral(":/icons/org.kde.keytap.svg")));
+
+  QCommandLineParser parser;
+  configureCliParser(parser);
+  parser.process(app);
 
   if (companionMode) {
     return runCompanionProcess(app);

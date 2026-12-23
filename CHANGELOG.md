@@ -1,5 +1,9 @@
 # Changelog
 
+## [v1.4.3] - 2026-12-23
+- **Command-Line & D-Bus Controls**: Added CLI flags (`--show`, `--hide`, `--toggle`, `--dnd on|off|toggle`, `--pomodoro toggle|reset|status`, and `--quit`) and matching D-Bus controls so scripts and keybinds can control Keytap cleanly without a display server.
+- **Safer Quit & Fail-Fast Behavior**: `--quit` now closes any open Companion window too, and IPC commands exit immediately with a clear error when Keytap is not running.
+
 ## [v1.4.2] - 2026-12-14
 - **More Accurate Analog Wall Clocks**: All 6 analog wall clocks now point their hour and minute hands in 8 directions (including diagonals) and update every 7.5 minutes so they closely track the real time.
 - **Bigger, Clearer Compact Dials**: Slightly enlarged the dials on the Wooden Cuckoo, Kit-Cat, and Ship's Wheel clocks so their hands are easy to read at a glance.
