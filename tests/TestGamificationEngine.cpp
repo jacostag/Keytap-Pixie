@@ -6,6 +6,7 @@
 
 #include "ClockMath.hpp"
 #include "GamificationEngine.hpp"
+#include "IpcControl.hpp"
 #include "KeyPulseMonitor.hpp"
 #include "SceneLayout.hpp"
 #include "SpriteSheetProvider.hpp"
@@ -695,6 +696,104 @@ private Q_SLOTS:
     QVERIFY(engine.updateMessageVisible());
     QCOMPARE(engine.updateMessageType(), QStringLiteral("error"));
     QVERIFY(engine.updateMessage().contains(QStringLiteral("Host not found")));
+  }
+
+  void testIpcCliParsingAndFailFast() {
+    auto makeParser = [](const QStringList& args, QCommandLineParser& parser) {
+      parser.addOptions({
+        {QStringLiteral("companion"), QStringLiteral("Open Companion.")},
+        {QStringLiteral("show"), QStringLiteral("Show overlay.")},
+        {QStringLiteral("hide"), QStringLiteral("Hide overlay.")},
+        {QStringLiteral("toggle"), QStringLiteral("Toggle overlay.")},
+        {QStringLiteral("dnd"), QStringLiteral("DND mode."), QStringLiteral("mode")},
+        {QStringLiteral("pomodoro"), QStringLiteral("Pomodoro action."), QStringLiteral("action")},
+        {QStringLiteral("quit"), QStringLiteral("Quit.")},
+      });
+      QVERIFY(parser.parse(args));
+    };
+
+    keytap::IpcRequest req;
+    QString err;
+
+    // Valid flags
+    {
+      QCommandLineParser p;
+      makeParser({QStringLiteral("keytap-ui"), QStringLiteral("--show"),
+                  QStringLiteral("--dnd"), QStringLiteral("off"),
+                  QStringLiteral("--pomodoro"), QStringLiteral("status")}, p);
+      QVERIFY(keytap::parseIpcRequest(p, req, err));
+      QVERIFY(req.hasAny());
+      QCOMPARE(req.overlay, keytap::IpcRequest::OverlayOp::Show);
+      QCOMPARE(req.dnd, keytap::IpcRequest::DndOp::Off);
+      QCOMPARE(req.pomodoro, keytap::IpcRequest::PomodoroOp::Status);
+      QVERIFY(!req.quit);
+    }
+
+    // Mutually exclusive overlay flags
+    {
+      QCommandLineParser p;
+      makeParser({QStringLiteral("keytap-ui"), QStringLiteral("--show"), QStringLiteral("--hide")}, p);
+      QVERIFY(!keytap::parseIpcRequest(p, req, err));
+      QVERIFY(err.contains(QStringLiteral("mutually exclusive")));
+    }
+
+    // Companion cannot be combined with IPC flags
+    {
+      QCommandLineParser p;
+      makeParser({QStringLiteral("keytap-ui"), QStringLiteral("--companion"), QStringLiteral("--toggle")}, p);
+      QVERIFY(!keytap::parseIpcRequest(p, req, err));
+      QVERIFY(err.contains(QStringLiteral("--companion")));
+    }
+
+    // Invalid --dnd / --pomodoro values
+    {
+      QCommandLineParser p;
+      makeParser({QStringLiteral("keytap-ui"), QStringLiteral("--dnd"), QStringLiteral("bogus")}, p);
+      QVERIFY(!keytap::parseIpcRequest(p, req, err));
+      QVERIFY(err.contains(QStringLiteral("Invalid --dnd")));
+    }
+    {
+      QCommandLineParser p;
+      makeParser({QStringLiteral("keytap-ui"), QStringLiteral("--pomodoro"), QStringLiteral("bogus")}, p);
+      QVERIFY(!keytap::parseIpcRequest(p, req, err));
+      QVERIFY(err.contains(QStringLiteral("Invalid --pomodoro")));
+    }
+
+    // Fail-fast when no Keytap instance is running on D-Bus
+    {
+      QCommandLineParser p;
+      makeParser({QStringLiteral("keytap-ui"), QStringLiteral("--toggle")}, p);
+      QVERIFY(keytap::parseIpcRequest(p, req, err));
+      QString outBuf;
+      QString errBuf;
+      QTextStream outStream(&outBuf);
+      QTextStream errStream(&errBuf);
+      const int rc = keytap::executeIpcRequest(
+        req, QStringLiteral("org.kde.keytap.NonExistentTestService"), outStream, errStream
+      );
+      QCOMPARE(rc, 1);
+      QVERIFY(outBuf.isEmpty());
+      QVERIFY(!errBuf.isEmpty());
+    }
+  }
+
+  void testIpcOverlayDndAndPomodoroFormatting() {
+    GamificationEngine engine;
+    engine.setOverlayVisible(false);
+    engine.setDndPaused(true);
+    engine.setOverlayVisible(true);
+    QVERIFY(engine.overlayVisible());
+    QVERIFY(engine.dndPaused());
+    QVERIFY(!engine.effectiveOverlayVisible());
+
+    engine.setDndPaused(false);
+    QVERIFY(engine.effectiveOverlayVisible());
+
+    QCOMPARE(keytap::formatPomodoroStatus(engine), QStringLiteral("paused 25:00"));
+    engine.togglePomodoro();
+    QCOMPARE(keytap::formatPomodoroStatus(engine), QStringLiteral("running 25:00"));
+    engine.resetPomodoro();
+    QCOMPARE(keytap::formatPomodoroStatus(engine), QStringLiteral("paused 25:00"));
   }
 };
 
