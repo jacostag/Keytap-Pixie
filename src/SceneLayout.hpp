@@ -168,6 +168,20 @@ inline QRect accessorySparkleRect(const QString& accessoryId, bool hasSideBackgr
   return QRect();
 }
 
+// Allow two overlapping desk accessories only when the smaller one covers < half of the larger one's area.
+inline bool accessoriesConflict(const QString& a, const QString& b) {
+  if (a == b) return false;
+  const QRect ra = accessorySparkleRect(a, false);
+  const QRect rb = accessorySparkleRect(b, false);
+  const QRect overlap = ra.intersected(rb);
+  if (overlap.isEmpty()) return false;
+  const int areaA = ra.width() * ra.height();
+  const int areaB = rb.width() * rb.height();
+  const int bigArea = qMax(areaA, areaB);
+  const int overlapArea = overlap.width() * overlap.height();
+  return !(areaA != areaB && overlapArea * 2 < bigArea);
+}
+
 struct SceneHitInput {
   bool hasSideBackground = false;
   bool hasMug = false;

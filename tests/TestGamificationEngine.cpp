@@ -795,6 +795,28 @@ private Q_SLOTS:
     engine.resetPomodoro();
     QCOMPARE(keytap::formatPomodoroStatus(engine), QStringLiteral("paused 25:00"));
   }
+  void testAccessoryOverlapAutoReplace() {
+    GamificationEngine engine;
+    engine.setPreviewAllUnlocks(true);
+
+    // crystal_ball (70 px²) and treasure_chest (100 px²) overlap by 70 px² -> auto-replace
+    if (!engine.equippedAccessories().contains(QStringLiteral("crystal_ball"))) {
+      engine.toggleAccessory(QStringLiteral("crystal_ball"));
+    }
+    engine.toggleAccessory(QStringLiteral("treasure_chest"));
+    QVERIFY(engine.equippedAccessories().contains(QStringLiteral("treasure_chest")));
+    QVERIFY(!engine.equippedAccessories().contains(QStringLiteral("crystal_ball")));
+
+    // pomodoro_clock (42 px²) overlaps desk_printer (88 px²) by only 30 px² (< half of 88) -> allowed
+    if (!engine.equippedAccessories().contains(QStringLiteral("desk_printer"))) {
+      engine.toggleAccessory(QStringLiteral("desk_printer"));
+    }
+    if (!engine.equippedAccessories().contains(QStringLiteral("pomodoro_clock"))) {
+      engine.toggleAccessory(QStringLiteral("pomodoro_clock"));
+    }
+    QVERIFY(engine.equippedAccessories().contains(QStringLiteral("desk_printer")));
+    QVERIFY(engine.equippedAccessories().contains(QStringLiteral("pomodoro_clock")));
+  }
 };
 
 QTEST_MAIN(TestGamificationEngine)

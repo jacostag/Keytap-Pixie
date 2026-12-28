@@ -1,7 +1,7 @@
 %global debug_package %{nil}
 
 Name:           keytap
-Version:        1.5.0
+Version:        1.6.0
 Release:        1%{?dist}
 Summary:        Privacy-first gamified keystroke companion for KDE Plasma 6
 
@@ -79,8 +79,13 @@ EOF
 %{_datadir}/icons/hicolor/scalable/apps/org.kde.keytap.svg
 %{_datadir}/icons/hicolor/256x256/apps/org.kde.keytap.png
 %{_datadir}/plasma/plasmoids/org.kde.keytap.applet
+%{_datadir}/plasma/plasmoids/org.kde.keytap.strikes
+%{_datadir}/plasma/plasmoids/org.kde.keytap.character
 
 %changelog
+* Mon Dec 28 2026 Keytap Maintainers <maintainers@keytap.local> - 1.6.0-1
+- v1.6.0: Added Keytap Strikes and Keytap Character panel widgets, polished overlay menu & hover icons, renamed Achievements to Feats, and prevented overlapping desk accessories
+
 * Sun Dec 27 2026 Keytap Maintainers <maintainers@keytap.local> - 1.5.0-1
 - v1.5.0: Redesigned Companion window, Floating Overlay menu & hover controls, upgraded Plasma widget, and optimized Release builds
 

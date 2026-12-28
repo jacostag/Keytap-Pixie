@@ -1,5 +1,11 @@
 # Changelog
 
+## [v1.6.0] - 2026-12-28
+- **Two New Plasma Panel Widgets**: Added **Keytap Strikes** (keystroke counter only) and **Keytap Character** (animated worker and keyboard only) alongside the existing panel widget.
+- **Cleaner Floating Widget & Right-Click Menu**: Centered the quick-action hover icons, removed hard-to-read hover labels on those buttons, replaced interactive prop tooltips with a small yellow star, and restyled the right-click menu with small icons, left-aligned text, and your KDE accent color border above the widget.
+- **Feats Rename & Cleaner Companion Layout**: Renamed *Achievements* to *Feats* and hid the leftover top separator on *Feats*, *Statistics*, and *Settings*.
+- **Smarter Desk Accessory Placement**: Equipping an overlapping desk prop now replaces the older conflicting one automatically unless the smaller item covers less than half of the larger one.
+
 ## [v1.5.0] - 2026-12-27
 - **Redesigned Companion Window**: Replaced the crowded 11-tab bar with a clean left sidebar (*Customize*, *Achievements*, *Statistics*, *Settings*), wrap-safe sub-pills, a sticky live preview inside *Customize*, and grouped *Settings* sections.
 - **Easier Floating Widget Controls**: Added a right-click menu (*Pomodoro*, *Do Not Disturb*, *Lock Position*, *Hide*, *Open Companion*), hover hints and pointing-hand cursor on clickable desk props, and a small fade-in quick-action pill in the corner.

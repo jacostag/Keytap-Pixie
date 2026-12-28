@@ -50,7 +50,7 @@ Kirigami.ApplicationWindow {
           Repeater {
             model: [
               { label: i18n("Customize"),    icon: "applications-graphics" },
-              { label: i18n("Achievements"), icon: "rating" },
+              { label: i18n("Feats"),        icon: "rating" },
               { label: i18n("Statistics"),   icon: "office-chart-bar" },
               { label: i18n("Settings"),     icon: "configure" }
             ]
@@ -93,6 +93,7 @@ Kirigami.ApplicationWindow {
         spacing: Kirigami.Units.mediumSpacing
 
         ColumnLayout {
+          id: topHeaderSection
           Layout.fillWidth: true
           visible: root.activeSection === 0 || engine.inputPermissionDenied || !engine.onboardingDismissed
           Layout.margins: Kirigami.Units.largeSpacing
@@ -306,7 +307,10 @@ Kirigami.ApplicationWindow {
       }
       }
 
-      Kirigami.Separator { Layout.fillWidth: true }
+      Kirigami.Separator {
+        Layout.fillWidth: true
+        visible: topHeaderSection.visible
+      }
 
       // Scrollable Active Section Body
       QQC2.ScrollView {
@@ -1379,7 +1383,7 @@ Kirigami.ApplicationWindow {
           spacing: Kirigami.Units.mediumSpacing
 
           QQC2.Label {
-            text: i18n("Unlocked %1 / %2 Achievements · Completed Pomodoros: %3",
+            text: i18n("Unlocked %1 / %2 Feats · Completed Pomodoros: %3",
               engine.unlockedAchievementsCount, engine.achievementsModel.length, engine.pomodoroCompleted)
             font.bold: true
           }

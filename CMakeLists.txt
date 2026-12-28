@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(keytap VERSION 1.5.0 LANGUAGES CXX)
+project(keytap VERSION 1.6.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -127,8 +127,10 @@ install(PROGRAMS org.kde.keytap.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(FILES assets/icons/org.kde.keytap.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/apps)
 install(FILES assets/icons/org.kde.keytap.png DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/256x256/apps)
 
-# 2. Optional Plasma 6 Plasmoid Applet wrapper
+# 2. Optional Plasma 6 Plasmoid Applet wrappers
 plasma_install_package(plasmoid org.kde.keytap.applet)
+plasma_install_package(plasmoids/strikes org.kde.keytap.strikes)
+plasma_install_package(plasmoids/character org.kde.keytap.character)
 
 # 3. Test-only binaries (never installed; skipped when BUILD_TESTING=OFF or KEYTAP_BUILD_TESTS=OFF)
 if(BUILD_TESTING AND KEYTAP_BUILD_TESTS)

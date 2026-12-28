@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
 import org.kde.keytap
 
@@ -58,33 +59,83 @@ Window {
                     0.20
                 ))
 
-        // Right-click context menu on the overlay
+        // Right-click context menu on the overlay (subtle Kirigami style, KDE accent border)
         QQC2.Menu {
             id: overlayMenu
-            QQC2.MenuItem {
+            z: 100
+            popupType: QQC2.Popup.Window
+            readonly property color accentColor: Kirigami.Theme.highlightColor
+            implicitWidth: 196
+            padding: 4
+
+            background: Rectangle {
+                radius: 8
+                color: activePalette.window
+                border.width: 1
+                border.color: Qt.rgba(overlayMenu.accentColor.r, overlayMenu.accentColor.g, overlayMenu.accentColor.b, 0.7)
+            }
+
+            component StatusMenuItem: QQC2.MenuItem {
+                id: item
+                background: Rectangle {
+                    radius: 5
+                    color: item.highlighted
+                        ? Qt.rgba(overlayMenu.accentColor.r, overlayMenu.accentColor.g, overlayMenu.accentColor.b, 0.20)
+                        : "transparent"
+                }
+                contentItem: RowLayout {
+                    spacing: 8
+                    Kirigami.Icon {
+                        source: item.icon.name
+                        Layout.preferredWidth: 14
+                        Layout.preferredHeight: 14
+                        color: item.checked ? overlayMenu.accentColor : activePalette.windowText
+                    }
+                    Text {
+                        text: item.text
+                        color: activePalette.windowText
+                        font: item.font
+                        horizontalAlignment: Text.AlignLeft
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        visible: item.checkable && item.checked
+                        text: "✓"
+                        color: overlayMenu.accentColor
+                        font.bold: true
+                    }
+                }
+            }
+
+            StatusMenuItem {
+                icon.name: engine.pomodoroRunning ? "media-playback-pause" : "chronometer"
                 text: engine.pomodoroRunning
                     ? (engine.pomodoroOnBreak ? qsTr("Pause Break (%1)").arg(engine.pomodoroTimeText) : qsTr("Pause Pomodoro (%1)").arg(engine.pomodoroTimeText))
                     : qsTr("Start Pomodoro")
                 onTriggered: engine.togglePomodoro()
             }
-            QQC2.MenuItem {
+            StatusMenuItem {
+                icon.name: engine.dndPaused ? "notifications" : "notifications-disabled"
                 text: engine.dndPaused ? qsTr("Resume (Turn off DND)") : qsTr("Do Not Disturb")
                 checkable: true
                 checked: engine.dndPaused
                 onTriggered: engine.dndPaused = !engine.dndPaused
             }
-            QQC2.MenuItem {
+            StatusMenuItem {
+                icon.name: engine.widgetLocked ? "object-unlocked" : "object-locked"
                 text: qsTr("Lock Position")
                 checkable: true
                 checked: engine.widgetLocked
                 onTriggered: engine.widgetLocked = !engine.widgetLocked
             }
-            QQC2.MenuSeparator {}
-            QQC2.MenuItem {
+            StatusMenuItem {
+                icon.name: "view-hidden"
                 text: qsTr("Hide Widget")
                 onTriggered: engine.overlayVisible = false
             }
-            QQC2.MenuItem {
+            StatusMenuItem {
+                icon.name: "configure"
                 text: qsTr("Open Companion…")
                 onTriggered: engine.requestShowCompanion()
             }
@@ -117,18 +168,24 @@ Window {
                 return engine.hitTestScene(pt.x / unit, pt.y / unit)
             }
 
-            function zoneHint(zone) {
-                if (zone === "mascot") return qsTr("Click to pet")
-                if (zone === "lamp") return qsTr("Toggle lamp")
-                if (zone === "window") return qsTr("Cycle weather")
-                if (zone === "monitor") return qsTr("Cycle screen")
-                if (zone === "mug") return qsTr("Fresh steam")
-                return zone !== "" ? qsTr("Interact") : ""
+            QQC2.ToolTip {
+                visible: dragArea.containsMouse && !dragArea.pressed && dragArea.hoveredZone !== ""
+                delay: 300
+                padding: 4 * overlayRoot.s
+                background: Rectangle {
+                    color: Qt.rgba(activePalette.window.r, activePalette.window.g, activePalette.window.b, 0.9)
+                    radius: 10 * overlayRoot.s
+                    border.width: 1
+                    border.color: Qt.rgba(0.98, 0.80, 0.08, 0.6)
+                }
+                contentItem: Text {
+                    text: "★"
+                    color: "#FACC15"
+                    font.pixelSize: 11 * overlayRoot.s
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
             }
-
-            QQC2.ToolTip.visible: containsMouse && !pressed && hoveredZone !== ""
-            QQC2.ToolTip.delay: 450
-            QQC2.ToolTip.text: zoneHint(hoveredZone)
 
             Timer {
                 id: frameFallbackTimer
@@ -149,7 +206,11 @@ Window {
 
             onPressed: function(mouse) {
                 if (mouse.button === Qt.RightButton) {
-                    overlayMenu.popup()
+                    const menuW = overlayMenu.implicitWidth
+                    const menuH = overlayMenu.implicitHeight > 0 ? overlayMenu.implicitHeight : 180
+                    const maxMenuX = card.width + engine.widgetMarginRight - menuW - 4
+                    const menuX = Math.min(mouse.x + 8, maxMenuX)
+                    overlayMenu.popup(card, menuX, -menuH - 4)
                     return
                 }
                 pressLocalPos = Qt.point(mouse.x, mouse.y)
@@ -503,9 +564,9 @@ Window {
 
             Repeater {
                 model: [
-                    { glyph: engine.pomodoroRunning ? "⏸" : "⏱", tip: engine.pomodoroRunning ? qsTr("Pause Pomodoro") : qsTr("Start Pomodoro"), act: "pomo" },
-                    { glyph: engine.dndPaused ? "🔔" : "🌙",       tip: engine.dndPaused ? qsTr("Disable DND") : qsTr("Enable DND"),           act: "dnd" },
-                    { glyph: "⚙",                                   tip: qsTr("Open Companion"),                                                  act: "settings" }
+                    { iconName: engine.pomodoroRunning ? "media-playback-pause" : "chronometer", act: "pomo" },
+                    { iconName: engine.dndPaused ? "notifications" : "notifications-disabled",   act: "dnd" },
+                    { iconName: "configure",                                                     act: "settings" }
                 ]
                 delegate: Rectangle {
                     required property var modelData
@@ -516,14 +577,14 @@ Window {
                     border.width: 1
                     border.color: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.25)
 
-                    Text {
+                    Kirigami.Icon {
                         anchors.centerIn: parent
-                        text: modelData.glyph
-                        font.pixelSize: 8 * overlayRoot.s
+                        width: 10 * overlayRoot.s
+                        height: 10 * overlayRoot.s
+                        source: modelData.iconName
                         color: activePalette.windowText
                     }
                     MouseArea {
-                        id: btnMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
@@ -533,9 +594,6 @@ Window {
                             else engine.requestShowCompanion()
                         }
                     }
-                    QQC2.ToolTip.visible: btnMouse.containsMouse
-                    QQC2.ToolTip.delay: 350
-                    QQC2.ToolTip.text: modelData.tip
                 }
             }
         }
