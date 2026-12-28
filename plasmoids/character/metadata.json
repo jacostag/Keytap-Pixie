@@ -1,0 +1,13 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Id": "org.kde.keytap.character",
+    "Name": "Keytap Character",
+    "Description": "Compact panel sprite showing the animated pixel-art worker and keyboard.",
+    "Category": "Fun and Games",
+    "Icon": "org.kde.keytap",
+    "Version": "1.6.0",
+    "License": "GPL-3.0-or-later"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}
