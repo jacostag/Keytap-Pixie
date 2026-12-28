@@ -1702,8 +1702,14 @@ void GamificationEngine::toggleAccessory(const QString& id) {
   for (const auto& a : keytap::allAccessories()) {
     if (id == QLatin1String(a.id)) {
       if (!isItemUnlocked(a.minTotalKeys, a.holidayMonth1, a.holidayMonth2)) return;
-      if (m_equippedAccessories.contains(id)) m_equippedAccessories.removeAll(id);
-      else m_equippedAccessories.append(id);
+      if (m_equippedAccessories.contains(id)) {
+        m_equippedAccessories.removeAll(id);
+      } else {
+        m_equippedAccessories.removeIf([&id](const QString& existing) {
+          return keytap::accessoriesConflict(id, existing);
+        });
+        m_equippedAccessories.append(id);
+      }
       persistCustomization();
       Q_EMIT customizationChanged();
       bumpSpriteRevision();
