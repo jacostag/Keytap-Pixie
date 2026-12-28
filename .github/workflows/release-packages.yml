@@ -4,14 +4,23 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
   workflow_dispatch:
+    inputs:
+      rebuild_existing:
+        description: 'Rebuild and overwrite assets if the tag already exists'
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: release-packages
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   run-tests:
@@ -434,6 +443,8 @@ jobs:
 
   publish-release:
     name: Publish GitHub Release
+    permissions:
+      contents: write
     needs:
       - run-tests
       - build-tarball
@@ -457,7 +468,7 @@ jobs:
         run: |
           set -euo pipefail
           ! ls release-packages/*debug* release-packages/*dbgsym* >/dev/null 2>&1
-          (cd release-packages && sha256sum * > /tmp/SHA256SUMS.txt && mv /tmp/SHA256SUMS.txt SHA256SUMS.txt)
+          (cd release-packages && sha256sum -- * > /tmp/SHA256SUMS.txt && mv /tmp/SHA256SUMS.txt SHA256SUMS.txt)
           ls -lh release-packages/
           cat release-packages/SHA256SUMS.txt
 
@@ -471,10 +482,19 @@ jobs:
       - name: Publish versioned GitHub Release as Latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REBUILD_EXISTING: ${{ inputs.rebuild_existing || 'false' }}
         run: |
           set -euo pipefail
           VERSION=$(sed -n 's/^project(keytap VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
           TAG="v${VERSION}"
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            IS_DRAFT=$(gh release view "${TAG}" --json isDraft --jq '.isDraft')
+            if [ "${IS_DRAFT}" != "true" ] && [ "${REBUILD_EXISTING}" != "true" ]; then
+              echo "Release ${TAG} is already published (immutable tag policy). Bump VERSION or dispatch with rebuild_existing=true."
+              exit 0
+            fi
+          fi
 
           CHANGELOG_SECTION=""
           if [ -f CHANGELOG.md ]; then
@@ -483,6 +503,10 @@ jobs:
               found && /^## \[/ { exit }
               found { print }
             ' CHANGELOG.md)
+          fi
+          if [ -z "${CHANGELOG_SECTION//[[:space:]]/}" ]; then
+            echo "Missing CHANGELOG.md section for ${TAG}" >&2
+            exit 1
           fi
 
           {

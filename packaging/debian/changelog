@@ -1,3 +1,12 @@
+keytap (1.5.0-1) unstable; urgency=medium
+
+  * v1.5.0: Redesigned Companion window with sidebar navigation and grouped
+    Settings, added Floating Overlay right-click menu and hover controls,
+    upgraded Plasma panel widget with DND/Pomodoro and offline state, and
+    optimized Release builds.
+
+ -- Keytap Maintainers <maintainers@keytap.local>  Sun, 27 Dec 2026 20:35:00 -0500
+
 keytap (1.4.3-1) unstable; urgency=medium
 
   * v1.4.3: Added D-Bus and CLI IPC controls (--show, --hide, --toggle,
