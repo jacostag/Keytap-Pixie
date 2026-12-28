@@ -130,9 +130,9 @@
 ## Architecture
 
 - **Single-Process Resident Overlay (No Systemd Daemon)**: `keytap-ui` reads kernel `EV_KEY` press pulses directly in-process via `libevdev`, automatically attaches newly connected USB/Bluetooth keyboards with `/dev/input` hot-plug watching, and guards against duplicate launches via session D-Bus (`org.kde.keytap.UI`).
-- **Low-Memory Renderer Split**: The resident floating widget uses Qt Quick's Software renderer (`QSGRendererInterface::Software`) with zero Kirigami, QQC2, or Mesa/GPU driver overhead and renders on-demand single-row (`1056×192`) procedural sprite strips (`image://keytap/row/<0..7>`) — keeping resident usage around **~37 MB PSS (~15 MB Private Dirty)**.
-- **On-Demand Companion Subprocess**: Opening **Companion / Settings** spawns `keytap-ui --companion` as a separate GPU-accelerated Kirigami 6 process with lazy-loaded tabs and live session D-Bus sync to the overlay; closing the window immediately returns 100% of its memory to the OS.
-- **Native KDE Plasma 6 Integration**: `LayerShellQt` floating surface with multi-monitor & click-through support, `KStatusNotifierItem` tray icon with live Light/Dark and enabled/disabled states, `KGlobalAccel` shortcuts, fullscreen/game auto-hide via `org.freedesktop.PowerManagement.Inhibit`, and an optional Plasma 6 panel plasmoid speaking over `org.kde.keytap.UI`.
+- **Low-Memory Renderer Split**: The resident floating widget uses Qt Quick's Software renderer (`QSGRendererInterface::Software`) with zero Mesa/GPU driver overhead and renders on-demand single-row (`1056×192`) procedural sprite strips (`image://keytap/row/<0..7>`).
+- **On-Demand Companion Subprocess**: Opening **Companion / Settings** spawns `keytap-ui --companion` as a separate GPU-accelerated Kirigami 6 process with a left sidebar (*Customize*, *Feats*, *Statistics*, *Settings*) and live session D-Bus sync to the overlay; closing the window immediately returns 100% of its memory to the OS.
+- **Native KDE Plasma 6 Integration**: `LayerShellQt` floating surface with multi-monitor & click-through support, `KStatusNotifierItem` tray icon with live Light/Dark and enabled/disabled states, `KGlobalAccel` shortcuts, fullscreen/game auto-hide via `org.freedesktop.PowerManagement.Inhibit`, CLI/D-Bus controls (`--show`, `--hide`, `--toggle`, `--dnd`, `--pomodoro`, `--quit`), and 3 optional Plasma 6 panel widgets (**Keytap Desk Worker**, **Keytap Strikes**, and **Keytap Character**) speaking over `org.kde.keytap.UI`.
 
 ## Privacy Guarantee
 
@@ -142,9 +142,9 @@
 
 - **Procedural 88×64 Pixel-Art Renderer**: Dynamic `SpriteSheetProvider` with 1× and 2× crisp widget scaling, click-through lock mode, opacity control, and floating frameless mode.
 - **Rich Customization**: 18 characters, signature & seasonal holiday outfits (including Lunar New Year Silk Tunic), 12 color swatches, 17 desktop finishes (Short / Normal / Long), 8 monitors (Black, Silver, White, Retro CRT, Curved Ultrawide, Holographic Glass, Brass Nautical, Orbital HUD), 10 live screen animations (including Matrix Digital Rain), 21 state-reactive mascots (desktop cats, desk fish in globe, dangling web spider, snake, rat, and more — clickable to pet!), 8 wall clocks (with real-time analog hands), 14 walls, 14 floors, 18 side backgrounds (including Live Day/Night, Rainy Mountain window, and **3D Printer Workbench**), and 28 everyday & holiday desk accessories (including **Desk Inkjet Printer**).
-- **Theme Packs, Interactive Props & Desktop Controls**: One-click Superheroes, Fantasy Realm, Halloween Horrors, High Seas Pirate, **Space Station**, and **Retro 80s Synthwave** bundles, **Mascot Roaming**, pixel-accurate interactive desk props (coffee steam burst, architect lamp beam toggle, window weather cycling, and random monitor screen switching), tray left-click show/hide toggle with live enabled/disabled icon state, customizable counter/status label colors, multi-monitor & corner snap, fullscreen/game auto-hide, configurable KDE global shortcuts, live Plasma 6 Panel Plasmoid, custom saved presets, and optional **Randomize Look Each Day**.
+- **Theme Packs, Interactive Props & Desktop Controls**: One-click Superheroes, Fantasy Realm, Halloween Horrors, High Seas Pirate, **Space Station**, and **Retro 80s Synthwave** bundles, **Mascot Roaming**, smart accessory placement (auto-replaces overlapping desk props unless a smaller item fits cleanly), pixel-accurate interactive desk props with a subtle yellow star hover indicator (coffee steam burst, architect lamp beam toggle, window weather cycling, and random monitor screen switching), a centered fade-in hover pill (*Pomodoro*, *DND*, *Settings*), a Kirigami-aligned right-click menu with KDE accent color border positioned above the widget, tray left-click show/hide toggle with live enabled/disabled icon state, customizable counter/status label colors, multi-monitor & corner snap, fullscreen/game auto-hide, configurable KDE global shortcuts, 3 live Plasma 6 panel widgets (**Keytap Desk Worker**, **Keytap Strikes**, **Keytap Character**), custom saved presets, and optional **Randomize Look Each Day**.
 - **Inactivity States & Focus**: 2 min Looking Around → 5 min Standing & Stretching → 10 min Snoozing → Back-to-Work transition, plus a built-in 25/5 Pomodoro focus timer.
-- **Statistics, Achievements & Updates**: Automatic daily counter reset, Hourly / Daily / Weekly / Monthly / Yearly counts & XP scores, 20-week activity heatmap, CSV/JSON export, 10 unlockable achievements with Plasma desktop notifications, and on-demand **Check for Updates** in Settings.
+- **Statistics, Feats & Updates**: Automatic daily counter reset, Hourly / Daily / Weekly / Monthly / Yearly counts & XP scores, 20-week activity heatmap, CSV/JSON export, 10 unlockable feats with Plasma desktop notifications, grouped *Settings* sections, and on-demand **Check for Updates**.
 
 ## Installation
 
@@ -152,20 +152,20 @@
 
 Ready-to-install precompiled Linux packages are published automatically on the **[Keytap-Pixie Latest Release](https://github.com/jacostag/Keytap-Pixie/releases/latest)** page:
 
-- **Precompiled Binary Bundle**: `keytap-1.4.1-linux-x86_64-bin.tar.gz`
-- **Universal Tarball**: `keytap-1.4.1-linux-x86_64.tar.gz`
-- **Arch Linux (`keytap` & `keytap-bin`)**: `keytap-1.4.1-1-x86_64.pkg.tar.zst` / `keytap-bin-1.4.1-1-x86_64.pkg.tar.zst`
-- **Fedora**: `keytap-1.4.1-1.*.x86_64.rpm`
-- **Debian Trixie**: `keytap-1.4.1-debian-trixie-amd64.deb`
-- **Ubuntu 25.04**: `keytap-1.4.1-ubuntu-25.04-amd64.deb`
+- **Precompiled Binary Bundle**: `keytap-1.6.0-linux-x86_64-bin.tar.gz`
+- **Universal Tarball**: `keytap-1.6.0-linux-x86_64.tar.gz`
+- **Arch Linux (`keytap` & `keytap-bin`)**: `keytap-1.6.0-1-x86_64.pkg.tar.zst` / `keytap-bin-1.6.0-1-x86_64.pkg.tar.zst`
+- **Fedora**: `keytap-1.6.0-1.*.x86_64.rpm`
+- **Debian Trixie**: `keytap-1.6.0-debian-trixie-amd64.deb`
+- **Ubuntu 25.04**: `keytap-1.6.0-ubuntu-25.04-amd64.deb`
 
 Visit the **[Releases](https://github.com/jacostag/Keytap-Pixie/releases/latest)** tab of the `Keytap-Pixie` repository to download the package for your distribution.
 
 ### Precompiled Binary Bundle / Universal Tarball (`.tar.gz`)
 
 ```bash
-tar -xzf keytap-1.4.1-linux-x86_64-bin.tar.gz
-cd keytap-1.4.1-linux-x86_64-bin
+tar -xzf keytap-1.6.0-linux-x86_64-bin.tar.gz
+cd keytap-1.6.0-linux-x86_64-bin
 sudo ./install.sh
 ```
 
@@ -182,7 +182,7 @@ To uninstall later, run `sudo ./uninstall.sh` from the extracted directory.
 Install the prebuilt package from GitHub Releases (no compilation needed):
 
 ```bash
-sudo pacman -U keytap-bin-1.4.1-1-x86_64.pkg.tar.zst
+sudo pacman -U keytap-bin-1.6.0-1-x86_64.pkg.tar.zst
 ```
 
 Or package locally without compiling using `packaging/arch-bin/PKGBUILD` (or build from source via `packaging/arch/PKGBUILD`):
@@ -197,7 +197,7 @@ makepkg -si
 Install the prebuilt RPM from GitHub Releases:
 
 ```bash
-sudo dnf install ./keytap-1.4.1-*.x86_64.rpm
+sudo dnf install ./keytap-1.6.0-*.x86_64.rpm
 ```
 
 ### Debian / Ubuntu (`.deb`)
@@ -206,10 +206,10 @@ Install the prebuilt `.deb` package for your release from GitHub Releases:
 
 ```bash
 # Debian Trixie
-sudo apt install ./keytap-1.4.1-debian-trixie-amd64.deb
+sudo apt install ./keytap-1.6.0-debian-trixie-amd64.deb
 
 # Ubuntu 25.04
-sudo apt install ./keytap-1.4.1-ubuntu-25.04-amd64.deb
+sudo apt install ./keytap-1.6.0-ubuntu-25.04-amd64.deb
 ```
 
 ## Build from Source
