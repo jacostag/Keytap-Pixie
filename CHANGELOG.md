@@ -1,5 +1,11 @@
 # Changelog
 
+## [v1.5.0] - 2026-12-27
+- **Redesigned Companion Window**: Replaced the crowded 11-tab bar with a clean left sidebar (*Customize*, *Achievements*, *Statistics*, *Settings*), wrap-safe sub-pills, a sticky live preview inside *Customize*, and grouped *Settings* sections.
+- **Easier Floating Widget Controls**: Added a right-click menu (*Pomodoro*, *Do Not Disturb*, *Lock Position*, *Hide*, *Open Companion*), hover hints and pointing-hand cursor on clickable desk props, and a small fade-in quick-action pill in the corner.
+- **Upgraded Plasma Panel Widget**: Added *DND* and *Pomodoro* buttons, live Pomodoro timer readout, fewer background polls, and a clear *"Keytap not running"* state with a **Launch Keytap** button.
+- **Smaller Release Builds & Safer Publishing**: Enabled dead-code stripping on Release builds and tightened GitHub Actions permissions, immutable release tags, and changelog checks.
+
 ## [v1.4.3] - 2026-12-23
 - **Command-Line & D-Bus Controls**: Added CLI flags (`--show`, `--hide`, `--toggle`, `--dnd on|off|toggle`, `--pomodoro toggle|reset|status`, and `--quit`) and matching D-Bus controls so scripts and keybinds can control Keytap cleanly without a display server.
 - **Safer Quit & Fail-Fast Behavior**: `--quit` now closes any open Companion window too, and IPC commands exit immediately with a clear error when Keytap is not running.

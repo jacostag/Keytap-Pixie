@@ -14,8 +14,13 @@ Kirigami.ApplicationWindow {
 
   required property GamificationEngine engine
 
-  pageStack.initialPage: Kirigami.ScrollablePage {
+  property int activeSection: 0 // 0=Customize, 1=Achievements, 2=Statistics, 3=Settings
+  property int customizeTab: 0  // 0..7 inside Customize
+
+  pageStack.initialPage: Kirigami.Page {
     title: i18n("Desk Companion")
+    padding: 0
+    background: Rectangle { color: Kirigami.Theme.backgroundColor }
 
     actions: [
       Kirigami.Action {
@@ -25,8 +30,74 @@ Kirigami.ApplicationWindow {
       }
     ]
 
-    ColumnLayout {
-      spacing: Kirigami.Units.largeSpacing
+    RowLayout {
+      anchors.fill: parent
+      spacing: 0
+
+      // Left Sidebar Navigation Rail
+      Rectangle {
+        Layout.preferredWidth: 164
+        Layout.fillHeight: true
+        color: Qt.rgba(Kirigami.Theme.alternateBackgroundColor.r,
+                       Kirigami.Theme.alternateBackgroundColor.g,
+                       Kirigami.Theme.alternateBackgroundColor.b, 0.45)
+
+        ColumnLayout {
+          anchors.fill: parent
+          anchors.margins: Kirigami.Units.smallSpacing
+          spacing: 4
+
+          Repeater {
+            model: [
+              { label: i18n("Customize"),    icon: "applications-graphics" },
+              { label: i18n("Achievements"), icon: "rating" },
+              { label: i18n("Statistics"),   icon: "office-chart-bar" },
+              { label: i18n("Settings"),     icon: "configure" }
+            ]
+            delegate: QQC2.ItemDelegate {
+              required property var modelData
+              required property int index
+              Layout.fillWidth: true
+              text: modelData.label
+              icon.name: modelData.icon
+              highlighted: root.activeSection === index
+              background: Rectangle {
+                radius: 6
+                color: parent.highlighted
+                  ? Kirigami.Theme.highlightColor
+                  : (parent.hovered
+                      ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
+                      : "transparent")
+              }
+              onClicked: root.activeSection = index
+            }
+          }
+
+          Item { Layout.fillHeight: true }
+        }
+
+        Rectangle {
+          anchors.right: parent.right
+          anchors.top: parent.top
+          anchors.bottom: parent.bottom
+          width: 1
+          color: Kirigami.Theme.disabledTextColor
+          opacity: 0.2
+        }
+      }
+
+      // Main Content Area
+      ColumnLayout {
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        spacing: Kirigami.Units.mediumSpacing
+
+        ColumnLayout {
+          Layout.fillWidth: true
+          visible: root.activeSection === 0 || engine.inputPermissionDenied || !engine.onboardingDismissed
+          Layout.margins: Kirigami.Units.largeSpacing
+          Layout.bottomMargin: 0
+          spacing: Kirigami.Units.mediumSpacing
 
       // Keyboard Input Permission Banner (shown when /dev/input/event* is not readable)
       Kirigami.InlineMessage {
@@ -64,9 +135,10 @@ Kirigami.ApplicationWindow {
         }
       }
 
-      // Top Live Preview + Summary Metrics
+      // Sticky Top Live Preview + Summary Metrics (shown in Customize only)
       RowLayout {
         Layout.fillWidth: true
+        visible: root.activeSection === 0
         spacing: Kirigami.Units.largeSpacing
 
         Rectangle {
@@ -199,46 +271,74 @@ Kirigami.ApplicationWindow {
         }
       }
 
-      Kirigami.Separator { Layout.fillWidth: true }
-
-      // Customization Tabs
-      QQC2.TabBar {
-        id: customTabs
+      Kirigami.Separator {
         Layout.fillWidth: true
-
-        QQC2.TabButton { text: i18n("Packs & Presets") }
-        QQC2.TabButton { text: i18n("Characters") }
-        QQC2.TabButton { text: i18n("Desktops") }
-        QQC2.TabButton { text: i18n("Outfits & Colors") }
-        QQC2.TabButton { text: i18n("Accessories") }
-        QQC2.TabButton { text: i18n("Mascots") }
-        QQC2.TabButton { text: i18n("Room & Decor") }
-        QQC2.TabButton { text: i18n("Holidays") }
-        QQC2.TabButton { text: i18n("Achievements") }
-        QQC2.TabButton { text: i18n("Statistics") }
-        QQC2.TabButton { text: i18n("Settings") }
+        visible: root.activeSection === 0
       }
 
-      Loader {
-        id: activeTabLoader
+      // Sub-pills inside Customize
+      Flow {
         Layout.fillWidth: true
-        Layout.preferredHeight: item ? item.implicitHeight : 0
-        sourceComponent: {
-          switch (customTabs.currentIndex) {
-            case 0: return tabPacksComponent
-            case 1: return tabCharactersComponent
-            case 2: return tabDesktopsComponent
-            case 3: return tabOutfitsComponent
-            case 4: return tabAccessoriesComponent
-            case 5: return tabMascotsComponent
-            case 6: return tabRoomDecorComponent
-            case 7: return tabHolidaysComponent
-            case 8: return tabAchievementsComponent
-            case 9: return tabStatsComponent
-            default: return tabSettingsComponent
+        visible: root.activeSection === 0
+        spacing: 6
+
+        Repeater {
+          model: [
+            i18n("Packs && Presets"),
+            i18n("Characters"),
+            i18n("Desktops"),
+            i18n("Outfits && Colors"),
+            i18n("Accessories"),
+            i18n("Mascots"),
+            i18n("Room && Decor"),
+            i18n("Holidays")
+          ]
+          delegate: QQC2.Button {
+            required property string modelData
+            required property int index
+            text: modelData
+            checkable: true
+            checked: root.customizeTab === index
+            flat: !checked
+            onClicked: root.customizeTab = index
           }
         }
       }
+      }
+
+      Kirigami.Separator { Layout.fillWidth: true }
+
+      // Scrollable Active Section Body
+      QQC2.ScrollView {
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        contentWidth: availableWidth
+        clip: true
+
+        Loader {
+          id: activeTabLoader
+          width: parent.width - Kirigami.Units.largeSpacing * 2
+          x: Kirigami.Units.largeSpacing
+          y: Kirigami.Units.smallSpacing
+          sourceComponent: {
+            if (root.activeSection === 1) return tabAchievementsComponent
+            if (root.activeSection === 2) return tabStatsComponent
+            if (root.activeSection === 3) return tabSettingsComponent
+            switch (root.customizeTab) {
+              case 0: return tabPacksComponent
+              case 1: return tabCharactersComponent
+              case 2: return tabDesktopsComponent
+              case 3: return tabOutfitsComponent
+              case 4: return tabAccessoriesComponent
+              case 5: return tabMascotsComponent
+              case 6: return tabRoomDecorComponent
+              default: return tabHolidaysComponent
+            }
+          }
+        }
+      }
+      }
+    }
 
       // 0. Special Theme Packs & Saved Presets Tab
       Component {
@@ -1568,6 +1668,11 @@ Kirigami.ApplicationWindow {
         Kirigami.FormLayout {
           Layout.fillWidth: true
 
+          Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18n("Overlay & Position")
+          }
+
           QQC2.Switch {
             Kirigami.FormData.label: i18n("Large Widget (2×):")
             checked: engine.widgetScale === 2
@@ -1582,6 +1687,7 @@ Kirigami.ApplicationWindow {
 
           QQC2.ComboBox {
             Kirigami.FormData.label: i18n("Target Monitor:")
+            Layout.minimumWidth: 220
             model: engine.availableScreens
             currentIndex: Math.max(0, engine.availableScreens.indexOf(engine.targetScreenName))
             displayText: currentText === "" ? i18n("Active / Primary Monitor") : currentText
@@ -1630,6 +1736,11 @@ Kirigami.ApplicationWindow {
             Kirigami.FormData.label: i18n("Hide Card Background (Floating Desk Only):")
             checked: engine.hideCardBackground
             onToggled: engine.hideCardBackground = checked
+          }
+
+          Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18n("Colors & Labels")
           }
 
           QQC2.Switch {
@@ -1740,6 +1851,11 @@ Kirigami.ApplicationWindow {
             }
           }
 
+          Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18n("Behavior & Focus")
+          }
+
           QQC2.Switch {
             Kirigami.FormData.label: i18n("Mascot Roaming (Walk Side-to-Side):")
             checked: engine.mascotRoaming
@@ -1793,6 +1909,11 @@ Kirigami.ApplicationWindow {
             Kirigami.FormData.label: i18n("Start on Plasma Login:")
             checked: engine.autostartEnabled
             onToggled: engine.autostartEnabled = checked
+          }
+
+          Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18n("Shortcuts & Updates")
           }
 
           KQControls.KeySequenceItem {
@@ -1858,5 +1979,4 @@ Kirigami.ApplicationWindow {
         }
       }
     }
-  }
 }

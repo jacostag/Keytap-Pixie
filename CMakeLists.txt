@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(keytap VERSION 1.4.3 LANGUAGES CXX)
+project(keytap VERSION 1.5.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -86,6 +86,11 @@ target_link_libraries(keytap-core PUBLIC
 if(KEYTAP_IPO_SUPPORTED)
   set_target_properties(keytap-core PROPERTIES INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
 endif()
+if(UNIX AND NOT APPLE)
+  target_compile_options(keytap-core PUBLIC
+    $<$<AND:$<CONFIG:Release>,$<CXX_COMPILER_ID:GNU,Clang>>:-ffunction-sections;-fdata-sections>
+  )
+endif()
 
 # 1. Privacy-first Qt6 + Kirigami UI, Wayland Floating Overlay & In-Process Key Pulse Monitor
 add_executable(keytap-ui
@@ -110,6 +115,11 @@ target_link_libraries(keytap-ui PRIVATE
 )
 if(KEYTAP_IPO_SUPPORTED)
   set_target_properties(keytap-ui PROPERTIES INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
+endif()
+if(UNIX AND NOT APPLE)
+  target_link_options(keytap-ui PRIVATE
+    $<$<AND:$<CONFIG:Release>,$<CXX_COMPILER_ID:GNU,Clang>>:-Wl,--gc-sections>
+  )
 endif()
 
 install(TARGETS keytap-ui ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
