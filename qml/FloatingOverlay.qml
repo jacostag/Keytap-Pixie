@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.layershell as LayerShell
 import org.kde.keytap
@@ -57,17 +58,77 @@ Window {
                     0.20
                 ))
 
+        // Right-click context menu on the overlay
+        QQC2.Menu {
+            id: overlayMenu
+            QQC2.MenuItem {
+                text: engine.pomodoroRunning
+                    ? (engine.pomodoroOnBreak ? qsTr("Pause Break (%1)").arg(engine.pomodoroTimeText) : qsTr("Pause Pomodoro (%1)").arg(engine.pomodoroTimeText))
+                    : qsTr("Start Pomodoro")
+                onTriggered: engine.togglePomodoro()
+            }
+            QQC2.MenuItem {
+                text: engine.dndPaused ? qsTr("Resume (Turn off DND)") : qsTr("Do Not Disturb")
+                checkable: true
+                checked: engine.dndPaused
+                onTriggered: engine.dndPaused = !engine.dndPaused
+            }
+            QQC2.MenuItem {
+                text: qsTr("Lock Position")
+                checkable: true
+                checked: engine.widgetLocked
+                onTriggered: engine.widgetLocked = !engine.widgetLocked
+            }
+            QQC2.MenuSeparator {}
+            QQC2.MenuItem {
+                text: qsTr("Hide Widget")
+                onTriggered: engine.overlayVisible = false
+            }
+            QQC2.MenuItem {
+                text: qsTr("Open Companion…")
+                onTriggered: engine.requestShowCompanion()
+            }
+        }
+
         // Smooth frame-synced Wayland LayerShell drag + mascot pet + double-click settings
         MouseArea {
             id: dragArea
             anchors.fill: parent
             enabled: !engine.widgetLocked
-            acceptedButtons: Qt.LeftButton
-            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            cursorShape: pressed
+                ? Qt.ClosedHandCursor
+                : (hoveredZone !== "" ? Qt.PointingHandCursor : Qt.OpenHandCursor)
 
             property point pressLocalPos: Qt.point(0, 0)
             property bool didDrag: false
             property bool awaitingFrame: false
+            property string hoveredZone: ""
+
+            function hitTestAt(cardX, cardY) {
+                const pt = sceneItem.mapFromItem(card, cardX, cardY)
+                if (roamingMascot.visible
+                        && pt.x >= roamingMascot.x && pt.x <= roamingMascot.x + roamingMascot.width
+                        && pt.y >= roamingMascot.y && pt.y <= roamingMascot.y + roamingMascot.height) {
+                    return "mascot"
+                }
+                const unit = sceneItem.width / 88
+                return engine.hitTestScene(pt.x / unit, pt.y / unit)
+            }
+
+            function zoneHint(zone) {
+                if (zone === "mascot") return qsTr("Click to pet")
+                if (zone === "lamp") return qsTr("Toggle lamp")
+                if (zone === "window") return qsTr("Cycle weather")
+                if (zone === "monitor") return qsTr("Cycle screen")
+                if (zone === "mug") return qsTr("Fresh steam")
+                return zone !== "" ? qsTr("Interact") : ""
+            }
+
+            QQC2.ToolTip.visible: containsMouse && !pressed && hoveredZone !== ""
+            QQC2.ToolTip.delay: 450
+            QQC2.ToolTip.text: zoneHint(hoveredZone)
 
             Timer {
                 id: frameFallbackTimer
@@ -87,6 +148,10 @@ Window {
             }
 
             onPressed: function(mouse) {
+                if (mouse.button === Qt.RightButton) {
+                    overlayMenu.popup()
+                    return
+                }
                 pressLocalPos = Qt.point(mouse.x, mouse.y)
                 didDrag = false
                 awaitingFrame = false
@@ -94,7 +159,11 @@ Window {
             }
 
             onPositionChanged: function(mouse) {
-                if (!pressed || awaitingFrame) {
+                if (!pressed) {
+                    hoveredZone = hitTestAt(mouse.x, mouse.y)
+                    return
+                }
+                if (awaitingFrame) {
                     return
                 }
                 const dx = mouse.x - pressLocalPos.x
@@ -120,27 +189,24 @@ Window {
             }
 
             onReleased: function(mouse) {
+                if (mouse.button === Qt.RightButton) {
+                    return
+                }
                 awaitingFrame = false
                 frameFallbackTimer.stop()
                 if (didDrag) {
                     engine.saveWidgetPosition()
                 } else {
-                    const pt = sceneItem.mapFromItem(card, mouse.x, mouse.y)
-                    if (roamingMascot.visible
-                            && pt.x >= roamingMascot.x && pt.x <= roamingMascot.x + roamingMascot.width
-                            && pt.y >= roamingMascot.y && pt.y <= roamingMascot.y + roamingMascot.height) {
+                    const zone = hitTestAt(mouse.x, mouse.y)
+                    if (zone === "mascot") {
                         engine.petMascot()
-                    } else {
-                        const unit = sceneItem.width / 88
-                        const zone = engine.hitTestScene(pt.x / unit, pt.y / unit)
-                        if (zone === "mascot") {
-                            engine.petMascot()
-                        } else if (zone !== "") {
-                            engine.interactDeskProp(zone)
-                        }
+                    } else if (zone !== "") {
+                        engine.interactDeskProp(zone)
                     }
                 }
             }
+
+            onExited: hoveredZone = ""
 
             onCanceled: {
                 awaitingFrame = false
@@ -418,6 +484,58 @@ Window {
                     font.family: "JetBrains Mono"
                     font.pixelSize: 9 * overlayRoot.s
                     font.bold: true
+                }
+            }
+        }
+
+        // Small fade-in quick-action hover pill (Pomodoro / DND / Settings)
+        Row {
+            id: hoverPill
+            z: 10
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: 4 * overlayRoot.s
+            spacing: 2 * overlayRoot.s
+            visible: !engine.widgetLocked
+            opacity: (dragArea.containsMouse || pillHover.hovered) ? 0.92 : 0.0
+            Behavior on opacity { NumberAnimation { duration: 140 } }
+            HoverHandler { id: pillHover }
+
+            Repeater {
+                model: [
+                    { glyph: engine.pomodoroRunning ? "⏸" : "⏱", tip: engine.pomodoroRunning ? qsTr("Pause Pomodoro") : qsTr("Start Pomodoro"), act: "pomo" },
+                    { glyph: engine.dndPaused ? "🔔" : "🌙",       tip: engine.dndPaused ? qsTr("Disable DND") : qsTr("Enable DND"),           act: "dnd" },
+                    { glyph: "⚙",                                   tip: qsTr("Open Companion"),                                                  act: "settings" }
+                ]
+                delegate: Rectangle {
+                    required property var modelData
+                    width: 16 * overlayRoot.s
+                    height: 16 * overlayRoot.s
+                    radius: 8 * overlayRoot.s
+                    color: Qt.rgba(activePalette.window.r, activePalette.window.g, activePalette.window.b, 0.85)
+                    border.width: 1
+                    border.color: Qt.rgba(activePalette.windowText.r, activePalette.windowText.g, activePalette.windowText.b, 0.25)
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: modelData.glyph
+                        font.pixelSize: 8 * overlayRoot.s
+                        color: activePalette.windowText
+                    }
+                    MouseArea {
+                        id: btnMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (modelData.act === "pomo") engine.togglePomodoro()
+                            else if (modelData.act === "dnd") engine.dndPaused = !engine.dndPaused
+                            else engine.requestShowCompanion()
+                        }
+                    }
+                    QQC2.ToolTip.visible: btnMouse.containsMouse
+                    QQC2.ToolTip.delay: 350
+                    QQC2.ToolTip.text: modelData.tip
                 }
             }
         }

@@ -8,6 +8,9 @@ on:
     branches-ignore:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Build, Unit Tests & Headless Smoke Test

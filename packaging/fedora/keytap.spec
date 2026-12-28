@@ -1,7 +1,7 @@
 %global debug_package %{nil}
 
 Name:           keytap
-Version:        1.4.3
+Version:        1.5.0
 Release:        1%{?dist}
 Summary:        Privacy-first gamified keystroke companion for KDE Plasma 6
 
@@ -81,6 +81,9 @@ EOF
 %{_datadir}/plasma/plasmoids/org.kde.keytap.applet
 
 %changelog
+* Sun Dec 27 2026 Keytap Maintainers <maintainers@keytap.local> - 1.5.0-1
+- v1.5.0: Redesigned Companion window, Floating Overlay menu & hover controls, upgraded Plasma widget, and optimized Release builds
+
 * Wed Dec 23 2026 Keytap Maintainers <maintainers@keytap.local> - 1.4.3-1
 - v1.4.3: Added D-Bus and CLI IPC controls (--show, --hide, --toggle, --dnd, --pomodoro, and --quit) with clean fail-fast behavior
 
