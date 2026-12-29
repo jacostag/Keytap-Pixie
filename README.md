@@ -9,10 +9,23 @@
 </p>
 
 <p align="center">
+  <em>A tiny pixel desk companion that reacts to every keystroke — without ever recording what you type.</em>
+</p>
+
+<p align="center">
   <a href="https://github.com/jacostag/Keytap-Pixie/actions/workflows/ci.yml"><img src="https://github.com/jacostag/Keytap-Pixie/actions/workflows/ci.yml/badge.svg" alt="CI Automated Tests" /></a>
   <a href="https://github.com/jacostag/Keytap-Pixie/releases/latest"><img src="https://img.shields.io/github/v/release/jacostag/Keytap-Pixie" alt="Latest Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/jacostag/Keytap-Pixie" alt="License" /></a>
 </p>
+
+- [Why Keytap](#why-keytap)
+- [Features](#features)
+- [Installation](#installation)
+- [Quick Start](#quick-start)
+- [Configuration & Data Paths](#configuration--data-paths)
+- [Architecture](#architecture)
+- [Privacy Guarantee](#privacy-guarantee)
+- [Troubleshooting](TROUBLESHOOTING.md)
 
 ## Live Preview
 
@@ -133,16 +146,15 @@
   </tr>
 </table>
 
-## Architecture
+## Why Keytap
 
-- **Single-Process Resident Overlay (No Systemd Daemon)**: `keytap-ui` reads kernel `EV_KEY` press pulses directly in-process via `libevdev`, automatically attaches newly connected USB/Bluetooth keyboards with `/dev/input` hot-plug watching, and guards against duplicate launches via session D-Bus (`org.kde.keytap.UI`).
-- **Low-Memory Renderer Split**: The resident floating widget uses Qt Quick's Software renderer (`QSGRendererInterface::Software`) with zero Mesa/GPU driver overhead and renders on-demand single-row (`1056×192`) procedural sprite strips (`image://keytap/row/<0..7>`).
-- **On-Demand Companion Subprocess**: Opening **Companion / Settings** spawns `keytap-ui --companion` as a separate GPU-accelerated Kirigami 6 process with a left sidebar (*Customize*, *Feats*, *Statistics*, *Settings*) and live session D-Bus sync to the overlay; closing the window immediately returns 100% of its memory to the OS.
-- **Native KDE Plasma 6 Integration**: `LayerShellQt` floating surface with multi-monitor & click-through support, `KStatusNotifierItem` tray icon with live Light/Dark and enabled/disabled states, `KGlobalAccel` shortcuts, fullscreen/game auto-hide via `org.freedesktop.PowerManagement.Inhibit`, CLI/D-Bus controls (`--show`, `--hide`, `--toggle`, `--dnd`, `--pomodoro`, `--quit`), and 3 optional Plasma 6 panel widgets (**Keytap Desk Worker**, **Keytap Strikes**, and **Keytap Character**) speaking over `org.kde.keytap.UI`.
+Most typing pets and keystroke counters either rely on X11 globals, ship a heavy Electron/GPU runtime, or run a separate background daemon. Keytap is built natively for **KDE Plasma 6 on Wayland** as a single lightweight process that immediately discards keycodes.
 
-## Privacy Guarantee
-
-`keytap-ui` reads kernel `EV_KEY` press events (`value == 1`) in-process via `libevdev` and **immediately discards `ev.code`**. No characters, keycodes, or window titles are ever stored, logged, or transmitted. There is zero background network traffic — **Check for Updates** in Settings runs strictly on demand when you click **Check Now**.
+| Approach | Wayland Native | Overlay Footprint | Discards Keycodes |
+| --- | --- | --- | --- |
+| X11 keystroke tools | No | Low | Varies |
+| Electron / GPU desk pets | Partial | High | Varies |
+| **Keytap** | Yes (`LayerShellQt` + `libevdev`) | Qt Software renderer, no daemon | Always (`ev.code` dropped immediately) |
 
 ## Features
 
@@ -165,7 +177,7 @@ Ready-to-install precompiled Linux packages are published automatically on the *
 - **Debian Trixie**: `keytap-1.6.0-debian-trixie-amd64.deb`
 - **Ubuntu 25.04**: `keytap-1.6.0-ubuntu-25.04-amd64.deb`
 
-Visit the **[Releases](https://github.com/jacostag/Keytap-Pixie/releases/latest)** tab of the `Keytap-Pixie` repository to download the package for your distribution. Verify any downloaded file with:
+Verify any downloaded file with:
 
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing
@@ -174,10 +186,39 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 ### KDE Plasma 6 Panel Widgets
 
 | Widget | ID | Shows |
-|---|---|---|
+| --- | --- | --- |
 | **Keytap Desk Worker** | `org.kde.keytap.applet` | Animated worker + keystroke count + popup controls |
 | **Keytap Strikes** | `org.kde.keytap.strikes` | Today's keystroke count only |
 | **Keytap Character** | `org.kde.keytap.character` | Animated worker & keyboard sprite only |
+
+### Arch Linux (`.pkg.tar.zst` / `PKGBUILD`)
+
+```bash
+sudo pacman -U keytap-bin-1.6.0-1-x86_64.pkg.tar.zst
+```
+
+Or build/package locally with `packaging/arch-bin/PKGBUILD` (prebuilt) or `packaging/arch/PKGBUILD` (from source):
+
+```bash
+cd packaging/arch-bin
+makepkg -si
+```
+
+### Fedora (`.rpm`)
+
+```bash
+sudo dnf install ./keytap-1.6.0-*.x86_64.rpm
+```
+
+### Debian / Ubuntu (`.deb`)
+
+```bash
+# Debian Trixie
+sudo apt install ./keytap-1.6.0-debian-trixie-amd64.deb
+
+# Ubuntu 25.04
+sudo apt install ./keytap-1.6.0-ubuntu-25.04-amd64.deb
+```
 
 ### Precompiled Binary Bundle / Universal Tarball (`.tar.gz`)
 
@@ -195,42 +236,34 @@ PREFIX="$HOME/.local" ./install.sh
 
 To uninstall later, run `sudo ./uninstall.sh` from the extracted directory.
 
-### Arch Linux (`.pkg.tar.zst` / `PKGBUILD` / `keytap-bin`)
+### Build from Source
 
-Install the prebuilt package from GitHub Releases (no compilation needed):
-
-```bash
-sudo pacman -U keytap-bin-1.6.0-1-x86_64.pkg.tar.zst
-```
-
-Or package locally without compiling using `packaging/arch-bin/PKGBUILD` (or build from source via `packaging/arch/PKGBUILD`):
+<details>
+<summary>Linux build dependencies</summary>
 
 ```bash
-cd packaging/arch-bin
-makepkg -si
+# Arch Linux
+sudo pacman -S --needed base-devel cmake extra-cmake-modules pkgconf \
+  qt6-base qt6-declarative kcoreaddons ki18n kconfig kirigami \
+  kstatusnotifieritem kglobalaccel kdeclarative libplasma layer-shell-qt libevdev
+
+# Fedora
+sudo dnf install -y gcc-c++ cmake extra-cmake-modules pkgconf-pkg-config \
+  qt6-qtbase-devel qt6-qtdeclarative-devel kf6-kcoreaddons-devel kf6-ki18n-devel \
+  kf6-kconfig-devel kf6-kirigami-devel kf6-kstatusnotifieritem-devel \
+  kf6-kglobalaccel-devel kf6-kdeclarative-devel libplasma-devel \
+  layer-shell-qt-devel libevdev-devel
+
+# Debian / Ubuntu
+sudo apt update
+sudo apt install -y build-essential cmake extra-cmake-modules pkg-config \
+  qt6-base-dev qt6-declarative-dev libkf6coreaddons-dev libkf6i18n-dev \
+  libkf6config-dev libkf6kirigami-dev libkf6statusnotifieritem-dev \
+  libkf6globalaccel-dev libkf6declarative-dev libplasma-dev \
+  liblayershellqtinterface-dev libevdev-dev
 ```
 
-### Fedora (`.rpm`)
-
-Install the prebuilt RPM from GitHub Releases:
-
-```bash
-sudo dnf install ./keytap-1.6.0-*.x86_64.rpm
-```
-
-### Debian / Ubuntu (`.deb`)
-
-Install the prebuilt `.deb` package for your release from GitHub Releases:
-
-```bash
-# Debian Trixie
-sudo apt install ./keytap-1.6.0-debian-trixie-amd64.deb
-
-# Ubuntu 25.04
-sudo apt install ./keytap-1.6.0-ubuntu-25.04-amd64.deb
-```
-
-## Build from Source
+</details>
 
 ```bash
 cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local
@@ -238,7 +271,17 @@ cmake --build build -j$(nproc)
 sudo cmake --install build
 ```
 
-## Getting Started on Wayland
+### Update
+
+Download the newest package from **[Releases](https://github.com/jacostag/Keytap-Pixie/releases/latest)** and install it over your existing version, or click **Check Now** under **Companion → Settings → Check for Updates**:
+
+```bash
+sudo pacman -U keytap-bin-<version>-1-x86_64.pkg.tar.zst   # Arch
+sudo dnf install ./keytap-<version>-*.x86_64.rpm           # Fedora
+sudo apt install ./keytap-<version>-debian-trixie-amd64.deb # Debian
+```
+
+## Quick Start
 
 ```bash
 # 1. Grant read-only keyboard pulse access (re-login required once)
@@ -250,7 +293,51 @@ keytap-ui &
 
 Enable **Start on Plasma Login** inside **Companion → Settings** to launch Keytap automatically on login (newly plugged-in USB/Bluetooth keyboards attach automatically via `/dev/input` hot-plug watching).
 
-Left-click the **Keytap** system tray icon to show or hide the floating widget; double-click the widget (or right-click the tray icon → **Open Companion / Settings**) to customize your desk and view statistics.
+### CLI & IPC Controls
+
+| Command | Action |
+| --- | --- |
+| `keytap-ui --companion` | Open the Companion / Settings window |
+| `keytap-ui --show` | Show the floating widget |
+| `keytap-ui --hide` | Hide the floating widget |
+| `keytap-ui --toggle` | Toggle floating widget visibility |
+| `keytap-ui --dnd[=on\|off\|toggle]` | Toggle or set Do Not Disturb |
+| `keytap-ui --pomodoro[=toggle\|reset\|status]` | Control or query the Pomodoro timer |
+| `keytap-ui --quit` | Quit the running Keytap instance |
+
+### Mouse & Tray Shortcuts
+
+| Input | Action |
+| --- | --- |
+| Left-click tray icon | Show / hide the floating widget |
+| Right-click tray icon | Open menu (Companion / Settings, controls, Quit) |
+| Double-click floating widget | Open Companion / Settings |
+| Right-click floating widget | Open Kirigami context menu above the widget |
+| Hover interactive desk props | Yellow star indicator (click to trigger effect) |
+
+## Configuration & Data Paths
+
+| Path | What lives there |
+| --- | --- |
+| `~/.local/share/keytap/stats_history.json` | Keystroke counts, XP, streaks, and 20-week heatmap |
+| `~/.local/share/keytap/saved_presets.json` | Custom saved desk presets |
+| `~/.config/autostart/org.kde.keytap.desktop` | Plasma login autostart entry |
+| `~/Downloads/` | Exported CSV / JSON statistics files |
+
+## Architecture
+
+- **Single-Process Resident Overlay (No Systemd Daemon)**: `keytap-ui` reads kernel `EV_KEY` press pulses directly in-process via `libevdev`, automatically attaches newly connected USB/Bluetooth keyboards with `/dev/input` hot-plug watching, and guards against duplicate launches via session D-Bus (`org.kde.keytap.UI`).
+- **Low-Memory Renderer Split**: The resident floating widget uses Qt Quick's Software renderer (`QSGRendererInterface::Software`) with zero Mesa/GPU driver overhead and renders on-demand single-row (`1056×192`) procedural sprite strips (`image://keytap/row/<0..7>`).
+- **On-Demand Companion Subprocess**: Opening **Companion / Settings** spawns `keytap-ui --companion` as a separate GPU-accelerated Kirigami 6 process with a left sidebar (*Customize*, *Feats*, *Statistics*, *Settings*) and live session D-Bus sync to the overlay; closing the window immediately returns 100% of its memory to the OS.
+- **Native KDE Plasma 6 Integration**: `LayerShellQt` floating surface with multi-monitor & click-through support, `KStatusNotifierItem` tray icon with live Light/Dark and enabled/disabled states, `KGlobalAccel` shortcuts, fullscreen/game auto-hide via `org.freedesktop.PowerManagement.Inhibit`, CLI/D-Bus controls, and 3 optional Plasma 6 panel widgets (**Keytap Desk Worker**, **Keytap Strikes**, and **Keytap Character**) speaking over `org.kde.keytap.UI`.
+
+## Privacy Guarantee
+
+`keytap-ui` reads kernel `EV_KEY` press events (`value == 1`) in-process via `libevdev` and **immediately discards `ev.code`**. No characters, keycodes, or window titles are ever stored, logged, or transmitted. There is zero background network traffic — **Check for Updates** in Settings runs strictly on demand when you click **Check Now**.
+
+## Troubleshooting
+
+See **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)** for solutions to common Wayland `/dev/input` permission issues, stale binaries, Plasma panel widget refreshes, and resetting stats.
 
 ## License
 

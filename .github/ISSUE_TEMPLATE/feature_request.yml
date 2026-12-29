@@ -1,0 +1,30 @@
+name: Feature Request
+description: Suggest an improvement, customization item, or new capability
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Customization / Pixel Art
+        - Floating Overlay UX
+        - Companion / Stats / Feats
+        - Plasma Panel Widgets
+        - CLI / IPC / Packaging
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to improve?
+      description: Describe the problem or idea in plain English.
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution (optional)
+      description: How should it work or look?
