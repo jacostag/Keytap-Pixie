@@ -360,6 +360,7 @@ jobs:
           cp "${DEB_FILE}" "dist-debian/keytap-${VERSION}-debian-trixie-amd64.deb"
 
       - name: Verify clean Debian DEB (no dbgsym or debug symbols)
+        shell: bash
         run: |
           set -euo pipefail
           if compgen -G "dist-debian/*dbgsym*" >/dev/null; then exit 1; fi
@@ -426,6 +427,7 @@ jobs:
           cp "${DEB_FILE}" "dist-ubuntu/keytap-${VERSION}-ubuntu-25.04-amd64.deb"
 
       - name: Verify clean Ubuntu DEB (no dbgsym or debug symbols)
+        shell: bash
         run: |
           set -euo pipefail
           if compgen -G "dist-ubuntu/*dbgsym*" >/dev/null; then exit 1; fi
