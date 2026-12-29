@@ -8,6 +8,12 @@
   Lightweight, privacy-first gamified keystroke companion for <strong>Linux Wayland</strong> and <strong>KDE Plasma 6</strong> built with <strong>Qt6</strong>, <strong>Kirigami 6</strong>, <strong>LayerShellQt</strong>, and <strong>libevdev</strong>.
 </p>
 
+<p align="center">
+  <a href="https://github.com/jacostag/Keytap-Pixie/actions/workflows/ci.yml"><img src="https://github.com/jacostag/Keytap-Pixie/actions/workflows/ci.yml/badge.svg" alt="CI Automated Tests" /></a>
+  <a href="https://github.com/jacostag/Keytap-Pixie/releases/latest"><img src="https://img.shields.io/github/v/release/jacostag/Keytap-Pixie" alt="Latest Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/jacostag/Keytap-Pixie" alt="License" /></a>
+</p>
+
 ## Live Preview
 
 <p align="center">
@@ -159,7 +165,19 @@ Ready-to-install precompiled Linux packages are published automatically on the *
 - **Debian Trixie**: `keytap-1.6.0-debian-trixie-amd64.deb`
 - **Ubuntu 25.04**: `keytap-1.6.0-ubuntu-25.04-amd64.deb`
 
-Visit the **[Releases](https://github.com/jacostag/Keytap-Pixie/releases/latest)** tab of the `Keytap-Pixie` repository to download the package for your distribution.
+Visit the **[Releases](https://github.com/jacostag/Keytap-Pixie/releases/latest)** tab of the `Keytap-Pixie` repository to download the package for your distribution. Verify any downloaded file with:
+
+```bash
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
+
+### KDE Plasma 6 Panel Widgets
+
+| Widget | ID | Shows |
+|---|---|---|
+| **Keytap Desk Worker** | `org.kde.keytap.applet` | Animated worker + keystroke count + popup controls |
+| **Keytap Strikes** | `org.kde.keytap.strikes` | Today's keystroke count only |
+| **Keytap Character** | `org.kde.keytap.character` | Animated worker & keyboard sprite only |
 
 ### Precompiled Binary Bundle / Universal Tarball (`.tar.gz`)
 

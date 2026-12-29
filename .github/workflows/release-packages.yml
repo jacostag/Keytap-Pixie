@@ -103,10 +103,11 @@ jobs:
             tar -xzf "${tb}" -C "${TMPD}"
             BIN=$(find "${TMPD}" -type f -name keytap-ui | head -n 1)
             test -n "${BIN}"
-            file "${BIN}" | grep -q "stripped"
-            ! file "${BIN}" | grep -q "not stripped"
-            ! readelf -S "${BIN}" | grep -Eq "\.debug_|\.symtab"
-            ! strings "${BIN}" | grep -q -- "--smoke-test"
+            FILE_INFO=$(file "${BIN}")
+            grep -q "stripped" <<< "${FILE_INFO}"
+            if grep -q "not stripped" <<< "${FILE_INFO}"; then exit 1; fi
+            if readelf -S "${BIN}" | grep -E "\.debug_|\.symtab" >/dev/null; then exit 1; fi
+            if strings "${BIN}" | grep -F -- "--smoke-test" >/dev/null; then exit 1; fi
             rm -rf "${TMPD}"
           done
 
@@ -163,15 +164,16 @@ jobs:
       - name: Verify clean Arch package (no debug package or debug symbols)
         run: |
           set -euo pipefail
-          ! ls dist-arch/*debug* >/dev/null 2>&1
-          PKG=$(ls dist-arch/keytap-*.pkg.tar.zst | head -n 1)
+          if compgen -G "dist-arch/*debug*" >/dev/null; then exit 1; fi
+          PKG=$(find dist-arch -maxdepth 1 -name 'keytap-*.pkg.tar.zst' -print -quit)
           TMPD=$(mktemp -d)
           tar --zstd -xf "${PKG}" -C "${TMPD}" usr/bin/keytap-ui
           BIN="${TMPD}/usr/bin/keytap-ui"
-          file "${BIN}" | grep -q "stripped"
-          ! file "${BIN}" | grep -q "not stripped"
-          ! readelf -S "${BIN}" | grep -Eq "\.debug_|\.symtab"
-          ! strings "${BIN}" | grep -q -- "--smoke-test"
+          FILE_INFO=$(file "${BIN}")
+          grep -q "stripped" <<< "${FILE_INFO}"
+          if grep -q "not stripped" <<< "${FILE_INFO}"; then exit 1; fi
+          if readelf -S "${BIN}" | grep -E "\.debug_|\.symtab" >/dev/null; then exit 1; fi
+          if strings "${BIN}" | grep -F -- "--smoke-test" >/dev/null; then exit 1; fi
           rm -rf "${TMPD}"
 
       - name: Upload Arch package artifact
@@ -224,15 +226,16 @@ jobs:
       - name: Verify clean keytap-bin package
         run: |
           set -euo pipefail
-          ! ls dist-arch-bin/*debug* >/dev/null 2>&1
-          PKG=$(ls dist-arch-bin/keytap-bin-*.pkg.tar.zst | head -n 1)
+          if compgen -G "dist-arch-bin/*debug*" >/dev/null; then exit 1; fi
+          PKG=$(find dist-arch-bin -maxdepth 1 -name 'keytap-bin-*.pkg.tar.zst' -print -quit)
           TMPD=$(mktemp -d)
           tar --zstd -xf "${PKG}" -C "${TMPD}" usr/bin/keytap-ui
           BIN="${TMPD}/usr/bin/keytap-ui"
-          file "${BIN}" | grep -q "stripped"
-          ! file "${BIN}" | grep -q "not stripped"
-          ! readelf -S "${BIN}" | grep -Eq "\.debug_|\.symtab"
-          ! strings "${BIN}" | grep -q -- "--smoke-test"
+          FILE_INFO=$(file "${BIN}")
+          grep -q "stripped" <<< "${FILE_INFO}"
+          if grep -q "not stripped" <<< "${FILE_INFO}"; then exit 1; fi
+          if readelf -S "${BIN}" | grep -E "\.debug_|\.symtab" >/dev/null; then exit 1; fi
+          if strings "${BIN}" | grep -F -- "--smoke-test" >/dev/null; then exit 1; fi
           rm -rf "${TMPD}"
 
       - name: Upload Arch keytap-bin artifact
@@ -292,16 +295,17 @@ jobs:
       - name: Verify clean Fedora RPM (no debuginfo or debug symbols)
         run: |
           set -euo pipefail
-          ! ls dist-fedora/*debug* >/dev/null 2>&1
-          RPM=$(ls dist-fedora/keytap-*.rpm | head -n 1)
+          if compgen -G "dist-fedora/*debug*" >/dev/null; then exit 1; fi
+          RPM=$(find dist-fedora -maxdepth 1 -name 'keytap-*.rpm' -print -quit)
           TMPD=$(mktemp -d)
           (cd "${TMPD}" && rpm2cpio "${GITHUB_WORKSPACE}/${RPM}" | cpio -idmu)
           BIN=$(find "${TMPD}" -type f -name keytap-ui | head -n 1)
           test -n "${BIN}"
-          file "${BIN}" | grep -q "stripped"
-          ! file "${BIN}" | grep -q "not stripped"
-          ! readelf -S "${BIN}" | grep -Eq "\.debug_|\.symtab"
-          ! strings "${BIN}" | grep -q -- "--smoke-test"
+          FILE_INFO=$(file "${BIN}")
+          grep -q "stripped" <<< "${FILE_INFO}"
+          if grep -q "not stripped" <<< "${FILE_INFO}"; then exit 1; fi
+          if readelf -S "${BIN}" | grep -E "\.debug_|\.symtab" >/dev/null; then exit 1; fi
+          if strings "${BIN}" | grep -F -- "--smoke-test" >/dev/null; then exit 1; fi
           rm -rf "${TMPD}"
 
       - name: Upload Fedora RPM artifact
@@ -352,21 +356,22 @@ jobs:
           if [ -f debian/postinst ]; then chmod +x debian/postinst; fi
           dpkg-buildpackage -us -uc -b
           mkdir -p dist-debian
-          DEB_FILE=$(ls ../keytap_*.deb | grep -v dbgsym | head -n 1)
+          DEB_FILE=$(find .. -maxdepth 1 -name 'keytap_*.deb' ! -name '*dbgsym*' -print -quit)
           cp "${DEB_FILE}" "dist-debian/keytap-${VERSION}-debian-trixie-amd64.deb"
 
       - name: Verify clean Debian DEB (no dbgsym or debug symbols)
         run: |
           set -euo pipefail
-          ! ls dist-debian/*dbgsym* >/dev/null 2>&1
-          DEB=$(ls dist-debian/keytap-*-debian-trixie-amd64.deb | head -n 1)
+          if compgen -G "dist-debian/*dbgsym*" >/dev/null; then exit 1; fi
+          DEB=$(find dist-debian -maxdepth 1 -name 'keytap-*-debian-trixie-amd64.deb' -print -quit)
           TMPD=$(mktemp -d)
           dpkg-deb -x "${DEB}" "${TMPD}"
           BIN="${TMPD}/usr/bin/keytap-ui"
-          file "${BIN}" | grep -q "stripped"
-          ! file "${BIN}" | grep -q "not stripped"
-          ! readelf -S "${BIN}" | grep -Eq "\.debug_|\.symtab"
-          ! strings "${BIN}" | grep -q -- "--smoke-test"
+          FILE_INFO=$(file "${BIN}")
+          grep -q "stripped" <<< "${FILE_INFO}"
+          if grep -q "not stripped" <<< "${FILE_INFO}"; then exit 1; fi
+          if readelf -S "${BIN}" | grep -E "\.debug_|\.symtab" >/dev/null; then exit 1; fi
+          if strings "${BIN}" | grep -F -- "--smoke-test" >/dev/null; then exit 1; fi
           rm -rf "${TMPD}"
 
       - name: Upload Debian DEB artifact
@@ -417,21 +422,22 @@ jobs:
           if [ -f debian/postinst ]; then chmod +x debian/postinst; fi
           dpkg-buildpackage -us -uc -b
           mkdir -p dist-ubuntu
-          DEB_FILE=$(ls ../keytap_*.deb | grep -v dbgsym | head -n 1)
+          DEB_FILE=$(find .. -maxdepth 1 -name 'keytap_*.deb' ! -name '*dbgsym*' -print -quit)
           cp "${DEB_FILE}" "dist-ubuntu/keytap-${VERSION}-ubuntu-25.04-amd64.deb"
 
       - name: Verify clean Ubuntu DEB (no dbgsym or debug symbols)
         run: |
           set -euo pipefail
-          ! ls dist-ubuntu/*dbgsym* >/dev/null 2>&1
-          DEB=$(ls dist-ubuntu/keytap-*-ubuntu-25.04-amd64.deb | head -n 1)
+          if compgen -G "dist-ubuntu/*dbgsym*" >/dev/null; then exit 1; fi
+          DEB=$(find dist-ubuntu -maxdepth 1 -name 'keytap-*-ubuntu-25.04-amd64.deb' -print -quit)
           TMPD=$(mktemp -d)
           dpkg-deb -x "${DEB}" "${TMPD}"
           BIN="${TMPD}/usr/bin/keytap-ui"
-          file "${BIN}" | grep -q "stripped"
-          ! file "${BIN}" | grep -q "not stripped"
-          ! readelf -S "${BIN}" | grep -Eq "\.debug_|\.symtab"
-          ! strings "${BIN}" | grep -q -- "--smoke-test"
+          FILE_INFO=$(file "${BIN}")
+          grep -q "stripped" <<< "${FILE_INFO}"
+          if grep -q "not stripped" <<< "${FILE_INFO}"; then exit 1; fi
+          if readelf -S "${BIN}" | grep -E "\.debug_|\.symtab" >/dev/null; then exit 1; fi
+          if strings "${BIN}" | grep -F -- "--smoke-test" >/dev/null; then exit 1; fi
           rm -rf "${TMPD}"
 
       - name: Upload Ubuntu DEB artifact
@@ -467,7 +473,7 @@ jobs:
       - name: Generate SHA256SUMS.txt & verify clean package set
         run: |
           set -euo pipefail
-          ! ls release-packages/*debug* release-packages/*dbgsym* >/dev/null 2>&1
+          if compgen -G "release-packages/*debug*" >/dev/null || compgen -G "release-packages/*dbgsym*" >/dev/null; then exit 1; fi
           (cd release-packages && sha256sum -- * > /tmp/SHA256SUMS.txt && mv /tmp/SHA256SUMS.txt SHA256SUMS.txt)
           ls -lh release-packages/
           cat release-packages/SHA256SUMS.txt
@@ -546,9 +552,14 @@ jobs:
               --prerelease=false \
               --latest
           else
-            echo "Creating new release ${TAG} as Latest..."
+            echo "Creating annotated tag ${TAG} and new release as Latest..."
+            if ! git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null 2>&1; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git tag -a "${TAG}" -m "Keytap ${TAG}" "${GITHUB_SHA}"
+              git push origin "refs/tags/${TAG}"
+            fi
             gh release create "${TAG}" release-packages/* \
-              --target "${GITHUB_SHA}" \
               --title "Keytap ${TAG}" \
               --notes-file release-notes.md \
               --latest
