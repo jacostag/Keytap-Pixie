@@ -17,6 +17,30 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    name: Lint Workflows, Scripts & Templates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install actionlint & shellcheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
+          sudo mv actionlint /usr/local/bin/
+
+      - name: Lint GitHub workflows
+        run: actionlint .github/workflows/*.yml
+
+      - name: Lint shell scripts
+        run: shellcheck scripts/*.sh
+
+      - name: Validate issue template YAML
+        run: |
+          python3 -c "import glob, yaml; [yaml.safe_load(open(f)) for f in glob.glob('.github/ISSUE_TEMPLATE/*.yml')]"
+
   test:
     name: Build, Unit Tests & Headless Smoke Test
     runs-on: ubuntu-latest
@@ -85,3 +109,12 @@ jobs:
           if strings "${BIN}" | grep -F -- "--smoke-test" >/dev/null; then exit 1; fi
           test ! -e build-release/bin/keytap-tests
           test ! -e build-release/bin/keytap-smoke-test
+
+      - name: Report stripped release binary size
+        run: |
+          BIN=/tmp/keytap-stage/usr/bin/keytap-ui
+          SIZE=$(du -h "${BIN}" | cut -f1)
+          BYTES=$(stat -c%s "${BIN}")
+          echo "Release binary: ${SIZE} (${BYTES} bytes)"
+          echo "### Release Binary Size" >> "${GITHUB_STEP_SUMMARY}"
+          echo "- \`keytap-ui\` (stripped): **${SIZE}** (\`${BYTES}\` bytes)" >> "${GITHUB_STEP_SUMMARY}"
