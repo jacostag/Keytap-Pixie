@@ -4,9 +4,14 @@ on:
   pull_request:
     branches:
       - main
-  push:
-    branches-ignore:
-      - main
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -50,15 +55,33 @@ jobs:
       - name: Run unit & headless smoke tests (ctest)
         run: ctest --test-dir build --output-on-failure
 
+      - name: Validate plasmoid metadata and version consistency
+        run: |
+          set -euo pipefail
+          CMAKE_VER=$(sed -n 's/^project(keytap VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          test -n "${CMAKE_VER}"
+          for meta in plasmoid/metadata.json plasmoids/*/metadata.json; do
+            python3 -m json.tool "${meta}" >/dev/null
+          done
+          grep -q "^pkgver=${CMAKE_VER}$" packaging/arch/PKGBUILD
+          grep -q "^pkgver=${CMAKE_VER}$" packaging/arch-bin/PKGBUILD
+          grep -q "^keytap (${CMAKE_VER}-" packaging/debian/changelog
+          grep -q "^Version:[[:space:]]*${CMAKE_VER}$" packaging/fedora/keytap.spec
+          for meta in plasmoids/*/metadata.json; do
+            grep -q "\"Version\": \"${CMAKE_VER}\"" "${meta}"
+          done
+
       - name: Verify clean user Release binary (no tests or debug symbols)
         run: |
+          set -euo pipefail
           cmake -B build-release -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF -DKEYTAP_BUILD_TESTS=OFF
           cmake --build build-release -j"$(nproc)"
           DESTDIR=/tmp/keytap-stage cmake --install build-release --strip
           BIN=/tmp/keytap-stage/usr/bin/keytap-ui
-          file "${BIN}" | grep -q "stripped"
-          ! file "${BIN}" | grep -q "not stripped"
-          ! readelf -S "${BIN}" | grep -Eq "\.debug_|\.symtab"
-          ! strings "${BIN}" | grep -q -- "--smoke-test"
+          FILE_INFO=$(file "${BIN}")
+          grep -q "stripped" <<< "${FILE_INFO}"
+          if grep -q "not stripped" <<< "${FILE_INFO}"; then exit 1; fi
+          if readelf -S "${BIN}" | grep -E "\.debug_|\.symtab" >/dev/null; then exit 1; fi
+          if strings "${BIN}" | grep -F -- "--smoke-test" >/dev/null; then exit 1; fi
           test ! -e build-release/bin/keytap-tests
           test ! -e build-release/bin/keytap-smoke-test

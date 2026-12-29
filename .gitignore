@@ -11,3 +11,4 @@ packaging/arch*/src/
 CMakeUserPresets.json
 .DS_Store
 *.log
+graphify-out/
