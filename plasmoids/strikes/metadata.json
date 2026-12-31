@@ -6,7 +6,7 @@
     "Description": "Compact panel counter showing today's privacy-counted keystrokes from Keytap.",
     "Category": "System Information",
     "Icon": "org.kde.keytap",
-    "Version": "1.6.0",
+    "Version": "1.7.0",
     "License": "GPL-3.0-or-later"
   },
   "X-Plasma-API-Minimum-Version": "6.0"

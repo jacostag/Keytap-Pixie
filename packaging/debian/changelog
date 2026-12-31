@@ -1,3 +1,12 @@
+keytap (1.7.0-1) unstable; urgency=medium
+
+  * v1.7.0: Packaged all three Plasma panel widgets in keytap-bin and tarball
+    installs, added DESTDIR support to tarball scripts, avoided D-Bus stalls
+    when notification or power-inhibit services are absent, expanded automated
+    tests, and modularized the C++/QML codebase and CI/release pipelines.
+
+ -- Keytap Maintainers <maintainers@keytap.local>  Thu, 31 Dec 2026 11:51:00 -0500
+
 keytap (1.6.0-1) unstable; urgency=medium
 
   * v1.6.0: Added Keytap Strikes and Keytap Character Plasma panel widgets,
