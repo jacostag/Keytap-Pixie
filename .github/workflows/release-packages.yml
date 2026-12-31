@@ -23,10 +23,49 @@ permissions:
   contents: read
 
 jobs:
+  check-release:
+    name: Check Release Needed
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      tag: ${{ steps.check.outputs.tag }}
+      should_release: ${{ steps.check.outputs.should_release }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Check immutable release tag policy
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REBUILD_EXISTING: ${{ inputs.rebuild_existing || 'false' }}
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n 's/^project(keytap VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          TAG="v${VERSION}"
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            IS_DRAFT=$(gh release view "${TAG}" --json isDraft --jq '.isDraft')
+            if [ "${IS_DRAFT}" != "true" ] && [ "${REBUILD_EXISTING}" != "true" ]; then
+              echo "Release ${TAG} is already published (immutable tag policy). Skipping build & release jobs."
+              echo "should_release=false" >> "${GITHUB_OUTPUT}"
+              exit 0
+            fi
+          fi
+
+          echo "should_release=true" >> "${GITHUB_OUTPUT}"
+
   run-tests:
     name: Unit Tests & Headless Smoke Test
+    needs:
+      - check-release
+    if: needs.check-release.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     container: archlinux:latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -36,8 +75,12 @@ jobs:
           pacman -Syu --noconfirm --needed \
             base-devel \
             cmake \
+            ninja \
+            ccache \
             extra-cmake-modules \
             pkgconf \
+            dbus \
+            sudo \
             qt6-base \
             qt6-declarative \
             kcoreaddons \
@@ -51,16 +94,40 @@ jobs:
             layer-shell-qt \
             libevdev
 
-      - name: Configure, Build & Run ctest (Unit + Smoke Tests)
+      - name: Restore ccache
+        uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ccache-arch-release-test-${{ hashFiles('CMakeLists.txt', 'src/**', 'qml/**', 'tests/**') }}
+          restore-keys: |
+            ccache-arch-release-test-
+            ccache-arch-ci-
+
+      - name: Configure, Build & Run ctest (non-root + D-Bus)
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+          CCACHE_MAXSIZE: 512M
         run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DKEYTAP_BUILD_TESTS=ON
+          set -euo pipefail
+          cmake -G Ninja -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DBUILD_TESTING=ON \
+            -DKEYTAP_BUILD_TESTS=ON
           cmake --build build -j"$(nproc)"
-          ctest --test-dir build --output-on-failure
+          id -u builder >/dev/null 2>&1 || useradd -m builder
+          chmod -R a+rX build
+          su -s /bin/bash builder -c "dbus-run-session -- ctest --test-dir '${GITHUB_WORKSPACE}/build' --output-on-failure"
 
   build-tarball:
     name: Build Universal & Precompiled Bin Tarballs
+    needs:
+      - check-release
+    if: needs.check-release.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     container: archlinux:latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -70,6 +137,8 @@ jobs:
           pacman -Syu --noconfirm --needed \
             base-devel \
             cmake \
+            ninja \
+            ccache \
             extra-cmake-modules \
             pkgconf \
             file \
@@ -89,26 +158,30 @@ jobs:
             tar \
             gzip
 
-      - name: Build universal and precompiled -bin tarballs
-        run: |
-          chmod +x ./scripts/build-tarball.sh ./scripts/build-bin-tarball.sh
-          ./scripts/build-tarball.sh
-          ./scripts/build-bin-tarball.sh
+      - name: Restore ccache
+        uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ccache-arch-tarball-${{ hashFiles('CMakeLists.txt', 'src/**', 'qml/**') }}
+          restore-keys: |
+            ccache-arch-tarball-
+            ccache-arch-ci-
 
-      - name: Verify clean stripped binaries in tarballs
+      - name: Build universal and precompiled -bin tarballs (single compile)
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+          CCACHE_MAXSIZE: 512M
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+        run: |
+          chmod +x ./scripts/build-tarball.sh
+          ./scripts/build-tarball.sh --both
+
+      - name: Verify clean stripped binaries & manifests in tarballs
         run: |
           set -euo pipefail
+          chmod +x .github/scripts/verify-package.sh
           for tb in dist/keytap-*.tar.gz; do
-            TMPD=$(mktemp -d)
-            tar -xzf "${tb}" -C "${TMPD}"
-            BIN=$(find "${TMPD}" -type f -name keytap-ui | head -n 1)
-            test -n "${BIN}"
-            FILE_INFO=$(file "${BIN}")
-            grep -q "stripped" <<< "${FILE_INFO}"
-            if grep -q "not stripped" <<< "${FILE_INFO}"; then exit 1; fi
-            if readelf -S "${BIN}" | grep -E "\.debug_|\.symtab" >/dev/null; then exit 1; fi
-            if strings "${BIN}" | grep -F -- "--smoke-test" >/dev/null; then exit 1; fi
-            rm -rf "${TMPD}"
+            .github/scripts/verify-package.sh --tarball "${tb}"
           done
 
       - name: Upload tarball artifacts
@@ -120,8 +193,12 @@ jobs:
 
   build-arch:
     name: Build Arch Linux Package
+    needs:
+      - check-release
+    if: needs.check-release.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     container: archlinux:latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -131,6 +208,8 @@ jobs:
           pacman -Syu --noconfirm --needed \
             base-devel \
             cmake \
+            ninja \
+            ccache \
             extra-cmake-modules \
             pkgconf \
             file \
@@ -150,31 +229,34 @@ jobs:
             git \
             sudo
 
+      - name: Restore ccache
+        uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ccache-arch-pkg-${{ hashFiles('CMakeLists.txt', 'src/**', 'qml/**') }}
+          restore-keys: |
+            ccache-arch-pkg-
+            ccache-arch-ci-
+
       - name: Build Arch package with makepkg
         run: |
-          useradd -m builder
+          set -euo pipefail
+          id -u builder >/dev/null 2>&1 || useradd -m builder
           echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
-          mkdir -p /tmp/arch-build
-          cp -a . /tmp/arch-build/
-          chown -R builder:builder /tmp/arch-build
-          su - builder -c "cd /tmp/arch-build/packaging/arch && makepkg -f --noconfirm"
+          mkdir -p /tmp/arch-build "${GITHUB_WORKSPACE}/.ccache"
+          tar --exclude=.git --exclude=.ccache -cf - . | tar -xf - -C /tmp/arch-build
+          chown -R builder:builder /tmp/arch-build "${GITHUB_WORKSPACE}/.ccache"
+          su - builder -c "PATH=/usr/lib/ccache/bin:\$PATH CCACHE_DIR='${GITHUB_WORKSPACE}/.ccache' CCACHE_MAXSIZE=512M cd /tmp/arch-build/packaging/arch && makepkg -f --noconfirm"
           mkdir -p dist-arch
           cp /tmp/arch-build/packaging/arch/*.pkg.tar.zst dist-arch/
 
-      - name: Verify clean Arch package (no debug package or debug symbols)
+      - name: Verify clean Arch package
         run: |
           set -euo pipefail
           if compgen -G "dist-arch/*debug*" >/dev/null; then exit 1; fi
           PKG=$(find dist-arch -maxdepth 1 -name 'keytap-*.pkg.tar.zst' -print -quit)
-          TMPD=$(mktemp -d)
-          tar --zstd -xf "${PKG}" -C "${TMPD}" usr/bin/keytap-ui
-          BIN="${TMPD}/usr/bin/keytap-ui"
-          FILE_INFO=$(file "${BIN}")
-          grep -q "stripped" <<< "${FILE_INFO}"
-          if grep -q "not stripped" <<< "${FILE_INFO}"; then exit 1; fi
-          if readelf -S "${BIN}" | grep -E "\.debug_|\.symtab" >/dev/null; then exit 1; fi
-          if strings "${BIN}" | grep -F -- "--smoke-test" >/dev/null; then exit 1; fi
-          rm -rf "${TMPD}"
+          chmod +x .github/scripts/verify-package.sh
+          .github/scripts/verify-package.sh --arch "${PKG}"
 
       - name: Upload Arch package artifact
         uses: actions/upload-artifact@v7
@@ -186,9 +268,12 @@ jobs:
   build-arch-bin:
     name: Build Arch Linux Precompiled Binary Package (keytap-bin)
     needs:
+      - check-release
       - build-tarball
+    if: needs.check-release.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     container: archlinux:latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -214,7 +299,8 @@ jobs:
 
       - name: Build keytap-bin package with makepkg -d
         run: |
-          useradd -m builder
+          set -euo pipefail
+          id -u builder >/dev/null 2>&1 || useradd -m builder
           echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
           mkdir -p /tmp/arch-bin-build
           cp -a . /tmp/arch-bin-build/
@@ -228,15 +314,8 @@ jobs:
           set -euo pipefail
           if compgen -G "dist-arch-bin/*debug*" >/dev/null; then exit 1; fi
           PKG=$(find dist-arch-bin -maxdepth 1 -name 'keytap-bin-*.pkg.tar.zst' -print -quit)
-          TMPD=$(mktemp -d)
-          tar --zstd -xf "${PKG}" -C "${TMPD}" usr/bin/keytap-ui
-          BIN="${TMPD}/usr/bin/keytap-ui"
-          FILE_INFO=$(file "${BIN}")
-          grep -q "stripped" <<< "${FILE_INFO}"
-          if grep -q "not stripped" <<< "${FILE_INFO}"; then exit 1; fi
-          if readelf -S "${BIN}" | grep -E "\.debug_|\.symtab" >/dev/null; then exit 1; fi
-          if strings "${BIN}" | grep -F -- "--smoke-test" >/dev/null; then exit 1; fi
-          rm -rf "${TMPD}"
+          chmod +x .github/scripts/verify-package.sh
+          .github/scripts/verify-package.sh --arch "${PKG}"
 
       - name: Upload Arch keytap-bin artifact
         uses: actions/upload-artifact@v7
@@ -247,8 +326,12 @@ jobs:
 
   build-fedora:
     name: Build Fedora RPM Package
+    needs:
+      - check-release
+    if: needs.check-release.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     container: fedora:latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -259,6 +342,8 @@ jobs:
             rpm-build \
             rpmdevtools \
             cmake \
+            ninja-build \
+            ccache \
             extra-cmake-modules \
             gcc-c++ \
             pkgconf-pkg-config \
@@ -280,11 +365,24 @@ jobs:
             tar \
             gzip
 
+      - name: Restore ccache
+        uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ccache-fedora-rpm-${{ hashFiles('CMakeLists.txt', 'src/**', 'qml/**') }}
+          restore-keys: |
+            ccache-fedora-rpm-
+
       - name: Build Fedora RPM
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+          CCACHE_MAXSIZE: 512M
         run: |
+          set -euo pipefail
+          export PATH="/usr/lib64/ccache:${PATH}"
           rpmdev-setuptree
           VERSION=$(awk '/^Version:/ {print $2}' packaging/fedora/keytap.spec)
-          tar --exclude=.git --exclude=build --exclude=dist \
+          tar --exclude=.git --exclude=.ccache --exclude=build --exclude=dist \
             --transform "s,^\.,keytap-${VERSION}," \
             -czf "${HOME}/rpmbuild/SOURCES/keytap-${VERSION}.tar.gz" .
           cp packaging/fedora/keytap.spec "${HOME}/rpmbuild/SPECS/keytap.spec"
@@ -292,21 +390,13 @@ jobs:
           mkdir -p dist-fedora
           cp "${HOME}"/rpmbuild/RPMS/*/*.rpm dist-fedora/
 
-      - name: Verify clean Fedora RPM (no debuginfo or debug symbols)
+      - name: Verify clean Fedora RPM
         run: |
           set -euo pipefail
           if compgen -G "dist-fedora/*debug*" >/dev/null; then exit 1; fi
           RPM=$(find dist-fedora -maxdepth 1 -name 'keytap-*.rpm' -print -quit)
-          TMPD=$(mktemp -d)
-          (cd "${TMPD}" && rpm2cpio "${GITHUB_WORKSPACE}/${RPM}" | cpio -idmu)
-          BIN=$(find "${TMPD}" -type f -name keytap-ui | head -n 1)
-          test -n "${BIN}"
-          FILE_INFO=$(file "${BIN}")
-          grep -q "stripped" <<< "${FILE_INFO}"
-          if grep -q "not stripped" <<< "${FILE_INFO}"; then exit 1; fi
-          if readelf -S "${BIN}" | grep -E "\.debug_|\.symtab" >/dev/null; then exit 1; fi
-          if strings "${BIN}" | grep -F -- "--smoke-test" >/dev/null; then exit 1; fi
-          rm -rf "${TMPD}"
+          chmod +x .github/scripts/verify-package.sh
+          .github/scripts/verify-package.sh --rpm "${RPM}"
 
       - name: Upload Fedora RPM artifact
         uses: actions/upload-artifact@v7
@@ -315,10 +405,26 @@ jobs:
           path: dist-fedora/*.rpm
           if-no-files-found: error
 
-  build-debian:
-    name: Build Debian Trixie DEB Package
+  build-deb:
+    name: Build ${{ matrix.label }} DEB Package
+    needs:
+      - check-release
+    if: needs.check-release.outputs.should_release == 'true'
     runs-on: ubuntu-latest
-    container: debian:trixie
+    container: ${{ matrix.image }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: debian
+            label: Debian Trixie
+            image: debian:trixie
+            suffix: debian-trixie-amd64
+          - id: ubuntu
+            label: Ubuntu 25.04
+            image: ubuntu:25.04
+            suffix: ubuntu-25.04-amd64
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -332,6 +438,8 @@ jobs:
             build-essential \
             debhelper \
             cmake \
+            ninja-build \
+            ccache \
             extra-cmake-modules \
             pkg-config \
             file \
@@ -348,105 +456,50 @@ jobs:
             liblayershellqtinterface-dev \
             libevdev-dev
 
-      - name: Build Debian package
-        run: |
-          VERSION=$(sed -n 's/^project(keytap VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
-          cp -a packaging/debian debian
-          chmod +x debian/rules
-          if [ -f debian/postinst ]; then chmod +x debian/postinst; fi
-          dpkg-buildpackage -us -uc -b
-          mkdir -p dist-debian
-          DEB_FILE=$(find .. -maxdepth 1 -name 'keytap_*.deb' ! -name '*dbgsym*' -print -quit)
-          cp "${DEB_FILE}" "dist-debian/keytap-${VERSION}-debian-trixie-amd64.deb"
-
-      - name: Verify clean Debian DEB (no dbgsym or debug symbols)
-        shell: bash
-        run: |
-          set -euo pipefail
-          if compgen -G "dist-debian/*dbgsym*" >/dev/null; then exit 1; fi
-          DEB=$(find dist-debian -maxdepth 1 -name 'keytap-*-debian-trixie-amd64.deb' -print -quit)
-          TMPD=$(mktemp -d)
-          dpkg-deb -x "${DEB}" "${TMPD}"
-          BIN="${TMPD}/usr/bin/keytap-ui"
-          FILE_INFO=$(file "${BIN}")
-          grep -q "stripped" <<< "${FILE_INFO}"
-          if grep -q "not stripped" <<< "${FILE_INFO}"; then exit 1; fi
-          if readelf -S "${BIN}" | grep -E "\.debug_|\.symtab" >/dev/null; then exit 1; fi
-          if strings "${BIN}" | grep -F -- "--smoke-test" >/dev/null; then exit 1; fi
-          rm -rf "${TMPD}"
-
-      - name: Upload Debian DEB artifact
-        uses: actions/upload-artifact@v7
+      - name: Restore ccache
+        uses: actions/cache@v6
         with:
-          name: keytap-debian
-          path: dist-debian/keytap-*-debian-trixie-amd64.deb
-          if-no-files-found: error
+          path: .ccache
+          key: ccache-${{ matrix.id }}-deb-${{ hashFiles('CMakeLists.txt', 'src/**', 'qml/**') }}
+          restore-keys: |
+            ccache-${{ matrix.id }}-deb-
 
-  build-ubuntu:
-    name: Build Ubuntu 25.04 DEB Package
-    runs-on: ubuntu-latest
-    container: ubuntu:25.04
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Install build dependencies
+      - name: Build DEB package
+        shell: bash
         env:
-          DEBIAN_FRONTEND: noninteractive
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+          CCACHE_MAXSIZE: 512M
+          DEB_SUFFIX: ${{ matrix.suffix }}
+          DEB_ID: ${{ matrix.id }}
         run: |
-          apt-get update
-          apt-get install -y --no-install-recommends \
-            build-essential \
-            debhelper \
-            cmake \
-            extra-cmake-modules \
-            pkg-config \
-            file \
-            binutils \
-            qt6-base-dev \
-            qt6-declarative-dev \
-            libkf6coreaddons-dev \
-            libkf6i18n-dev \
-            libkf6config-dev \
-            libkirigami-dev \
-            libkf6statusnotifieritem-dev \
-            libkf6globalaccel-dev \
-            libplasma-dev \
-            liblayershellqtinterface-dev \
-            libevdev-dev
-
-      - name: Build Ubuntu package
-        run: |
+          set -euo pipefail
+          export PATH="/usr/lib/ccache:${PATH}"
           VERSION=$(sed -n 's/^project(keytap VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
           cp -a packaging/debian debian
           chmod +x debian/rules
           if [ -f debian/postinst ]; then chmod +x debian/postinst; fi
           dpkg-buildpackage -us -uc -b
-          mkdir -p dist-ubuntu
+          mkdir -p "dist-${DEB_ID}"
           DEB_FILE=$(find .. -maxdepth 1 -name 'keytap_*.deb' ! -name '*dbgsym*' -print -quit)
-          cp "${DEB_FILE}" "dist-ubuntu/keytap-${VERSION}-ubuntu-25.04-amd64.deb"
+          cp "${DEB_FILE}" "dist-${DEB_ID}/keytap-${VERSION}-${DEB_SUFFIX}.deb"
 
-      - name: Verify clean Ubuntu DEB (no dbgsym or debug symbols)
+      - name: Verify clean DEB package
         shell: bash
+        env:
+          DEB_SUFFIX: ${{ matrix.suffix }}
+          DEB_ID: ${{ matrix.id }}
         run: |
           set -euo pipefail
-          if compgen -G "dist-ubuntu/*dbgsym*" >/dev/null; then exit 1; fi
-          DEB=$(find dist-ubuntu -maxdepth 1 -name 'keytap-*-ubuntu-25.04-amd64.deb' -print -quit)
-          TMPD=$(mktemp -d)
-          dpkg-deb -x "${DEB}" "${TMPD}"
-          BIN="${TMPD}/usr/bin/keytap-ui"
-          FILE_INFO=$(file "${BIN}")
-          grep -q "stripped" <<< "${FILE_INFO}"
-          if grep -q "not stripped" <<< "${FILE_INFO}"; then exit 1; fi
-          if readelf -S "${BIN}" | grep -E "\.debug_|\.symtab" >/dev/null; then exit 1; fi
-          if strings "${BIN}" | grep -F -- "--smoke-test" >/dev/null; then exit 1; fi
-          rm -rf "${TMPD}"
+          if compgen -G "dist-${DEB_ID}/*dbgsym*" >/dev/null; then exit 1; fi
+          DEB=$(find "dist-${DEB_ID}" -maxdepth 1 -name "keytap-*-${DEB_SUFFIX}.deb" -print -quit)
+          chmod +x .github/scripts/verify-package.sh
+          .github/scripts/verify-package.sh --deb "${DEB}"
 
-      - name: Upload Ubuntu DEB artifact
+      - name: Upload DEB artifact
         uses: actions/upload-artifact@v7
         with:
-          name: keytap-ubuntu
-          path: dist-ubuntu/keytap-*-ubuntu-25.04-amd64.deb
+          name: keytap-${{ matrix.id }}
+          path: dist-${{ matrix.id }}/keytap-*-${{ matrix.suffix }}.deb
           if-no-files-found: error
 
   publish-release:
@@ -454,14 +507,16 @@ jobs:
     permissions:
       contents: write
     needs:
+      - check-release
       - run-tests
       - build-tarball
       - build-arch
       - build-arch-bin
       - build-fedora
-      - build-debian
-      - build-ubuntu
+      - build-deb
+    if: needs.check-release.outputs.should_release == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

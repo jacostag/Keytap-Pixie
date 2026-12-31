@@ -1,5 +1,9 @@
 build/
+build-release/
+build-asan/
 dist/
+dist-*/
+.ccache/
 .antigravity/
 packaging/arch*/pkg/
 packaging/arch*/src/

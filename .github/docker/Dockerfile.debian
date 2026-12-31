@@ -1,0 +1,28 @@
+ARG BASE_IMAGE=debian:trixie
+FROM ${BASE_IMAGE}
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+      build-essential \
+      debhelper \
+      cmake \
+      ninja-build \
+      ccache \
+      extra-cmake-modules \
+      pkg-config \
+      file \
+      binutils \
+      qt6-base-dev \
+      qt6-declarative-dev \
+      libkf6coreaddons-dev \
+      libkf6i18n-dev \
+      libkf6config-dev \
+      libkirigami-dev \
+      libkf6statusnotifieritem-dev \
+      libkf6globalaccel-dev \
+      libplasma-dev \
+      liblayershellqtinterface-dev \
+      libevdev-dev \
+    && rm -rf /var/lib/apt/lists/*

@@ -4,9 +4,6 @@ on:
   pull_request:
     branches:
       - main
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
   workflow_dispatch:
 
 concurrency:
@@ -16,35 +13,90 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  ACTIONLINT_VERSION: '1.7.12'
+
 jobs:
   lint:
     name: Lint Workflows, Scripts & Templates
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Install actionlint & shellcheck
+      - name: Cache pinned actionlint binary
+        id: cache-actionlint
+        uses: actions/cache@v6
+        with:
+          path: ~/.local/bin/actionlint
+          key: actionlint-linux-amd64-${{ env.ACTIONLINT_VERSION }}
+
+      - name: Install pinned actionlint & ensure shellcheck
         run: |
-          sudo apt-get update
-          sudo apt-get install -y shellcheck
-          bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
-          sudo mv actionlint /usr/local/bin/
+          set -euo pipefail
+          mkdir -p "${HOME}/.local/bin"
+          if [ ! -x "${HOME}/.local/bin/actionlint" ]; then
+            curl -sSfL \
+              "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+              | tar -xz -C "${HOME}/.local/bin" actionlint
+            chmod +x "${HOME}/.local/bin/actionlint"
+          fi
+          echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y shellcheck
+          fi
 
       - name: Lint GitHub workflows
         run: actionlint .github/workflows/*.yml
 
       - name: Lint shell scripts
-        run: shellcheck scripts/*.sh
+        run: |
+          shellcheck \
+            scripts/*.sh \
+            packaging/tarball/*.sh \
+            packaging/debian/postinst \
+            .github/scripts/*.sh
 
       - name: Validate issue template YAML
         run: |
           python3 -c "import glob, yaml; [yaml.safe_load(open(f)) for f in glob.glob('.github/ISSUE_TEMPLATE/*.yml')]"
 
+      - name: Validate plasmoid metadata, version sync & CHANGELOG
+        run: |
+          set -euo pipefail
+          CMAKE_VER=$(sed -n 's/^project(keytap VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          test -n "${CMAKE_VER}"
+
+          shopt -s nullglob
+          META_FILES=(plasmoid/metadata.json plasmoids/*/metadata.json)
+          test "${#META_FILES[@]}" -eq 3
+          for meta in "${META_FILES[@]}"; do
+            python3 -m json.tool "${meta}" >/dev/null
+            grep -q "\"Version\": \"${CMAKE_VER}\"" "${meta}"
+          done
+
+          grep -q "^pkgver=${CMAKE_VER}$" packaging/arch/PKGBUILD
+          grep -q "^pkgver=${CMAKE_VER}$" packaging/arch-bin/PKGBUILD
+          grep -q "^keytap (${CMAKE_VER}-" packaging/debian/changelog
+          grep -q "^Version:[[:space:]]*${CMAKE_VER}$" packaging/fedora/keytap.spec
+
+          CHANGELOG_SECTION=$(awk -v ver="v${CMAKE_VER}" '
+            $0 ~ "^## \\[" ver "\\]" { found=1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md)
+          if [ -z "${CHANGELOG_SECTION//[[:space:]]/}" ]; then
+            echo "Missing CHANGELOG.md section for v${CMAKE_VER}" >&2
+            exit 1
+          fi
+
   test:
     name: Build, Unit Tests & Headless Smoke Test
     runs-on: ubuntu-latest
     container: archlinux:latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -54,10 +106,14 @@ jobs:
           pacman -Syu --noconfirm --needed \
             base-devel \
             cmake \
+            ninja \
+            ccache \
             extra-cmake-modules \
             pkgconf \
             file \
             binutils \
+            dbus \
+            sudo \
             qt6-base \
             qt6-declarative \
             kcoreaddons \
@@ -71,44 +127,80 @@ jobs:
             layer-shell-qt \
             libevdev
 
-      - name: Configure & Build with Tests
+      - name: Restore ccache
+        uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ccache-arch-ci-${{ hashFiles('CMakeLists.txt', 'src/**', 'qml/**', 'tests/**') }}
+          restore-keys: |
+            ccache-arch-ci-
+
+      - name: Lint QML (app + all 3 plasmoids)
         run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DKEYTAP_BUILD_TESTS=ON
+          set -euo pipefail
+          shopt -s globstar nullglob
+          QML_FILES=(qml/**/*.qml plasmoid/contents/ui/*.qml plasmoids/*/contents/ui/*.qml)
+          /usr/lib/qt6/bin/qmllint "${QML_FILES[@]}"
+
+      - name: Configure & Build with Tests (Ninja + ccache, no IPO)
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+          CCACHE_MAXSIZE: 512M
+        run: |
+          set -euo pipefail
+          ccache -z
+          cmake -G Ninja -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DBUILD_TESTING=ON \
+            -DKEYTAP_BUILD_TESTS=ON
           cmake --build build -j"$(nproc)"
 
-      - name: Run unit & headless smoke tests (ctest)
-        run: ctest --test-dir build --output-on-failure
-
-      - name: Validate plasmoid metadata and version consistency
+      - name: Run unit & headless smoke tests as non-root user
         run: |
           set -euo pipefail
-          CMAKE_VER=$(sed -n 's/^project(keytap VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
-          test -n "${CMAKE_VER}"
-          for meta in plasmoid/metadata.json plasmoids/*/metadata.json; do
-            python3 -m json.tool "${meta}" >/dev/null
-          done
-          grep -q "^pkgver=${CMAKE_VER}$" packaging/arch/PKGBUILD
-          grep -q "^pkgver=${CMAKE_VER}$" packaging/arch-bin/PKGBUILD
-          grep -q "^keytap (${CMAKE_VER}-" packaging/debian/changelog
-          grep -q "^Version:[[:space:]]*${CMAKE_VER}$" packaging/fedora/keytap.spec
-          for meta in plasmoids/*/metadata.json; do
-            grep -q "\"Version\": \"${CMAKE_VER}\"" "${meta}"
-          done
+          id -u builder >/dev/null 2>&1 || useradd -m builder
+          chmod -R a+rX build
+          su -s /bin/bash builder -c "dbus-run-session -- ctest --test-dir '${GITHUB_WORKSPACE}/build' --output-on-failure"
 
-      - name: Verify clean user Release binary (no tests or debug symbols)
+      - name: Run ASan + UBSan unit tests
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+          CCACHE_MAXSIZE: 512M
         run: |
           set -euo pipefail
-          cmake -B build-release -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF -DKEYTAP_BUILD_TESTS=OFF
+          cmake -G Ninja -B build-asan \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined" \
+            -DBUILD_TESTING=ON \
+            -DKEYTAP_BUILD_TESTS=ON
+          cmake --build build-asan --target keytap-tests -j"$(nproc)"
+          chmod -R a+rX build-asan
+          su -s /bin/bash builder -c "ASAN_OPTIONS=detect_leaks=0 dbus-run-session -- ctest --test-dir '${GITHUB_WORKSPACE}/build-asan' --output-on-failure -R keytap-tests"
+
+      - name: Verify clean user Release binary & package manifest
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+          CCACHE_MAXSIZE: 512M
+        run: |
+          set -euo pipefail
+          cmake -G Ninja -B build-release \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/usr \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DBUILD_TESTING=OFF \
+            -DKEYTAP_BUILD_TESTS=OFF
           cmake --build build-release -j"$(nproc)"
           DESTDIR=/tmp/keytap-stage cmake --install build-release --strip
-          BIN=/tmp/keytap-stage/usr/bin/keytap-ui
-          FILE_INFO=$(file "${BIN}")
-          grep -q "stripped" <<< "${FILE_INFO}"
-          if grep -q "not stripped" <<< "${FILE_INFO}"; then exit 1; fi
-          if readelf -S "${BIN}" | grep -E "\.debug_|\.symtab" >/dev/null; then exit 1; fi
-          if strings "${BIN}" | grep -F -- "--smoke-test" >/dev/null; then exit 1; fi
+          chmod +x .github/scripts/verify-package.sh
+          .github/scripts/verify-package.sh --staged /tmp/keytap-stage/usr
           test ! -e build-release/bin/keytap-tests
           test ! -e build-release/bin/keytap-smoke-test
+          ccache -s
 
       - name: Report stripped release binary size
         run: |

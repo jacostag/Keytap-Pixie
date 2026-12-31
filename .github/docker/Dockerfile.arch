@@ -1,0 +1,33 @@
+FROM archlinux:latest
+
+RUN pacman -Syu --noconfirm --needed \
+      base-devel \
+      cmake \
+      ninja \
+      ccache \
+      extra-cmake-modules \
+      pkgconf \
+      file \
+      binutils \
+      fakeroot \
+      dbus \
+      git \
+      sudo \
+      tar \
+      gzip \
+      zstd \
+      sed \
+      python \
+      qt6-base \
+      qt6-declarative \
+      kcoreaddons \
+      ki18n \
+      kconfig \
+      kirigami \
+      kstatusnotifieritem \
+      kglobalaccel \
+      kdeclarative \
+      libplasma \
+      layer-shell-qt \
+      libevdev \
+    && pacman -Scc --noconfirm
