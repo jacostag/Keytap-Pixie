@@ -1,0 +1,74 @@
+name: Build CI Container Images
+
+on:
+  schedule:
+    - cron: '0 4 * * 1'
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/docker/**'
+      - '.github/workflows/ci-images.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-images-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-images:
+    name: Build ${{ matrix.tag }} image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tag: arch
+            dockerfile: .github/docker/Dockerfile.arch
+            build_arg: ''
+          - tag: fedora
+            dockerfile: .github/docker/Dockerfile.fedora
+            build_arg: ''
+          - tag: debian-trixie
+            dockerfile: .github/docker/Dockerfile.debian
+            build_arg: 'BASE_IMAGE=debian:trixie'
+          - tag: ubuntu-25.04
+            dockerfile: .github/docker/Dockerfile.debian
+            build_arg: 'BASE_IMAGE=ubuntu:25.04'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Log in to GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+
+      - name: Build and push builder image
+        env:
+          IMAGE_TAG: ${{ matrix.tag }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+          BUILD_ARG: ${{ matrix.build_arg }}
+        run: |
+          set -euo pipefail
+          OWNER_LOWER="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
+          IMAGE="ghcr.io/${OWNER_LOWER}/keytap-ci:${IMAGE_TAG}"
+          ARGS=(
+            --file "${DOCKERFILE}"
+            --tag "${IMAGE}"
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}"
+            --label "org.opencontainers.image.description=Keytap CI/packaging builder (${IMAGE_TAG})"
+            --label "org.opencontainers.image.licenses=GPL-3.0-or-later"
+          )
+          if [ -n "${BUILD_ARG}" ]; then
+            ARGS+=(--build-arg "${BUILD_ARG}")
+          fi
+          docker build "${ARGS[@]}" .github/docker
+          docker push "${IMAGE}"

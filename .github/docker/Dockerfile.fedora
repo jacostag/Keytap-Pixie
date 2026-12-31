@@ -1,0 +1,29 @@
+FROM fedora:latest
+
+RUN dnf install -y \
+      rpm-build \
+      rpmdevtools \
+      cmake \
+      ninja-build \
+      ccache \
+      extra-cmake-modules \
+      gcc-c++ \
+      pkgconf-pkg-config \
+      file \
+      binutils \
+      cpio \
+      qt6-qtbase-devel \
+      qt6-qtdeclarative-devel \
+      kf6-kcoreaddons-devel \
+      kf6-ki18n-devel \
+      kf6-kconfig-devel \
+      kf6-kirigami-devel \
+      kf6-kstatusnotifieritem-devel \
+      kf6-kglobalaccel-devel \
+      libplasma-devel \
+      layer-shell-qt-devel \
+      libevdev-devel \
+      kf6-rpm-macros \
+      tar \
+      gzip \
+    && dnf clean all

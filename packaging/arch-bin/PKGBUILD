@@ -57,9 +57,11 @@ package() {
   install -Dm644 "${bundle}/share/applications/org.kde.keytap.desktop" \
     "${pkgdir}/usr/share/applications/org.kde.keytap.desktop"
 
-  mkdir -p "${pkgdir}/usr/share/plasma/plasmoids"
-  cp -a "${bundle}/share/plasma/plasmoids/org.kde.keytap.applet" \
-    "${pkgdir}/usr/share/plasma/plasmoids/"
+  if [[ -d "${bundle}/share/plasma/plasmoids" ]]; then
+    mkdir -p "${pkgdir}/usr/share/plasma/plasmoids"
+    cp -a "${bundle}/share/plasma/plasmoids/." \
+      "${pkgdir}/usr/share/plasma/plasmoids/"
+  fi
 
   if [[ -d "${bundle}/share/icons" ]]; then
     mkdir -p "${pkgdir}/usr/share/icons"
