@@ -12,6 +12,7 @@ concurrency:
 
 permissions:
   contents: read
+  packages: read
 
 env:
   ACTIONLINT_VERSION: '1.7.12'
@@ -70,7 +71,7 @@ jobs:
           test -n "${CMAKE_VER}"
 
           shopt -s nullglob
-          META_FILES=(plasmoid/metadata.json plasmoids/*/metadata.json)
+          META_FILES=(plasmoids/*/metadata.json)
           test "${#META_FILES[@]}" -eq 3
           for meta in "${META_FILES[@]}"; do
             python3 -m json.tool "${meta}" >/dev/null
@@ -95,92 +96,59 @@ jobs:
   test:
     name: Build, Unit Tests & Headless Smoke Test
     runs-on: ubuntu-latest
-    container: archlinux:latest
+    container:
+      image: ghcr.io/jacostag/keytap-ci:arch
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Install build & test dependencies
-        run: |
-          pacman -Syu --noconfirm --needed \
-            base-devel \
-            cmake \
-            ninja \
-            ccache \
-            extra-cmake-modules \
-            pkgconf \
-            file \
-            binutils \
-            dbus \
-            sudo \
-            qt6-base \
-            qt6-declarative \
-            kcoreaddons \
-            ki18n \
-            kconfig \
-            kirigami \
-            kstatusnotifieritem \
-            kglobalaccel \
-            kdeclarative \
-            libplasma \
-            layer-shell-qt \
-            libevdev
-
       - name: Restore ccache
         uses: actions/cache@v6
         with:
           path: .ccache
-          key: ccache-arch-ci-${{ hashFiles('CMakeLists.txt', 'src/**', 'qml/**', 'tests/**') }}
+          key: ccache-arch-ci-v2-${{ hashFiles('CMakeLists.txt', 'CMakePresets.json', 'src/**', 'qml/**', 'tests/**') }}
           restore-keys: |
+            ccache-arch-ci-v2-
             ccache-arch-ci-
 
       - name: Lint QML (app + all 3 plasmoids)
         run: |
           set -euo pipefail
           shopt -s globstar nullglob
-          QML_FILES=(qml/**/*.qml plasmoid/contents/ui/*.qml plasmoids/*/contents/ui/*.qml)
+          QML_FILES=(qml/**/*.qml plasmoids/*/contents/ui/*.qml)
           /usr/lib/qt6/bin/qmllint "${QML_FILES[@]}"
 
-      - name: Configure & Build with Tests (Ninja + ccache, no IPO)
+      - name: Configure & Build with Tests (dev preset + ccache)
         env:
           CCACHE_DIR: ${{ github.workspace }}/.ccache
           CCACHE_MAXSIZE: 512M
         run: |
           set -euo pipefail
           ccache -z
-          cmake -G Ninja -B build \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
-            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DBUILD_TESTING=ON \
-            -DKEYTAP_BUILD_TESTS=ON
-          cmake --build build -j"$(nproc)"
+          cmake --preset dev -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build --preset dev -j"$(nproc)"
 
-      - name: Run unit & headless smoke tests as non-root user
+      - name: Run unit, D-Bus IPC & headless smoke tests as non-root user
         run: |
           set -euo pipefail
           id -u builder >/dev/null 2>&1 || useradd -m builder
           chown -R builder:builder build
           su -s /bin/bash builder -c "dbus-run-session -- ctest --test-dir '${GITHUB_WORKSPACE}/build' --output-on-failure"
 
-      - name: Run ASan + UBSan unit tests
+      - name: Run ASan + UBSan unit & IPC tests
         env:
           CCACHE_DIR: ${{ github.workspace }}/.ccache
           CCACHE_MAXSIZE: 512M
         run: |
           set -euo pipefail
-          cmake -G Ninja -B build-asan \
-            -DCMAKE_BUILD_TYPE=Debug \
-            -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
-            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
-            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined" \
-            -DBUILD_TESTING=ON \
-            -DKEYTAP_BUILD_TESTS=ON
-          cmake --build build-asan --target keytap-tests -j"$(nproc)"
+          cmake --preset asan -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build --preset asan --target keytap-tests keytap-ipc-tests -j"$(nproc)"
           chown -R builder:builder build-asan
-          su -s /bin/bash builder -c "ASAN_OPTIONS=detect_leaks=0 dbus-run-session -- ctest --test-dir '${GITHUB_WORKSPACE}/build-asan' --output-on-failure -R keytap-tests"
+          su -s /bin/bash builder -c "ASAN_OPTIONS=detect_leaks=0 dbus-run-session -- ctest --test-dir '${GITHUB_WORKSPACE}/build-asan' --output-on-failure -R 'keytap-tests|keytap-ipc-tests'"
 
       - name: Verify clean user Release binary & package manifest
         env:
@@ -188,17 +156,13 @@ jobs:
           CCACHE_MAXSIZE: 512M
         run: |
           set -euo pipefail
-          cmake -G Ninja -B build-release \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INSTALL_PREFIX=/usr \
-            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DBUILD_TESTING=OFF \
-            -DKEYTAP_BUILD_TESTS=OFF
-          cmake --build build-release -j"$(nproc)"
+          cmake --preset release -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build --preset release -j"$(nproc)"
           DESTDIR=/tmp/keytap-stage cmake --install build-release --strip
           chmod +x .github/scripts/verify-package.sh
           .github/scripts/verify-package.sh --staged /tmp/keytap-stage/usr
           test ! -e build-release/bin/keytap-tests
+          test ! -e build-release/bin/keytap-ipc-tests
           test ! -e build-release/bin/keytap-smoke-test
           ccache -s
 

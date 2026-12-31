@@ -7,6 +7,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 option(BUILD_TESTING "Build unit and headless smoke tests" ON)
 option(KEYTAP_BUILD_TESTS "Build Qt6::Test unit and smoke tests" ON)
+option(KEYTAP_ENABLE_IPO "Enable link-time optimization (IPO/LTO) for Release builds" ON)
 
 find_package(ECM 6.0.0 REQUIRED NO_MODULE)
 set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
@@ -53,9 +54,17 @@ add_library(keytap-core STATIC
   src/SceneLayout.hpp
   src/UpdateChecker.hpp
   src/GamificationEngine.hpp
+  src/GamificationEngineInternal.hpp
   src/GamificationEngine.cpp
+  src/GamificationEngineModels.cpp
+  src/GamificationEnginePersistence.cpp
+  src/KeytapDBusBridge.hpp
   src/SpriteSheetProvider.hpp
   src/SpriteSheetProvider.cpp
+  src/sprite/SpriteRenderCommon.hpp
+  src/sprite/SpriteRoomRenderer.cpp
+  src/sprite/SpriteMascotRenderer.cpp
+  src/sprite/SpriteWorkerRenderer.cpp
   src/KeyPulseMonitor.hpp
   src/KeyPulseMonitor.cpp
 )
@@ -66,6 +75,17 @@ qt_add_qml_module(keytap-core
   QML_FILES
     qml/FloatingOverlay.qml
     qml/MainCompanion.qml
+    qml/tabs/PacksPresetsTab.qml
+    qml/tabs/CharactersTab.qml
+    qml/tabs/DesktopsMonitorsTab.qml
+    qml/tabs/OutfitsColorsTab.qml
+    qml/tabs/AccessoriesTab.qml
+    qml/tabs/MascotsTab.qml
+    qml/tabs/RoomDecorTab.qml
+    qml/tabs/HolidaysTab.qml
+    qml/tabs/FeatsTab.qml
+    qml/tabs/StatsTab.qml
+    qml/tabs/SettingsTab.qml
 )
 target_include_directories(keytap-core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -83,7 +103,7 @@ target_link_libraries(keytap-core PUBLIC
   KF6::ConfigCore
   PkgConfig::LIBEVDEV
 )
-if(KEYTAP_IPO_SUPPORTED)
+if(KEYTAP_ENABLE_IPO AND KEYTAP_IPO_SUPPORTED)
   set_target_properties(keytap-core PROPERTIES INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
 endif()
 if(UNIX AND NOT APPLE)
@@ -113,7 +133,7 @@ target_link_libraries(keytap-ui PRIVATE
   KF6::GlobalAccel
   LayerShellQt::Interface
 )
-if(KEYTAP_IPO_SUPPORTED)
+if(KEYTAP_ENABLE_IPO AND KEYTAP_IPO_SUPPORTED)
   set_target_properties(keytap-ui PROPERTIES INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
 endif()
 if(UNIX AND NOT APPLE)
@@ -128,7 +148,7 @@ install(FILES assets/icons/org.kde.keytap.svg DESTINATION ${KDE_INSTALL_ICONDIR}
 install(FILES assets/icons/org.kde.keytap.png DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/256x256/apps)
 
 # 2. Optional Plasma 6 Plasmoid Applet wrappers
-plasma_install_package(plasmoid org.kde.keytap.applet)
+plasma_install_package(plasmoids/applet org.kde.keytap.applet)
 plasma_install_package(plasmoids/strikes org.kde.keytap.strikes)
 plasma_install_package(plasmoids/character org.kde.keytap.character)
 
@@ -148,6 +168,21 @@ if(BUILD_TESTING AND KEYTAP_BUILD_TESTS)
     add_test(NAME keytap-tests COMMAND keytap-tests)
     set_tests_properties(keytap-tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
+    add_executable(keytap-ipc-tests
+      tests/TestIpcAndShortcuts.cpp
+      src/GlobalShortcuts.hpp
+      src/GlobalShortcuts.cpp
+    )
+    target_link_libraries(keytap-ipc-tests PRIVATE
+      keytap-core
+      Qt6::Test
+      Qt6::Widgets
+      KF6::I18n
+      KF6::GlobalAccel
+    )
+    add_test(NAME keytap-ipc-tests COMMAND keytap-ipc-tests)
+    set_tests_properties(keytap-ipc-tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
     add_executable(keytap-smoke-test
       tests/SmokeTest.cpp
       assets/icons.qrc
@@ -163,7 +198,7 @@ if(BUILD_TESTING AND KEYTAP_BUILD_TESTS)
     )
     add_test(NAME keytap-smoke-test COMMAND keytap-smoke-test)
     set_tests_properties(keytap-smoke-test PROPERTIES
-      ENVIRONMENT "QT_QPA_PLATFORM=offscreen;XDG_CONFIG_HOME=/tmp/keytap-smoke-cfg;XDG_DATA_HOME=/tmp/keytap-smoke-data"
+      ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
     )
   endif()
 endif()

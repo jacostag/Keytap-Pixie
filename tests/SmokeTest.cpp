@@ -11,9 +11,18 @@
 #include <QQuickWindow>
 #include <QSGRendererInterface>
 #include <QSize>
+#include <QTemporaryDir>
 
 int main(int argc, char* argv[]) {
   Q_INIT_RESOURCE(icons);
+
+  QTemporaryDir tempDir;
+  if (!tempDir.isValid()) {
+    qCritical("Failed to create temporary directory for smoke test");
+    return 4;
+  }
+  qputenv("XDG_CONFIG_HOME", (tempDir.path() + QStringLiteral("/cfg")).toUtf8());
+  qputenv("XDG_DATA_HOME", (tempDir.path() + QStringLiteral("/data")).toUtf8());
 
   if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM")) {
     qputenv("QT_QPA_PLATFORM", QByteArrayLiteral("offscreen"));
