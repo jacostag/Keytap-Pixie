@@ -21,6 +21,7 @@ concurrency:
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   check-release:
@@ -64,44 +65,24 @@ jobs:
       - check-release
     if: needs.check-release.outputs.should_release == 'true'
     runs-on: ubuntu-latest
-    container: archlinux:latest
+    container:
+      image: ghcr.io/jacostag/keytap-ci:arch
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Install build & test dependencies
-        run: |
-          pacman -Syu --noconfirm --needed \
-            base-devel \
-            cmake \
-            ninja \
-            ccache \
-            extra-cmake-modules \
-            pkgconf \
-            dbus \
-            sudo \
-            qt6-base \
-            qt6-declarative \
-            kcoreaddons \
-            ki18n \
-            kconfig \
-            kirigami \
-            kstatusnotifieritem \
-            kglobalaccel \
-            kdeclarative \
-            libplasma \
-            layer-shell-qt \
-            libevdev
-
       - name: Restore ccache
         uses: actions/cache@v6
         with:
           path: .ccache
-          key: ccache-arch-release-test-${{ hashFiles('CMakeLists.txt', 'src/**', 'qml/**', 'tests/**') }}
+          key: ccache-arch-release-test-${{ hashFiles('CMakeLists.txt', 'CMakePresets.json', 'src/**', 'qml/**', 'tests/**') }}
           restore-keys: |
             ccache-arch-release-test-
-            ccache-arch-ci-
+            ccache-arch-ci-v2-
 
       - name: Configure, Build & Run ctest (non-root + D-Bus)
         env:
@@ -109,13 +90,8 @@ jobs:
           CCACHE_MAXSIZE: 512M
         run: |
           set -euo pipefail
-          cmake -G Ninja -B build \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
-            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DBUILD_TESTING=ON \
-            -DKEYTAP_BUILD_TESTS=ON
-          cmake --build build -j"$(nproc)"
+          cmake --preset dev -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build --preset dev -j"$(nproc)"
           id -u builder >/dev/null 2>&1 || useradd -m builder
           chown -R builder:builder build
           su -s /bin/bash builder -c "dbus-run-session -- ctest --test-dir '${GITHUB_WORKSPACE}/build' --output-on-failure"
@@ -126,37 +102,15 @@ jobs:
       - check-release
     if: needs.check-release.outputs.should_release == 'true'
     runs-on: ubuntu-latest
-    container: archlinux:latest
+    container:
+      image: ghcr.io/jacostag/keytap-ci:arch
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-
-      - name: Install build dependencies
-        run: |
-          pacman -Syu --noconfirm --needed \
-            base-devel \
-            cmake \
-            ninja \
-            ccache \
-            extra-cmake-modules \
-            pkgconf \
-            file \
-            binutils \
-            qt6-base \
-            qt6-declarative \
-            kcoreaddons \
-            ki18n \
-            kconfig \
-            kirigami \
-            kstatusnotifieritem \
-            kglobalaccel \
-            kdeclarative \
-            libplasma \
-            layer-shell-qt \
-            libevdev \
-            tar \
-            gzip
 
       - name: Restore ccache
         uses: actions/cache@v6
@@ -165,7 +119,7 @@ jobs:
           key: ccache-arch-tarball-${{ hashFiles('CMakeLists.txt', 'src/**', 'qml/**') }}
           restore-keys: |
             ccache-arch-tarball-
-            ccache-arch-ci-
+            ccache-arch-ci-v2-
 
       - name: Build universal and precompiled -bin tarballs (single compile)
         env:
@@ -197,37 +151,15 @@ jobs:
       - check-release
     if: needs.check-release.outputs.should_release == 'true'
     runs-on: ubuntu-latest
-    container: archlinux:latest
+    container:
+      image: ghcr.io/jacostag/keytap-ci:arch
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-
-      - name: Install build dependencies
-        run: |
-          pacman -Syu --noconfirm --needed \
-            base-devel \
-            cmake \
-            ninja \
-            ccache \
-            extra-cmake-modules \
-            pkgconf \
-            file \
-            binutils \
-            qt6-base \
-            qt6-declarative \
-            kcoreaddons \
-            ki18n \
-            kconfig \
-            kirigami \
-            kstatusnotifieritem \
-            kglobalaccel \
-            kdeclarative \
-            libplasma \
-            layer-shell-qt \
-            libevdev \
-            git \
-            sudo
 
       - name: Restore ccache
         uses: actions/cache@v6
@@ -236,7 +168,7 @@ jobs:
           key: ccache-arch-pkg-${{ hashFiles('CMakeLists.txt', 'src/**', 'qml/**') }}
           restore-keys: |
             ccache-arch-pkg-
-            ccache-arch-ci-
+            ccache-arch-ci-v2-
 
       - name: Build Arch package with makepkg
         run: |
@@ -272,7 +204,11 @@ jobs:
       - build-tarball
     if: needs.check-release.outputs.should_release == 'true'
     runs-on: ubuntu-latest
-    container: archlinux:latest
+    container:
+      image: ghcr.io/jacostag/keytap-ci:arch
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     timeout-minutes: 15
     steps:
       - name: Checkout repository
@@ -283,19 +219,6 @@ jobs:
         with:
           name: keytap-tarball
           path: dist
-
-      - name: Install makepkg runtime tools (no compiler required)
-        run: |
-          pacman -Syu --noconfirm --needed \
-            pacman \
-            fakeroot \
-            file \
-            binutils \
-            tar \
-            gzip \
-            zstd \
-            sed \
-            sudo
 
       - name: Build keytap-bin package with makepkg -d
         run: |
@@ -330,40 +253,15 @@ jobs:
       - check-release
     if: needs.check-release.outputs.should_release == 'true'
     runs-on: ubuntu-latest
-    container: fedora:latest
+    container:
+      image: ghcr.io/jacostag/keytap-ci:fedora
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-
-      - name: Install build dependencies
-        run: |
-          dnf install -y \
-            rpm-build \
-            rpmdevtools \
-            cmake \
-            ninja-build \
-            ccache \
-            extra-cmake-modules \
-            gcc-c++ \
-            pkgconf-pkg-config \
-            file \
-            binutils \
-            cpio \
-            qt6-qtbase-devel \
-            qt6-qtdeclarative-devel \
-            kf6-kcoreaddons-devel \
-            kf6-ki18n-devel \
-            kf6-kconfig-devel \
-            kf6-kirigami-devel \
-            kf6-kstatusnotifieritem-devel \
-            kf6-kglobalaccel-devel \
-            libplasma-devel \
-            layer-shell-qt-devel \
-            libevdev-devel \
-            kf6-rpm-macros \
-            tar \
-            gzip
 
       - name: Restore ccache
         uses: actions/cache@v6
@@ -411,7 +309,11 @@ jobs:
       - check-release
     if: needs.check-release.outputs.should_release == 'true'
     runs-on: ubuntu-latest
-    container: ${{ matrix.image }}
+    container:
+      image: ${{ matrix.image }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -419,42 +321,15 @@ jobs:
         include:
           - id: debian
             label: Debian Trixie
-            image: debian:trixie
+            image: ghcr.io/jacostag/keytap-ci:debian-trixie
             suffix: debian-trixie-amd64
           - id: ubuntu
             label: Ubuntu 25.04
-            image: ubuntu:25.04
+            image: ghcr.io/jacostag/keytap-ci:ubuntu-25.04
             suffix: ubuntu-25.04-amd64
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-
-      - name: Install build dependencies
-        env:
-          DEBIAN_FRONTEND: noninteractive
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends \
-            build-essential \
-            debhelper \
-            cmake \
-            ninja-build \
-            ccache \
-            extra-cmake-modules \
-            pkg-config \
-            file \
-            binutils \
-            qt6-base-dev \
-            qt6-declarative-dev \
-            libkf6coreaddons-dev \
-            libkf6i18n-dev \
-            libkf6config-dev \
-            libkirigami-dev \
-            libkf6statusnotifieritem-dev \
-            libkf6globalaccel-dev \
-            libplasma-dev \
-            liblayershellqtinterface-dev \
-            libevdev-dev
 
       - name: Restore ccache
         uses: actions/cache@v6
