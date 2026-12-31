@@ -6,7 +6,7 @@
     "Description": "Minimalist pixel-art office worker widget reacting to privacy-counted keystrokes.",
     "Category": "Fun and Games",
     "Icon": "org.kde.keytap",
-    "Version": "1.6.0",
+    "Version": "1.7.0",
     "License": "GPL-3.0-or-later"
   },
   "X-Plasma-API-Minimum-Version": "6.0"

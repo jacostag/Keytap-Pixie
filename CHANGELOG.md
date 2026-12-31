@@ -1,5 +1,11 @@
 # Changelog
 
+## [v1.7.0] - 2026-12-31
+- **Complete Panel Widget Packaging**: Fixed the Arch `keytap-bin` package and Linux tarball installer/uninstaller so **Keytap Strikes** and **Keytap Character** are installed and removed cleanly alongside the main panel widget. Added `DESTDIR` support to the tarball scripts.
+- **Avoided Background D-Bus Hangs**: Keytap now checks whether notification and power-inhibit services are actually running before contacting them, preventing long stalls in minimal Wayland/headless sessions.
+- **Faster Packaging & Builds**: Unified tarball builds into a single compile, enabled parallel builds for the Arch source package, and upgraded CI/release workflows to use pre-built builder images, `ccache`, and a release preflight gate.
+- **Expanded Tests & Modular Codebase**: Added live D-Bus IPC and global shortcut tests, QML linting across the app and all panel widgets, sanitizer checks, and split the largest source and QML files into smaller modules.
+
 ## [v1.6.0] - 2026-12-28
 - **Two New Plasma Panel Widgets**: Added **Keytap Strikes** (keystroke counter only) and **Keytap Character** (animated worker and keyboard only) alongside the existing panel widget.
 - **Cleaner Floating Widget & Right-Click Menu**: Centered the quick-action hover icons, removed hard-to-read hover labels on those buttons, replaced interactive prop tooltips with a small yellow star, and restyled the right-click menu with small icons, left-aligned text, and your KDE accent color border above the widget.
