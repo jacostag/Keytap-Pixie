@@ -161,7 +161,7 @@ jobs:
         run: |
           set -euo pipefail
           id -u builder >/dev/null 2>&1 || useradd -m builder
-          chmod -R a+rX build
+          chown -R builder:builder build
           su -s /bin/bash builder -c "dbus-run-session -- ctest --test-dir '${GITHUB_WORKSPACE}/build' --output-on-failure"
 
       - name: Run ASan + UBSan unit tests
@@ -179,7 +179,7 @@ jobs:
             -DBUILD_TESTING=ON \
             -DKEYTAP_BUILD_TESTS=ON
           cmake --build build-asan --target keytap-tests -j"$(nproc)"
-          chmod -R a+rX build-asan
+          chown -R builder:builder build-asan
           su -s /bin/bash builder -c "ASAN_OPTIONS=detect_leaks=0 dbus-run-session -- ctest --test-dir '${GITHUB_WORKSPACE}/build-asan' --output-on-failure -R keytap-tests"
 
       - name: Verify clean user Release binary & package manifest

@@ -117,7 +117,7 @@ jobs:
             -DKEYTAP_BUILD_TESTS=ON
           cmake --build build -j"$(nproc)"
           id -u builder >/dev/null 2>&1 || useradd -m builder
-          chmod -R a+rX build
+          chown -R builder:builder build
           su -s /bin/bash builder -c "dbus-run-session -- ctest --test-dir '${GITHUB_WORKSPACE}/build' --output-on-failure"
 
   build-tarball:
